@@ -523,6 +523,11 @@ try {
   await assertSucceeds(deleteDoc(doc(patient, "users", patientId)));
   await assertFails(deleteDoc(doc(admin, "users", adminId)));
 
+  // Restore the patient fixture after the account-deletion test above; V2 grant tests still need userType().
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users", patientId), { accountType: "patient", name: "Patient" });
+  });
+
   // V2 notification inbox: only the owner can read and mark their own notifications as read.
   const inboxRef = doc(patient, "notificationInbox", patientId, "items", "notice-1");
   await env.withSecurityRulesDisabled(async (ctx) => {
