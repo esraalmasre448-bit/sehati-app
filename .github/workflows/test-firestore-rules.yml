@@ -40,4 +40,4 @@ jobs:
           npm install --global firebase-tools@14
 
       - name: Run Firestore rules tests
-        run: firebase emulators:exec --only firestore --project demo-sehati "npm run test:rules"
+        run: firebase emulators:exec --only firestore,storage --project demo-sehati "npm run test:rules"
