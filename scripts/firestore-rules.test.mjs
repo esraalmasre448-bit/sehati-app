@@ -4,6 +4,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
+import { ref, uploadBytes } from "firebase/storage";
 import {
   doc,
   setDoc,
@@ -23,6 +24,9 @@ const env = await initializeTestEnvironment({
     host,
     port: Number(portText),
     rules: readFileSync("firestore.rules", "utf8")
+  },
+  storage: {
+    rules: readFileSync("storage.rules", "utf8")
   }
 });
 
@@ -584,6 +588,22 @@ try {
   await assertFails(getDoc(doc(outsider, "appointmentEvents", appointmentId, "items", "event-1")));
   await assertFails(setDoc(doc(doctor, "appointmentEvents", appointmentId, "items", "forged"), {
     appointmentId, actorUid: doctorId, eventType: "fake", createdAt: serverTimestamp()
+  }));
+
+  // Medical attachments are locked until a complete upload workflow is implemented.
+  // No Firebase Storage SDK is currently used by the Android app; deny every client upload.
+  const patientStorage = env.authenticatedContext(patientId).storage();
+  const doctorStorage = env.authenticatedContext(doctorId).storage();
+  const anonymousStorage = env.unauthenticatedContext().storage();
+  const samplePdf = new Uint8Array([37, 80, 68, 70]);
+  await assertFails(uploadBytes(ref(patientStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
+  }));
+  await assertFails(uploadBytes(ref(doctorStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
+  }));
+  await assertFails(uploadBytes(ref(anonymousStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
   }));
 
   // Account deletion is self-service, but the configured admin account is protected.
