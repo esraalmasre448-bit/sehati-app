@@ -74,6 +74,27 @@ try {
       expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000))
     });
     await setDoc(doc(db, "config", "admin"), { uid: adminId });
+    // Seed V2 documents before authenticated clients begin using Firestore.
+    await setDoc(doc(db, "notificationInbox", patientId, "items", "notice-1"), {
+      type: "appointment", title: "Appointment", body: "Pending",
+      createdAt: Timestamp.now(), read: false, deliveryStatus: "sent"
+    });
+    await setDoc(doc(db, "medicalRecordEvents", patientId, "items", "event-1"), {
+      patientUid: patientId, doctorUid: doctorId, eventType: "visit",
+      title: "Visit", description: "Private event", createdAt: Timestamp.now()
+    });
+    await setDoc(doc(db, "clinicStaff", doctorId, "members", patientId), {
+      uid: patientId, clinicUid: doctorId, role: "receptionist", status: "active"
+    });
+    await setDoc(doc(db, "auditLogs", "audit-1"), {
+      actorUid: adminId, action: "test", createdAt: Timestamp.now()
+    });
+    await setDoc(doc(db, "paymentReceipts", "receipt-1"), {
+      providerUid: doctorId, status: "submitted", amount: "100", currency: "SYP"
+    });
+    await setDoc(doc(db, "appointmentEvents", appointmentId, "items", "event-1"), {
+      appointmentId, actorUid: doctorId, eventType: "CONFIRMED", createdAt: Timestamp.now()
+    });
     // Seed historical conversations for expired and unapproved doctors.
     for (const did of [expiredDoctorId, unapprovedDoctorId]) {
       const aid = `${did}_${date}_${patientId}`;
@@ -521,12 +542,6 @@ try {
 
   // V2 notification inbox: only the owner can read and mark their own notifications as read.
   const inboxRef = doc(patient, "notificationInbox", patientId, "items", "notice-1");
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "notificationInbox", patientId, "items", "notice-1"), {
-      type: "appointment", title: "Appointment", body: "Pending",
-      createdAt: Timestamp.now(), read: false, deliveryStatus: "sent"
-    });
-  });
   await assertSucceeds(getDoc(inboxRef));
   await assertFails(getDoc(doc(outsider, "notificationInbox", patientId, "items", "notice-1")));
   await assertSucceeds(updateDoc(inboxRef, { read: true, readAt: serverTimestamp() }));
@@ -538,12 +553,6 @@ try {
 
   // V2 medical events: immutable, private, and visible to a doctor only with an active explicit grant.
   const medicalEventRef = doc(patient, "medicalRecordEvents", patientId, "items", "event-1");
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "medicalRecordEvents", patientId, "items", "event-1"), {
-      patientUid: patientId, doctorUid: doctorId, eventType: "visit",
-      title: "Visit", description: "Private event", createdAt: Timestamp.now()
-    });
-  });
   await assertSucceeds(getDoc(medicalEventRef));
   await assertFails(getDoc(doc(outsider, "medicalRecordEvents", patientId, "items", "event-1")));
   await assertFails(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
@@ -560,20 +569,6 @@ try {
 
   // V2 clinic membership and audit/payment writes are server-only; reads are scoped.
   const staffRef = doc(patient, "clinicStaff", doctorId, "members", patientId);
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "clinicStaff", doctorId, "members", patientId), {
-      uid: patientId, clinicUid: doctorId, role: "receptionist", status: "active"
-    });
-    await setDoc(doc(ctx.firestore(), "auditLogs", "audit-1"), {
-      actorUid: adminId, action: "test", createdAt: Timestamp.now()
-    });
-    await setDoc(doc(ctx.firestore(), "paymentReceipts", "receipt-1"), {
-      providerUid: doctorId, status: "submitted", amount: "100", currency: "SYP"
-    });
-    await setDoc(doc(ctx.firestore(), "appointmentEvents", appointmentId, "items", "event-1"), {
-      appointmentId, actorUid: doctorId, eventType: "CONFIRMED", createdAt: Timestamp.now()
-    });
-  });
   await assertSucceeds(getDoc(staffRef));
   await assertFails(setDoc(doc(patient, "clinicStaff", doctorId, "members", outsiderId), {
     uid: outsiderId, clinicUid: doctorId, role: "manager", status: "active"
