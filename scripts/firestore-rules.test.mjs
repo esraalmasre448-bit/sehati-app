@@ -78,6 +78,13 @@ try {
       expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000))
     });
     await setDoc(doc(db, "config", "admin"), { uid: adminId });
+    // Expired consent must never authorize a clinician to read medical events.
+    await setDoc(doc(db, "healthAccessGrants", patientId, "doctors", doctorId), {
+      patientUid: patientId, doctorUid: doctorId,
+      expiresAt: Timestamp.fromDate(new Date(Date.now() - 86400000)),
+      grantedAt: Timestamp.fromDate(new Date(Date.now() - 2 * 86400000)),
+      revoked: false
+    });
     // Seed V2 documents before authenticated clients begin using Firestore.
     await setDoc(doc(db, "notificationInbox", patientId, "items", "notice-1"), {
       type: "appointment", title: "Appointment", body: "Pending",
