@@ -4,6 +4,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
+import { ref, uploadBytes } from "firebase/storage";
 import {
   doc,
   setDoc,
@@ -23,6 +24,9 @@ const env = await initializeTestEnvironment({
     host,
     port: Number(portText),
     rules: readFileSync("firestore.rules", "utf8")
+  },
+  storage: {
+    rules: readFileSync("storage.rules", "utf8")
   }
 });
 
@@ -74,6 +78,34 @@ try {
       expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000))
     });
     await setDoc(doc(db, "config", "admin"), { uid: adminId });
+    // Expired consent must never authorize a clinician to read medical events.
+    await setDoc(doc(db, "healthAccessGrants", patientId, "doctors", doctorId), {
+      patientUid: patientId, doctorUid: doctorId,
+      expiresAt: Timestamp.fromDate(new Date(Date.now() - 86400000)),
+      grantedAt: Timestamp.fromDate(new Date(Date.now() - 2 * 86400000)),
+      revoked: false
+    });
+    // Seed V2 documents before authenticated clients begin using Firestore.
+    await setDoc(doc(db, "notificationInbox", patientId, "items", "notice-1"), {
+      type: "appointment", title: "Appointment", body: "Pending",
+      createdAt: Timestamp.now(), read: false, deliveryStatus: "sent"
+    });
+    await setDoc(doc(db, "medicalRecordEvents", patientId, "items", "event-1"), {
+      patientUid: patientId, doctorUid: doctorId, eventType: "visit",
+      title: "Visit", description: "Private event", createdAt: Timestamp.now()
+    });
+    await setDoc(doc(db, "clinicStaff", doctorId, "members", patientId), {
+      uid: patientId, clinicUid: doctorId, role: "receptionist", status: "active"
+    });
+    await setDoc(doc(db, "auditLogs", "audit-1"), {
+      actorUid: adminId, action: "test", createdAt: Timestamp.now()
+    });
+    await setDoc(doc(db, "paymentReceipts", "receipt-1"), {
+      providerUid: doctorId, status: "submitted", amount: "100", currency: "SYP"
+    });
+    await setDoc(doc(db, "appointmentEvents", appointmentId, "items", "event-1"), {
+      appointmentId, actorUid: doctorId, eventType: "CONFIRMED", createdAt: Timestamp.now()
+    });
     // Seed historical conversations for expired and unapproved doctors.
     for (const did of [expiredDoctorId, unapprovedDoctorId]) {
       const aid = `${did}_${date}_${patientId}`;
@@ -349,6 +381,11 @@ try {
   await assertFails(getDoc(doc(outsider, "appointments", appointmentId)));
   await assertFails(getDoc(doc(admin, "appointments", appointmentId)));
 
+  // Queue counters are private to the doctor and patients with an appointment in that queue.
+  await assertSucceeds(getDoc(queueRef));
+  await assertSucceeds(getDoc(doc(doctor, "queues", `${doctorId}_${date}`)));
+  await assertFails(getDoc(doc(outsider, "queues", `${doctorId}_${date}`)));
+
   // A patient cannot modify queue position or advance the doctor's counter.
   await assertFails(updateDoc(queueRef, { current: 1 }));
   await assertFails(updateDoc(queueRef, { last: 2 }));
@@ -519,7 +556,70 @@ try {
     note: ""
   }));
 
+  // V2 notification inbox: only the owner can read and mark their own notifications as read.
+  const inboxRef = doc(patient, "notificationInbox", patientId, "items", "notice-1");
+  await assertSucceeds(getDoc(inboxRef));
+  await assertFails(getDoc(doc(outsider, "notificationInbox", patientId, "items", "notice-1")));
+  await assertSucceeds(updateDoc(inboxRef, { read: true, readAt: serverTimestamp() }));
+  await assertFails(updateDoc(inboxRef, { body: "tampered" }));
+  await assertFails(deleteDoc(inboxRef));
+  await assertFails(setDoc(doc(patient, "notificationInbox", patientId, "items", "forged"), {
+    type: "system", title: "Fake", body: "Fake", createdAt: serverTimestamp(), read: false
+  }));
+
+  // V2 medical events: immutable, private, and visible to a doctor only with an active explicit grant.
+  const medicalEventRef = doc(patient, "medicalRecordEvents", patientId, "items", "event-1");
+  await assertSucceeds(getDoc(medicalEventRef));
+  await assertFails(getDoc(doc(outsider, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertFails(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertFails(updateDoc(medicalEventRef, { description: "tampered" }));
+  await assertFails(deleteDoc(medicalEventRef));
+  await assertSucceeds(setDoc(grantRef, {
+    patientUid: patientId, doctorUid: doctorId,
+    expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000)),
+    grantedAt: serverTimestamp(), revoked: false
+  }));
+  await assertSucceeds(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertSucceeds(deleteDoc(grantRef));
+  await assertFails(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+
+  // V2 clinic membership and audit/payment writes are server-only; reads are scoped.
+  const staffRef = doc(patient, "clinicStaff", doctorId, "members", patientId);
+  await assertSucceeds(getDoc(staffRef));
+  await assertFails(setDoc(doc(patient, "clinicStaff", doctorId, "members", outsiderId), {
+    uid: outsiderId, clinicUid: doctorId, role: "manager", status: "active"
+  }));
+  await assertSucceeds(getDoc(doc(admin, "auditLogs", "audit-1")));
+  await assertFails(getDoc(doc(patient, "auditLogs", "audit-1")));
+  await assertFails(setDoc(doc(admin, "auditLogs", "forged"), { action: "fake" }));
+  await assertSucceeds(getDoc(doc(doctor, "paymentReceipts", "receipt-1")));
+  await assertFails(getDoc(doc(patient, "paymentReceipts", "receipt-1")));
+  await assertFails(updateDoc(doc(doctor, "paymentReceipts", "receipt-1"), { status: "verified" }));
+  await assertFails(setDoc(doc(doctor, "paymentReceipts", "fake"), { providerUid: doctorId }));
+  await assertSucceeds(getDoc(doc(patient, "appointmentEvents", appointmentId, "items", "event-1")));
+  await assertFails(getDoc(doc(outsider, "appointmentEvents", appointmentId, "items", "event-1")));
+  await assertFails(setDoc(doc(doctor, "appointmentEvents", appointmentId, "items", "forged"), {
+    appointmentId, actorUid: doctorId, eventType: "fake", createdAt: serverTimestamp()
+  }));
+
+  // Medical attachments are locked until a complete upload workflow is implemented.
+  // No Firebase Storage SDK is currently used by the Android app; deny every client upload.
+  const patientStorage = env.authenticatedContext(patientId).storage();
+  const doctorStorage = env.authenticatedContext(doctorId).storage();
+  const anonymousStorage = env.unauthenticatedContext().storage();
+  const samplePdf = new Uint8Array([37, 80, 68, 70]);
+  await assertFails(uploadBytes(ref(patientStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
+  }));
+  await assertFails(uploadBytes(ref(doctorStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
+  }));
+  await assertFails(uploadBytes(ref(anonymousStorage, "medicalRecords/patient1/record.pdf"), samplePdf, {
+    contentType: "application/pdf"
+  }));
+
   // Account deletion is self-service, but the configured admin account is protected.
+  // Keep this test last because V2 rules rely on the patient profile for userType().
   await assertSucceeds(deleteDoc(doc(patient, "users", patientId)));
   await assertFails(deleteDoc(doc(admin, "users", adminId)));
 
