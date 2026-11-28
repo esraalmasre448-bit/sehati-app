@@ -1,0 +1,67 @@
+name: Deploy Firestore Rules (Spark-safe)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install test dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npm install --global firebase-tools@14
+
+      - name: Run Firestore and Storage Emulator security tests
+        run: firebase emulators:exec --only firestore,storage --project demo-sehati "npm run test:rules"
+
+      - name: Validate Firebase deployment credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sa = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "")
+          gs = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not sa.strip() or not gs.strip():
+              print("::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_SERVICES_JSON")
+              sys.exit(1)
+          try:
+              service = json.loads(sa)
+              google = json.loads(gs)
+          except Exception:
+              print("::error::Firebase credential JSON is invalid")
+              sys.exit(1)
+          project = google.get("project_info", {}).get("project_id", "")
+          if project != "sehati-92e5e" or service.get("project_id") != project:
+              print("::error::Firebase project mismatch; expected sehati-92e5e")
+              sys.exit(1)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("FIREBASE_PROJECT_ID=" + project + "\\n")
+          with open(os.environ["RUNNER_TEMP"] + "/firebase-service-account.json", "w") as f:
+              json.dump(service, f)
+          print("Firebase project and service account validated")
+          PY
+
+      - name: Deploy Firestore rules and indexes only (no Functions, no Blaze)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
