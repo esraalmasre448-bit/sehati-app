@@ -58,7 +58,7 @@ jobs:
               print("::error::Firebase project mismatch; expected sehati-92e5e")
               sys.exit(1)
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write("FIREBASE_PROJECT_ID=" + project + "\\n")
+              f.write("FIREBASE_PROJECT_ID=" + project + "\n")
           with open(os.environ["RUNNER_TEMP"] + "/firebase-service-account.json", "w") as f:
               json.dump(service, f)
           print("Firebase project and service account validated")
