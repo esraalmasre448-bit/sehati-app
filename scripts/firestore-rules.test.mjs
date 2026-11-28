@@ -519,15 +519,6 @@ try {
     note: ""
   }));
 
-  // Account deletion is self-service, but the configured admin account is protected.
-  await assertSucceeds(deleteDoc(doc(patient, "users", patientId)));
-  await assertFails(deleteDoc(doc(admin, "users", adminId)));
-
-  // Restore the patient fixture after the account-deletion test above; V2 grant tests still need userType().
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "users", patientId), { accountType: "patient", name: "Patient" });
-  });
-
   // V2 notification inbox: only the owner can read and mark their own notifications as read.
   const inboxRef = doc(patient, "notificationInbox", patientId, "items", "notice-1");
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -599,6 +590,11 @@ try {
   await assertFails(setDoc(doc(doctor, "appointmentEvents", appointmentId, "items", "forged"), {
     appointmentId, actorUid: doctorId, eventType: "fake", createdAt: serverTimestamp()
   }));
+
+  // Account deletion is self-service, but the configured admin account is protected.
+  // Keep this test last because V2 rules rely on the patient profile for userType().
+  await assertSucceeds(deleteDoc(doc(patient, "users", patientId)));
+  await assertFails(deleteDoc(doc(admin, "users", adminId)));
 
   console.log("PASS: favorites privacy, medication plan privacy and retention, booking, approval, queue permissions, private chat, prescriptions, doctor approval, FCM token privacy, and rebooking.");
 } finally {
