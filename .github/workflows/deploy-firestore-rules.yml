@@ -1,11 +1,11 @@
-name: Deploy Firestore Indexes (Spark-safe)
+name: Deploy Firestore Rules (Spark-safe)
 on:
   workflow_dispatch:
   push:
     branches:
       - main
     paths:
-      - firestore.indexes.json
+      - firestore.rules
       - .github/workflows/deploy-firestore-rules.yml
 
 permissions:
@@ -57,16 +57,16 @@ jobs:
               print("::error::Firebase project mismatch; expected sehati-92e5e")
               sys.exit(1)
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write("FIREBASE_PROJECT_ID=" + project + "\n")
+              f.write("FIREBASE_PROJECT_ID=" + project + "\\n")
           with open(os.environ["RUNNER_TEMP"] + "/firebase-service-account.json", "w") as f:
               json.dump(service, f)
           print("Firebase project and service account validated")
           PY
 
-      - name: Deploy Firestore indexes only (Spark-safe)
+      - name: Deploy Firestore rules only (Spark-safe)
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
-        run: firebase deploy --only firestore:indexes --project "$FIREBASE_PROJECT_ID" --non-interactive
+        run: firebase deploy --only firestore:rules --project "$FIREBASE_PROJECT_ID" --non-interactive
 
       - name: Remove credentials
         if: always()
