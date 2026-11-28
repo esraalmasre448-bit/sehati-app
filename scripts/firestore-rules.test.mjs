@@ -374,6 +374,11 @@ try {
   await assertFails(getDoc(doc(outsider, "appointments", appointmentId)));
   await assertFails(getDoc(doc(admin, "appointments", appointmentId)));
 
+  // Queue counters are private to the doctor and patients with an appointment in that queue.
+  await assertSucceeds(getDoc(queueRef));
+  await assertSucceeds(getDoc(doc(doctor, "queues", `${doctorId}_${date}`)));
+  await assertFails(getDoc(doc(outsider, "queues", `${doctorId}_${date}`)));
+
   // A patient cannot modify queue position or advance the doctor's counter.
   await assertFails(updateDoc(queueRef, { current: 1 }));
   await assertFails(updateDoc(queueRef, { last: 2 }));
