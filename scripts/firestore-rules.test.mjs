@@ -554,7 +554,7 @@ try {
   await assertFails(updateDoc(medicalEventRef, { description: "tampered" }));
   await assertFails(deleteDoc(medicalEventRef));
   await assertSucceeds(setDoc(grantRef, {
-    patientUid: patientId, doctorUid,
+    patientUid: patientId, doctorUid: doctorId,
     expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000)),
     grantedAt: serverTimestamp(), revoked: false
   }));
