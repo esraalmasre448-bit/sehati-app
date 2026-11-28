@@ -253,7 +253,16 @@ service cloud.firestore {
    allow delete: if false;
   }
   match /queues/{id} {
-   allow read: if signedIn();
+   // A queue is visible only to its doctor and patients who own an appointment in that queue.
+   allow read: if signedIn()
+    && resource.data.doctorId is string
+    && resource.data.date is string
+    && (
+     request.auth.uid == resource.data.doctorId
+     || exists(appointmentPath(resource.data.doctorId + '_' + resource.data.date + '_' + request.auth.uid))
+     || exists(appointmentPath(resource.data.doctorId + '_' + resource.data.date + '_' + request.auth.uid + '_CONSULTATION'))
+     || exists(appointmentPath(resource.data.doctorId + '_' + resource.data.date + '_' + request.auth.uid + '_FOLLOW_UP'))
+    );
    // Patient booking writes are restricted to the trusted Worker transaction.
    allow create: if false;
    allow update: if signedIn()
