@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Medical files are not yet backed by a verified upload/download flow.
+    // Deny every client read/write until path ownership, consent checks,
+    // file type/size limits, and Storage Emulator tests are implemented.
+    // Trusted server credentials bypass Storage Rules and must remain server-side.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
