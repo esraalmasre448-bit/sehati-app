@@ -87,9 +87,9 @@ object PushTokenManager {
 /** Sends authenticated event references; the Worker verifies the caller and reads the source data. */
 object PushSender {
     private fun endpoint(): String {
-        val projectId = FirebaseApp.getInstance().options.projectId.orEmpty().trim()
-        return if (projectId.isBlank()) "" else
-            "https://europe-west1-$projectId.cloudfunctions.net/sehatiApi"
+        // Spark-compatible trusted API: authenticated Cloudflare Worker.
+        // The public Worker URL is injected at build time; never fall back to paid Functions.
+        return BuildConfig.PUSH_WORKER_URL.trim().trimEnd('/')
     }
 
     private fun post(path: String, payload: org.json.JSONObject) {
