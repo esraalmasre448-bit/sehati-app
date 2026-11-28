@@ -523,6 +523,78 @@ try {
   await assertSucceeds(deleteDoc(doc(patient, "users", patientId)));
   await assertFails(deleteDoc(doc(admin, "users", adminId)));
 
+  // V2 notification inbox: only the owner can read and mark their own notifications as read.
+  const inboxRef = doc(patient, "notificationInbox", patientId, "items", "notice-1");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "notificationInbox", patientId, "items", "notice-1"), {
+      type: "appointment", title: "Appointment", body: "Pending",
+      createdAt: Timestamp.now(), read: false, deliveryStatus: "sent"
+    });
+  });
+  await assertSucceeds(getDoc(inboxRef));
+  await assertFails(getDoc(doc(outsider, "notificationInbox", patientId, "items", "notice-1")));
+  await assertSucceeds(updateDoc(inboxRef, { read: true, readAt: serverTimestamp() }));
+  await assertFails(updateDoc(inboxRef, { body: "tampered" }));
+  await assertFails(deleteDoc(inboxRef));
+  await assertFails(setDoc(doc(patient, "notificationInbox", patientId, "items", "forged"), {
+    type: "system", title: "Fake", body: "Fake", createdAt: serverTimestamp(), read: false
+  }));
+
+  // V2 medical events: immutable, private, and visible to a doctor only with an active explicit grant.
+  const medicalEventRef = doc(patient, "medicalRecordEvents", patientId, "items", "event-1");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "medicalRecordEvents", patientId, "items", "event-1"), {
+      patientUid: patientId, doctorUid: doctorId, eventType: "visit",
+      title: "Visit", description: "Private event", createdAt: Timestamp.now()
+    });
+  });
+  await assertSucceeds(getDoc(medicalEventRef));
+  await assertFails(getDoc(doc(outsider, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertFails(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertFails(updateDoc(medicalEventRef, { description: "tampered" }));
+  await assertFails(deleteDoc(medicalEventRef));
+  await assertSucceeds(setDoc(grantRef, {
+    patientUid: patientId, doctorUid,
+    expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000)),
+    grantedAt: serverTimestamp(), revoked: false
+  }));
+  await assertSucceeds(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+  await assertSucceeds(deleteDoc(grantRef));
+  await assertFails(getDoc(doc(doctor, "medicalRecordEvents", patientId, "items", "event-1")));
+
+  // V2 clinic membership and audit/payment writes are server-only; reads are scoped.
+  const staffRef = doc(patient, "clinicStaff", doctorId, "members", patientId);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "clinicStaff", doctorId, "members", patientId), {
+      uid: patientId, clinicUid: doctorId, role: "receptionist", status: "active"
+    });
+    await setDoc(doc(ctx.firestore(), "auditLogs", "audit-1"), {
+      actorUid: adminId, action: "test", createdAt: Timestamp.now()
+    });
+    await setDoc(doc(ctx.firestore(), "paymentReceipts", "receipt-1"), {
+      providerUid: doctorId, status: "submitted", amount: "100", currency: "SYP"
+    });
+    await setDoc(doc(ctx.firestore(), "appointmentEvents", appointmentId, "items", "event-1"), {
+      appointmentId, actorUid: doctorId, eventType: "CONFIRMED", createdAt: Timestamp.now()
+    });
+  });
+  await assertSucceeds(getDoc(staffRef));
+  await assertFails(setDoc(doc(patient, "clinicStaff", doctorId, "members", outsiderId), {
+    uid: outsiderId, clinicUid: doctorId, role: "manager", status: "active"
+  }));
+  await assertSucceeds(getDoc(doc(admin, "auditLogs", "audit-1")));
+  await assertFails(getDoc(doc(patient, "auditLogs", "audit-1")));
+  await assertFails(setDoc(doc(admin, "auditLogs", "forged"), { action: "fake" }));
+  await assertSucceeds(getDoc(doc(doctor, "paymentReceipts", "receipt-1")));
+  await assertFails(getDoc(doc(patient, "paymentReceipts", "receipt-1")));
+  await assertFails(updateDoc(doc(doctor, "paymentReceipts", "receipt-1"), { status: "verified" }));
+  await assertFails(setDoc(doc(doctor, "paymentReceipts", "fake"), { providerUid: doctorId }));
+  await assertSucceeds(getDoc(doc(patient, "appointmentEvents", appointmentId, "items", "event-1")));
+  await assertFails(getDoc(doc(outsider, "appointmentEvents", appointmentId, "items", "event-1")));
+  await assertFails(setDoc(doc(doctor, "appointmentEvents", appointmentId, "items", "forged"), {
+    appointmentId, actorUid: doctorId, eventType: "fake", createdAt: serverTimestamp()
+  }));
+
   console.log("PASS: favorites privacy, medication plan privacy and retention, booking, approval, queue permissions, private chat, prescriptions, doctor approval, FCM token privacy, and rebooking.");
 } finally {
   await env.cleanup();
