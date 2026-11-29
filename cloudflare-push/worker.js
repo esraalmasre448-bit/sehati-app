@@ -658,7 +658,8 @@ export default {
       const projectId = env.FIREBASE_PROJECT_ID;
       const accessToken = await googleAccessToken(env);
 
-      if (path === "/book-appointment") return await bookAppointment(projectId, accessToken, senderUid, input);\n      if (path === "/queue-status") return await getQueueStatus(projectId, accessToken, senderUid, input);
+      if (path === "/book-appointment") return await bookAppointment(projectId, accessToken, senderUid, input);
+      if (path === "/queue-status") return await getQueueStatus(projectId, accessToken, senderUid, input);
       if (path === "/send") return await sendChatNotification(projectId, accessToken, senderUid, input);
       if (path === "/notify-appointment") return await sendAppointmentNotification(projectId, accessToken, senderUid, input);
       if (path === "/notify-prescription") return await sendPrescriptionNotification(projectId, accessToken, senderUid, input);
