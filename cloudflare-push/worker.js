@@ -326,7 +326,7 @@ async function getQueueStatus(projectId, accessToken, requesterUid, input) {
   const doctorId = typeof input.doctorId === "string" ? input.doctorId : "";
   const date = typeof input.date === "string" ? input.date : "";
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(doctorId) ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return json({ status: "INVALID", error: "invalid_queue_reference" }, 400);
   }
 
