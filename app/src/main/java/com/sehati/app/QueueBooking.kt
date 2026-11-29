@@ -111,7 +111,9 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
     var familyMembers by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var selectedFamily by remember { mutableStateOf<Pair<String, String>?>(null) }
     var familyMenu by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }\n    var queueReady by remember { mutableStateOf(false) }\n    var queueError by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var queueReady by remember { mutableStateOf(false) }
+    var queueError by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var done by remember { mutableStateOf(false) }
     var resultText by remember { mutableStateOf("") }
@@ -225,7 +227,9 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             ) {
                 Text("يحدد التطبيق وقت موعدك تلقائيًا حسب رقم دورك.", color = BMuted)
                 Text("آخر رقم صدر: $last", color = Color.White, fontSize = 16.sp)
-                if (!queueReady && queueError.isBlank()) Text("جارٍ تحميل حالة الطابور...", color = BMuted)\n            if (queueError.isNotBlank()) Text(queueError, color = BDanger)\n            if (full) {
+                if (!queueReady && queueError.isBlank()) Text("جارٍ تحميل حالة الطابور...", color = BMuted)
+            if (queueError.isNotBlank()) Text(queueError, color = BDanger)
+            if (full) {
                     Text(
                         if (nextNo > dailyCapacity) "اكتملت الطاقة الاستيعابية للطبيب لهذا اليوم، اختر يوماً آخر" else "الأدوار ممتلئة لهذا اليوم، اختر يومًا آخر",
                         color = BDanger, fontWeight = FontWeight.Bold
