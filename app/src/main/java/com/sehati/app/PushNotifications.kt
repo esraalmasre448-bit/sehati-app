@@ -181,6 +181,55 @@ object PushSender {
         }
     }
 
+    fun queueStatus(doctorId: String, date: String, onResult: (org.json.JSONObject?, String?) -> Unit) {
+        val endpoint = endpoint().trimEnd('/')
+        val main = Handler(Looper.getMainLooper())
+        val user = FirebaseAuth.getInstance().currentUser
+        if (endpoint.isBlank() || user == null) {
+            main.post { onResult(null, "خدمة الطابور غير متاحة حالياً.") }
+            return
+        }
+        user.getIdToken(false).addOnSuccessListener { tokenResult ->
+            val idToken = tokenResult.token
+            if (idToken.isNullOrBlank()) {
+                main.post { onResult(null, "تعذر التحقق من جلسة الدخول.") }
+                return@addOnSuccessListener
+            }
+            Thread {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = (URL(endpoint + "/queue-status").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 10000
+                        readTimeout = 15000
+                        doOutput = true
+                        setRequestProperty("Authorization", "Bearer $idToken")
+                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    }
+                    val payload = org.json.JSONObject().put("doctorId", doctorId).put("date", date)
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val result = try { if (body.isBlank()) null else org.json.JSONObject(body) }
+                        catch (_: Exception) { null }
+                    main.post {
+                        if (result != null && result.optString("status") == "OK") onResult(result, null)
+                        else onResult(null, result?.optString("status") ?: "تعذر قراءة حالة الطابور.")
+                    }
+                } catch (e: Exception) {
+                    Log.w("SehatiQueue", "Queue status request failed", e)
+                    main.post { onResult(null, "تعذر تحميل حالة الطابور. تحقق من الإنترنت.") }
+                } finally {
+                    connection?.disconnect()
+                }
+            }.start()
+        }.addOnFailureListener { e ->
+            Log.w("SehatiQueue", "Could not obtain Firebase ID token", e)
+            main.post { onResult(null, "تعذر التحقق من جلسة الدخول.") }
+        }
+    }
+
     fun sendAfterMessage(convId: String, messageId: String) {
         post(
             "/send",
