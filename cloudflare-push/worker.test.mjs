@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign } from "node:crypto";
 import worker from "./worker.js";
 
+const projectId = "demo-sehati";
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const firebaseKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const firebaseJwk = { ...firebaseKeys.publicKey.export({ format: "jwk" }), kid: "firebase-test-key", alg: "RS256", use: "sig" };
@@ -17,7 +18,6 @@ function makeFirebaseToken(overrides = {}) {
 }
 const firebaseToken = makeFirebaseToken();
 const privatePem = privateKey.export({ type: "pkcs8", format: "pem" });
-const projectId = "demo-sehati";
 const serviceAccount = JSON.stringify({
   client_email: "worker@demo-sehati.iam.gserviceaccount.com",
   private_key: privatePem,
