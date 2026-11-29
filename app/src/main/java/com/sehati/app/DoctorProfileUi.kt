@@ -2,6 +2,8 @@ package com.sehati.app
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,13 +123,27 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
     }
 
     DisposableEffect(doctorId) {
-        val reg = if (doctorId.isBlank()) null else
-            bDb.collection("queues").document("${doctorId}_${todayKey()}")
-                .addSnapshotListener { s, _ ->
-                    last = s?.getLong("last") ?: 0L
-                    current = s?.getLong("current") ?: 0L
+        var active = true
+        val handler = Handler(Looper.getMainLooper())
+        val date = todayKey()
+        val refresh = object : Runnable {
+            override fun run() {
+                if (doctorId.isNotBlank()) {
+                    PushSender.queueStatus(doctorId, date) { result, _ ->
+                        if (active && result != null) {
+                            last = result.optLong("last", 0L)
+                            current = result.optLong("current", 0L)
+                        }
+                    }
                 }
-        onDispose { reg?.remove() }
+                if (active) handler.postDelayed(this, 15000L)
+            }
+        }
+        refresh.run()
+        onDispose {
+            active = false
+            handler.removeCallbacks(refresh)
+        }
     }
 
     DisposableEffect(doctorId) {
