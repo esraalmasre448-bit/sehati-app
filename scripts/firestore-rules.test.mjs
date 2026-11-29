@@ -228,6 +228,10 @@ try {
   const apptRef = doc(patient, "appointments", appointmentId);
   const queueRef = doc(patient, "queues", `${doctorId}_${date}`);
 
+  // Queue documents contain the last appointment identifier and remain private before booking.
+  await assertFails(getDoc(queueRef));
+  await assertFails(getDoc(doc(outsider, "queues", `${doctorId}_${date}`)));
+  
   // Direct client writes are blocked; the trusted Worker owns booking transactions.
   await assertFails(setDoc(queueRef, { doctorId, date, last: 1, current: 0, lastAppointmentId: appointmentId }));
   await assertFails(setDoc(apptRef, {
@@ -250,6 +254,11 @@ try {
       beneficiaryRelation: "Mother", createdAt: Timestamp.now()
     });
   });
+
+  // After a booking exists, only its patient and treating doctor may read the private queue.
+  await assertSucceeds(getDoc(queueRef));
+  await assertSucceeds(getDoc(doc(doctor, "queues", `${doctorId}_${date}`)));
+  await assertFails(getDoc(doc(outsider, "queues", `${doctorId}_${date}`)));
 
   // Only the treating doctor may schedule a follow-up on a confirmed or completed visit.
   console.log("TEST_APPOINTMENT_CONFIRM");
