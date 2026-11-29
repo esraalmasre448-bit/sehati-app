@@ -214,8 +214,14 @@ object PushSender {
                     val result = try { if (body.isBlank()) null else org.json.JSONObject(body) }
                         catch (_: Exception) { null }
                     main.post {
-                        if (result != null && result.optString("status") == "OK") onResult(result, null)
-                        else onResult(null, result?.optString("status") ?: "تعذر قراءة حالة الطابور.")
+                        if (result != null && result.optString("status") == "OK") {
+                            onResult(result, null)
+                        } else {
+                            val code = result?.optString("error")?.takeIf { it.isNotBlank() }
+                                ?: result?.optString("status")?.takeIf { it.isNotBlank() }
+                                ?: "queue_response_invalid"
+                            onResult(null, code)
+                        }
                     }
                 } catch (e: Exception) {
                     Log.w("SehatiQueue", "Queue status request failed", e)
