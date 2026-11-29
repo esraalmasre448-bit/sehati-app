@@ -321,6 +321,45 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
   return json({ status: "RETRY", error: "booking_conflict_retry" }, 409);
 }
 
+
+async function getQueueStatus(projectId, accessToken, requesterUid, input) {
+  const doctorId = typeof input.doctorId === "string" ? input.doctorId : "";
+  const date = typeof input.date === "string" ? input.date : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(doctorId) ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    return json({ status: "INVALID", error: "invalid_queue_reference" }, 400);
+  }
+
+  const [user, doctor, subscription, queue] = await Promise.all([
+    firestoreGet(projectId, accessToken, "users/" + requesterUid),
+    firestoreGet(projectId, accessToken, "doctors/" + doctorId),
+    firestoreGet(projectId, accessToken, "subscriptions/" + doctorId),
+    firestoreGet(projectId, accessToken, "queues/" + doctorId + "_" + date)
+  ]);
+
+  if (!user || str(user, "accountType") !== "patient") {
+    return json({ status: "FORBIDDEN" }, 403);
+  }
+  if (!doctor || field(doctor, "approved")?.booleanValue !== true) {
+    return json({ status: "DOCTOR_UNAVAILABLE" }, 409);
+  }
+  const expiresAt = field(subscription, "expiresAt")?.timestampValue;
+  if (!subscription || str(subscription, "status") !== "ACTIVE" ||
+      !expiresAt || Date.parse(expiresAt) <= Date.now()) {
+    return json({ status: "DOCTOR_UNAVAILABLE" }, 409);
+  }
+  if (queue && (str(queue, "doctorId") !== doctorId || str(queue, "date") !== date)) {
+    return json({ status: "INVALID" }, 409);
+  }
+
+  // Return aggregate counters only. Never expose lastAppointmentId or patient identifiers.
+  return json({
+    status: "OK",
+    last: queue ? numeric(queue, "last") : 0,
+    current: queue ? numeric(queue, "current") : 0
+  });
+}
+
 async function firestoreQuery(projectId, accessToken, collectionId, filters) {
   const response = await fetch(
     "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(projectId) +
@@ -602,7 +641,7 @@ export default {
     const finalSegment = url.pathname.split("/").filter(Boolean).pop() || "";
     const path = "/" + finalSegment;
     if (request.method !== "POST" ||
-        !["/send", "/notify-appointment", "/notify-prescription", "/notify-queue", "/book-appointment"].includes(path)) {
+        !["/send", "/notify-appointment", "/notify-prescription", "/notify-queue", "/book-appointment", "/queue-status"].includes(path)) {
       return json({ error: "not_found" }, 404);
     }
     const authorization = request.headers.get("authorization") || "";
@@ -619,7 +658,7 @@ export default {
       const projectId = env.FIREBASE_PROJECT_ID;
       const accessToken = await googleAccessToken(env);
 
-      if (path === "/book-appointment") return await bookAppointment(projectId, accessToken, senderUid, input);
+      if (path === "/book-appointment") return await bookAppointment(projectId, accessToken, senderUid, input);\n      if (path === "/queue-status") return await getQueueStatus(projectId, accessToken, senderUid, input);
       if (path === "/send") return await sendChatNotification(projectId, accessToken, senderUid, input);
       if (path === "/notify-appointment") return await sendAppointmentNotification(projectId, accessToken, senderUid, input);
       if (path === "/notify-prescription") return await sendPrescriptionNotification(projectId, accessToken, senderUid, input);
