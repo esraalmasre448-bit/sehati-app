@@ -229,6 +229,30 @@ test("queue status returns zero counters for a day with no queue document", asyn
   assert.deepEqual(await response.json(), { status: "OK", last: 0, current: 0 });
 });
 
+test("queue status identifies the exact Firestore document read that fails", async () => {
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "identitytoolkit.googleapis.com") {
+      return Response.json({ users: [{ localId: "patient1" }] });
+    }
+    if (url.hostname === "oauth2.googleapis.com") {
+      return Response.json({ access_token: "test-access-token" });
+    }
+    if (url.hostname === "firestore.googleapis.com") {
+      const path = decodeURIComponent(url.pathname.split("/documents/")[1] || "");
+      if (path === "subscriptions/doctor1") return new Response("permission denied", { status: 403 });
+      return Response.json(fixture().get(path) || {});
+    }
+    throw new Error("Unexpected request");
+  };
+  const response = await callQueueStatus({ doctorId: "doctor1", date: "2099-01-05" });
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), {
+    status: "SERVER_ERROR",
+    error: "queue_subscription_read_failed"
+  });
+});
+
 test("queue status rejects unapproved doctors and invalid dates", async () => {
   const state = fixture();
   putTestDoctor(state, "doctor2", false);
