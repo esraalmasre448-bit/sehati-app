@@ -111,7 +111,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
     var familyMembers by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var selectedFamily by remember { mutableStateOf<Pair<String, String>?>(null) }
     var familyMenu by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }\n    var queueReady by remember { mutableStateOf(false) }\n    var queueError by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var done by remember { mutableStateOf(false) }
     var resultText by remember { mutableStateOf("") }
@@ -135,15 +135,28 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
     val step = (qNum(d["slotMinutes"]) ?: 30).coerceAtLeast(10)
     val dailyCapacity = (qNum(d["dailyCapacity"]) ?: 30).coerceIn(1, 500)
 
-    DisposableEffect(doctorId, date) {
+    DisposableEffect(doctorId, date, patientUid) {
+        var active = true
         last = 0L
         current = 0L
-        val reg = bDb.collection("queues").document("${doctorId}_$date")
-            .addSnapshotListener { s, _ ->
-                last = s?.getLong("last") ?: 0L
-                current = s?.getLong("current") ?: 0L
+        queueReady = false
+        queueError = ""
+        PushSender.queueStatus(doctorId, date) { result, error ->
+            if (active) {
+                if (result != null) {
+                    last = result.optLong("last", 0L)
+                    current = result.optLong("current", 0L)
+                    queueReady = true
+                } else {
+                    queueError = when (error) {
+                        "DOCTOR_UNAVAILABLE" -> "الطبيب غير متاح للحجز حالياً أو انتهى اشتراكه."
+                        "FORBIDDEN" -> "هذا الحساب غير مخوّل بعرض الطابور."
+                        else -> "تعذر تحميل حالة الطابور. حاول تحديث الصفحة."
+                    }
+                }
             }
-        onDispose { reg.remove() }
+        }
+        onDispose { active = false }
     }
 
     val (nextNo, estMin) = estimate(last, current, isToday, startMin, step)
@@ -212,7 +225,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             ) {
                 Text("يحدد التطبيق وقت موعدك تلقائيًا حسب رقم دورك.", color = BMuted)
                 Text("آخر رقم صدر: $last", color = Color.White, fontSize = 16.sp)
-                if (full) {
+                if (!queueReady && queueError.isBlank()) Text("جارٍ تحميل حالة الطابور...", color = BMuted)\n            if (queueError.isNotBlank()) Text(queueError, color = BDanger)\n            if (full) {
                     Text(
                         if (nextNo > dailyCapacity) "اكتملت الطاقة الاستيعابية للطبيب لهذا اليوم، اختر يوماً آخر" else "الأدوار ممتلئة لهذا اليوم، اختر يومًا آخر",
                         color = BDanger, fontWeight = FontWeight.Bold
@@ -228,7 +241,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             }
             Field(note, { note = it }, "ملاحظة للطبيب (اختياري)")
             if (msg.isNotEmpty()) Text(msg, color = BDanger)
-            RedButton("إرسال طلب الحجز", enabled = !busy && !full) {
+            RedButton("إرسال طلب الحجز", enabled = !busy && !full && queueReady) {
                 busy = true
                 msg = ""
                 bookByQueue(
