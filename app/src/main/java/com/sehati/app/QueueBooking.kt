@@ -159,9 +159,15 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
                         } else {
                             queueReady = false
                             queueError = when (error) {
-                                "DOCTOR_UNAVAILABLE" -> "الطبيب غير متاح للحجز حالياً أو انتهى اشتراكه."
-                                "FORBIDDEN" -> "هذا الحساب غير مخوّل بعرض الطابور."
-                                else -> "تعذر تحميل حالة الطابور. حاول تحديث الصفحة."
+                                "DOCTOR_UNAVAILABLE" -> "الطبيبة غير معتمدة أو اشتراكها غير فعال/منتهٍ."
+                                "FORBIDDEN" -> "حساب المريض غير مكتمل أو غير مخوّل."
+                                "queue_patient_read_failed" -> "الخادم لا يستطيع قراءة حساب المريض من Firestore. يلزم إصلاح صلاحية حساب الخدمة."
+                                "queue_doctor_read_failed" -> "الخادم لا يستطيع قراءة ملف الطبيبة من Firestore. يلزم إصلاح صلاحية حساب الخدمة."
+                                "queue_subscription_read_failed" -> "الخادم لا يستطيع قراءة اشتراك الطبيبة من Firestore. يلزم إصلاح صلاحية حساب الخدمة."
+                                "queue_queue_read_failed" -> "الخادم لا يستطيع قراءة سجل الطابور من Firestore. يلزم إصلاح صلاحية حساب الخدمة."
+                                "queue_worker_internal_error" -> "تعذر على خادم الطابور إكمال الطلب. راجع إعدادات Firebase Worker."
+                                "INVALID" , "invalid_queue_reference" -> "بيانات الطبيب أو تاريخ الحجز غير صحيحة."
+                                else -> "تعذر تحميل حالة الطابور ($error). حدّث الصفحة أو تواصل مع الدعم."
                             }
                         }
                     }
