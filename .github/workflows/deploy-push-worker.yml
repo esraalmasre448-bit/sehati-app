@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for endpoint in notify-queue book-appointment; do
+          for endpoint in notify-queue book-appointment queue-status; do
             status=$(curl -sS -o /tmp/worker-smoke.json -w "%{http_code}" \
               -X POST "${PUSH_WORKER_URL%/}/$endpoint" \
               -H "Content-Type: application/json" -d '{}')
@@ -84,7 +84,7 @@ jobs:
               exit 1
             fi
           done
-          echo "Worker booking and notification endpoints are reachable and reject unauthenticated requests."
+          echo "Worker booking, notification, and queue-status endpoints are reachable and reject unauthenticated requests."
 
       - name: Deployment summary
         run: |
