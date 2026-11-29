@@ -54,18 +54,54 @@ async function googleAccessToken(env) {
 }
 
 async function verifyFirebaseUser(idToken, env) {
+  // Verify Firebase Auth ID tokens locally with Google's published signing keys.
+  // This deliberately avoids Identity Toolkit's API-key lookup endpoint, so a
+  // stale/missing FIREBASE_WEB_API_KEY can never lock every patient out.
+  const parts = typeof idToken === "string" ? idToken.split(".") : [];
+  if (parts.length !== 3) return null;
+
+  let header;
+  let claims;
+  try {
+    const decode = value => JSON.parse(
+      atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4))
+    );
+    header = decode(parts[0]);
+    claims = decode(parts[1]);
+  } catch {
+    return null;
+  }
+  if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const now = Math.floor(Date.now() / 1000);
+  if (!projectId || claims.aud !== projectId ||
+      claims.iss !== "https://securetoken.google.com/" + projectId ||
+      typeof claims.sub !== "string" || !claims.sub ||
+      !Number.isFinite(claims.exp) || claims.exp <= now ||
+      !Number.isFinite(claims.iat) || claims.iat > now + 300) return null;
+
   const response = await fetch(
-    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" +
-      encodeURIComponent(env.FIREBASE_WEB_API_KEY),
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ idToken })
-    }
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
   );
-  if (!response.ok) return null;
-  const data = await response.json();
-  return data.users?.[0]?.localId || null;
+  if (!response.ok) throw new Error("Firebase signing keys unavailable");
+  const keySet = await response.json();
+  const jwk = keySet.keys?.find(key => key.kid === header.kid && key.alg === "RS256");
+  if (!jwk) return null;
+
+  const publicKey = await crypto.subtle.importKey(
+    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+  );
+  const decodeBytes = value => {
+    const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/") +
+      "=".repeat((4 - value.length % 4) % 4));
+    return Uint8Array.from(binary, char => char.charCodeAt(0));
+  };
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5", publicKey, decodeBytes(parts[2]),
+    enc.encode(parts[0] + "." + parts[1])
+  );
+  return valid ? claims.sub : null;
 }
 
 async function firestoreGet(projectId, accessToken, path, transaction) {
