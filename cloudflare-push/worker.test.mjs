@@ -52,6 +52,14 @@ function fixture() {
   return state;
 }
 
+function putTestDoctor(state, doctorId, approved) {
+  state.set("doctors/" + doctorId, {
+    name: `projects/${projectId}/databases/(default)/documents/doctors/${doctorId}`,
+    fields: fields({ uid: doctorId, name: "Doctor", approved }),
+    updateTime: new Date().toISOString()
+  });
+}
+
 function installFetchMock(state) {
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
@@ -105,6 +113,17 @@ const env = {
   FIREBASE_PROJECT_ID: projectId,
   FIREBASE_WEB_API_KEY: "test-web-api-key"
 };
+
+async function callQueueStatus(payload) {
+  return worker.fetch(new Request("https://sehati-chat-push.test/queue-status", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer test-firebase-id-token",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  }), env);
+}
 
 async function callBooking(payload) {
   return worker.fetch(new Request("https://sehati-chat-push.test/book-appointment", {
@@ -181,4 +200,41 @@ test("booking endpoint supports a legacy base URL path prefix without bypassing 
     body: "{}"
   }), env);
   assert.equal(response.status, 401);
+});
+
+
+test("queue status returns only aggregate counters and never leaks appointment identifiers", async () => {
+  const state = fixture();
+  state.set("queues/doctor1_2099-01-03", {
+    name: `projects/${projectId}/databases/(default)/documents/queues/doctor1_2099-01-03`,
+    fields: fields({
+      doctorId: "doctor1", date: "2099-01-03", last: 7, current: 3,
+      lastAppointmentId: "doctor1_2099-01-03_anotherPatient_CONSULTATION"
+    }),
+    updateTime: new Date().toISOString()
+  });
+  installFetchMock(state);
+  const response = await callQueueStatus({ doctorId: "doctor1", date: "2099-01-03" });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result, { status: "OK", last: 7, current: 3 });
+  assert.equal("lastAppointmentId" in result, false);
+});
+
+test("queue status returns zero counters for a day with no queue document", async () => {
+  const state = fixture();
+  installFetchMock(state);
+  const response = await callQueueStatus({ doctorId: "doctor1", date: "2099-01-04" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "OK", last: 0, current: 0 });
+});
+
+test("queue status rejects unapproved doctors and invalid dates", async () => {
+  const state = fixture();
+  putTestDoctor(state, "doctor2", false);
+  installFetchMock(state);
+  const denied = await callQueueStatus({ doctorId: "doctor2", date: "2099-01-01" });
+  assert.equal(denied.status, 409);
+  const invalid = await callQueueStatus({ doctorId: "doctor1", date: "2099-99-99" });
+  assert.equal(invalid.status, 400);
 });
