@@ -332,11 +332,20 @@ async function getQueueStatus(projectId, accessToken, requesterUid, input) {
     return json({ status: "INVALID", error: "invalid_queue_reference" }, 400);
   }
 
+  const readQueueDocument = async (stage, path) => {
+    try {
+      return await firestoreGet(projectId, accessToken, path);
+    } catch {
+      const error = new Error("queue_" + stage + "_read_failed");
+      error.queueStage = stage;
+      throw error;
+    }
+  };
   const [user, doctor, subscription, queue] = await Promise.all([
-    firestoreGet(projectId, accessToken, "users/" + requesterUid),
-    firestoreGet(projectId, accessToken, "doctors/" + doctorId),
-    firestoreGet(projectId, accessToken, "subscriptions/" + doctorId),
-    firestoreGet(projectId, accessToken, "queues/" + doctorId + "_" + date)
+    readQueueDocument("patient", "users/" + requesterUid),
+    readQueueDocument("doctor", "doctors/" + doctorId),
+    readQueueDocument("subscription", "subscriptions/" + doctorId),
+    readQueueDocument("queue", "queues/" + doctorId + "_" + date)
   ]);
 
   if (!user || str(user, "accountType") !== "patient") {
@@ -667,7 +676,13 @@ export default {
       if (path === "/notify-prescription") return await sendPrescriptionNotification(projectId, accessToken, senderUid, input);
       return await sendQueueNotifications(projectId, accessToken, senderUid, input);
     } catch (error) {
-      console.error("Push relay error:", error?.message || "unknown");
+      const safeCode = error?.queueStage
+        ? "queue_" + error.queueStage + "_read_failed"
+        : (path === "/queue-status" ? "queue_worker_internal_error" : "push_delivery_failed");
+      console.error("Push relay error:", safeCode);
+      if (path === "/queue-status") {
+        return json({ status: "SERVER_ERROR", error: safeCode }, 500);
+      }
       return json({ error: "push_delivery_failed" }, 500);
     }
   }
