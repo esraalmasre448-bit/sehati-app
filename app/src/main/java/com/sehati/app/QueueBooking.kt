@@ -1,5 +1,8 @@
 package com.sehati.app
 
+import android.os.Handler
+import android.os.Looper
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -143,22 +146,34 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
         current = 0L
         queueReady = false
         queueError = ""
-        PushSender.queueStatus(doctorId, date) { result, error ->
-            if (active) {
-                if (result != null) {
-                    last = result.optLong("last", 0L)
-                    current = result.optLong("current", 0L)
-                    queueReady = true
-                } else {
-                    queueError = when (error) {
-                        "DOCTOR_UNAVAILABLE" -> "الطبيب غير متاح للحجز حالياً أو انتهى اشتراكه."
-                        "FORBIDDEN" -> "هذا الحساب غير مخوّل بعرض الطابور."
-                        else -> "تعذر تحميل حالة الطابور. حاول تحديث الصفحة."
+        val handler = Handler(Looper.getMainLooper())
+        val refresh = object : Runnable {
+            override fun run() {
+                PushSender.queueStatus(doctorId, date) { result, error ->
+                    if (active) {
+                        if (result != null) {
+                            last = result.optLong("last", 0L)
+                            current = result.optLong("current", 0L)
+                            queueReady = true
+                            queueError = ""
+                        } else {
+                            queueReady = false
+                            queueError = when (error) {
+                                "DOCTOR_UNAVAILABLE" -> "الطبيب غير متاح للحجز حالياً أو انتهى اشتراكه."
+                                "FORBIDDEN" -> "هذا الحساب غير مخوّل بعرض الطابور."
+                                else -> "تعذر تحميل حالة الطابور. حاول تحديث الصفحة."
+                            }
+                        }
                     }
                 }
+                if (active) handler.postDelayed(this, 15000L)
             }
         }
-        onDispose { active = false }
+        refresh.run()
+        onDispose {
+            active = false
+            handler.removeCallbacks(refresh)
+        }
     }
 
     val (nextNo, estMin) = estimate(last, current, isToday, startMin, step)
