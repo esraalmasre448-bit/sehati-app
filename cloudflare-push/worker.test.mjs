@@ -1,9 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, createSign } from "node:crypto";
 import worker from "./worker.js";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const firebaseKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const firebaseJwk = { ...firebaseKeys.publicKey.export({ format: "jwk" }), kid: "firebase-test-key", alg: "RS256", use: "sig" };
+function makeFirebaseToken(overrides = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "RS256", typ: "JWT", kid: firebaseJwk.kid });
+  const claims = encode({ iss: "https://securetoken.google.com/" + projectId, aud: projectId, sub: "patient1", iat: now, exp: now + 3600, ...overrides });
+  const unsigned = header + "." + claims;
+  const signer = createSign("RSA-SHA256"); signer.update(unsigned); signer.end();
+  return unsigned + "." + signer.sign(firebaseKeys.privateKey).toString("base64url");
+}
+const firebaseToken = makeFirebaseToken();
 const privatePem = privateKey.export({ type: "pkcs8", format: "pem" });
 const projectId = "demo-sehati";
 const serviceAccount = JSON.stringify({
@@ -63,9 +75,7 @@ function putTestDoctor(state, doctorId, approved) {
 function installFetchMock(state) {
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
-    if (url.hostname === "identitytoolkit.googleapis.com") {
-      return Response.json({ users: [{ localId: "patient1" }] });
-    }
+    if (url.hostname === "www.googleapis.com" && url.pathname.includes("/jwk/")) return Response.json({ keys: [firebaseJwk] });
     if (url.hostname === "oauth2.googleapis.com") {
       return Response.json({ access_token: "test-access-token" });
     }
@@ -110,15 +120,14 @@ function installFetchMock(state) {
 
 const env = {
   FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccount,
-  FIREBASE_PROJECT_ID: projectId,
-  FIREBASE_WEB_API_KEY: "test-web-api-key"
+  FIREBASE_PROJECT_ID: projectId
 };
 
 async function callQueueStatus(payload) {
   return worker.fetch(new Request("https://sehati-chat-push.test/queue-status", {
     method: "POST",
     headers: {
-      authorization: "Bearer test-firebase-id-token",
+      authorization: "Bearer " + firebaseToken,
       "content-type": "application/json"
     },
     body: JSON.stringify(payload)
@@ -129,7 +138,7 @@ async function callBooking(payload) {
   return worker.fetch(new Request("https://sehati-chat-push.test/book-appointment", {
     method: "POST",
     headers: {
-      authorization: "Bearer test-firebase-id-token",
+      authorization: "Bearer " + firebaseToken,
       "content-type": "application/json"
     },
     body: JSON.stringify(payload)
@@ -232,9 +241,7 @@ test("queue status returns zero counters for a day with no queue document", asyn
 test("queue status identifies the exact Firestore document read that fails", async () => {
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
-    if (url.hostname === "identitytoolkit.googleapis.com") {
-      return Response.json({ users: [{ localId: "patient1" }] });
-    }
+    if (url.hostname === "www.googleapis.com" && url.pathname.includes("/jwk/")) return Response.json({ keys: [firebaseJwk] });
     if (url.hostname === "oauth2.googleapis.com") {
       return Response.json({ access_token: "test-access-token" });
     }
