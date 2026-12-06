@@ -175,14 +175,14 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
-        Text("ملف الطبيب / العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("ملف الطبيب / العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DoctorAvatar(photo, name, 110.dp)
         }
         OutlinedButton(
             onClick = { picker.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text(if (photo.isBlank()) "إضافة صورة" else "تغيير الصورة", color = Color.White) }
+        ) { Text(if (photo.isBlank()) "إضافة صورة" else "تغيير الصورة", color = BText) }
         SectionTitle("معلوماتي")
         Field(name, { name = it }, "الاسم")
         SpecialtyPicker(specialty) { specialty = it }
@@ -200,7 +200,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
         SectionTitle("الموقع الجغرافي ومواعيد العمل")
         Text("أدخل إحداثيات المكان من خرائط Google بالشكل 32.8,36.1 أو رابط خرائط يحتوي الإحداثيات. هذه البيانات لازمة لتحديث حالة وجود الطبيب داخل العيادة أو المشفى تلقائياً.", color = DMuted, fontSize = 13.sp)
         if (clinicName.isNotBlank()) {
-            Text("موقع العيادة", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("موقع العيادة", color = BText, fontWeight = FontWeight.SemiBold)
             Field(clinicMapLink, { clinicMapLink = it.take(2048) }, "إحداثيات أو رابط موقع العيادة")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -213,7 +213,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             WorkplaceDaysPicker("أيام دوام العيادة", clinicWorkDays) { clinicWorkDays = it }
         }
         if (hospitalName.isNotBlank()) {
-            Text("موقع المشفى", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("موقع المشفى", color = BText, fontWeight = FontWeight.SemiBold)
             Field(hospitalMapLink, { hospitalMapLink = it.take(2048) }, "إحداثيات أو رابط موقع المشفى")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -231,7 +231,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("متاح لحالات الطوارئ", color = Color.White, fontSize = 16.sp)
+            Text("متاح لحالات الطوارئ", color = BText, fontSize = 16.sp)
             Switch(checked = emergency, onCheckedChange = { emergency = it })
         }
         if (emergency) {
@@ -431,7 +431,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
     Column(Modifier.fillMaxSize().background(DBg).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
-            Text("ابحث عن طبيب أو عيادة", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("ابحث عن طبيب أو عيادة", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
             TextButton(onClick = { showFilter = !showFilter }) { Text(if (showFilter) "إخفاء الفلتر" else "فلتر", color = DRed) }
         }
         SehatiHero(
@@ -451,7 +451,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                         .border(1.dp, if (tab == i) DRed else DLine, RoundedCornerShape(20.dp))
                         .clickable { tab = i },
                     contentAlignment = Alignment.Center
-                ) { Text(t, color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text(t, color = BText, fontWeight = FontWeight.Bold) }
             }
         }
         if (showFilter) {
@@ -495,10 +495,10 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                 ) {
                     DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 56.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("${d["name"]}", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("${d["name"]}", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = BText)
                         Text("${d["specialty"]}", color = DRed)
                         val c = "${d["clinicName"] ?: ""}"
-                        if (c.isNotBlank()) Text(c, color = Color.White)
+                        if (c.isNotBlank()) Text(c, color = BText)
                         Text("${d["city"] ?: ""}", color = DMuted)
                         when (d["available"]) {
                             true -> Text("متاح الآن", color = Color(0xFF3DDC84), fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -540,7 +540,7 @@ fun DoctorDetailScreen(d: Map<String, Any?>, onBack: () -> Unit) {
             subtitle = "${d["specialty"] ?: "معلومات الطبيب وموقع العيادة"}",
             icon = Icons.Filled.MedicalServices
         )
-        Text("${d["name"]}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("${d["name"]}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("${d["specialty"]}", fontSize = 16.sp, color = DRed)
         InfoRow("العيادة", d["clinicName"])
         InfoRow("المدينة", d["city"])
@@ -562,7 +562,7 @@ private fun InfoRow(label: String, value: Any?) {
                 .padding(12.dp)
         ) {
             Text(label, color = DMuted, fontSize = 13.sp)
-            Text(v, color = Color.White, fontSize = 16.sp)
+            Text(v, color = BText, fontSize = 16.sp)
         }
     }
 }
