@@ -104,7 +104,7 @@ fun Field(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Red, unfocusedBorderColor = Line,
             focusedContainerColor = CardC, unfocusedContainerColor = CardC,
-            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedTextColor = BText, unfocusedTextColor = BText,
             cursorColor = Red
         ),
         modifier = Modifier.fillMaxWidth()
@@ -273,13 +273,13 @@ fun AuthFlow(onDone: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(if (seniorMode) 16.dp else 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("وضع كبار السن", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("وضع كبار السن", color = BText, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Switch(checked = seniorMode, onCheckedChange = { seniorMode = it })
         }
         Text(
             stringResource(R.string.welcome_back),
-            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText,
             modifier = Modifier.graphicsLayer { alpha = enter }
         )
         Text(stringResource(R.string.login_sub), color = Muted)
@@ -415,7 +415,7 @@ fun AuthFlow(onDone: () -> Unit) {
         ) {
             Text(
                 stringResource(if (signup) R.string.have_account else R.string.create_account),
-                color = Color.White, fontSize = 16.sp
+                color = BText, fontSize = 16.sp
             )
         }
         }
@@ -425,7 +425,7 @@ fun AuthFlow(onDone: () -> Unit) {
         AlertDialog(
             onDismissRequest = { },
             containerColor = CardC,
-            title = { Text("تأكيد البريد الإلكتروني", color = Color.White) },
+            title = { Text("تأكيد البريد الإلكتروني", color = BText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("البريد المسجل في الحساب: $verificationEmail. افتح رسالة التحقق واضغط الرابط، ثم ارجع إلى التطبيق.", color = Muted)
@@ -474,7 +474,7 @@ fun AuthFlow(onDone: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showReset = false },
             containerColor = CardC,
-            title = { Text("استعادة كلمة المرور", color = Color.White) },
+            title = { Text("استعادة كلمة المرور", color = BText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("اكتب بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة سر جديدة.", color = Muted)
