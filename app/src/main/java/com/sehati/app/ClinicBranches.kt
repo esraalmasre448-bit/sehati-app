@@ -63,10 +63,10 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
                 Icon(Icons.Filled.AddLocationAlt, null, tint = BRed)
                 Spacer(Modifier.width(8.dp))
-                Text("فروع العيادة ومواقعها", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("فروع العيادة ومواقعها", color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -106,7 +106,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
             }
         }
         if (message.isNotBlank()) item { Text(message, color = if (message.startsWith("تم")) BGreen else BDanger, fontSize = 13.sp) }
-        item { Text("الفروع المسجلة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        item { Text("الفروع المسجلة", color = BText, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         if (!loaded) item { CircularProgressIndicator(color = BRed) }
         if (loaded && branches.isEmpty()) item { Text("لم تتم إضافة فروع بعد.", color = BMuted) }
         items(branches, key = { it.id }) { branch ->
@@ -115,7 +115,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
                     .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(branch.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(branch.name, color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(listOf(branch.address, branch.city).filter { it.isNotBlank() }.joinToString("، "), color = BMuted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (branch.active) "مفعّل" else "متوقف", color = if (branch.active) BGreen else BMuted, modifier = Modifier.weight(1f))
