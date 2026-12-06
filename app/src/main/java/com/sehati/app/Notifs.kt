@@ -312,7 +312,7 @@ fun NotifTab(items: List<Notif>, fresh: Set<String>) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+        item { Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("نغمة الإشعار: $label", color = BMuted)
@@ -328,7 +328,7 @@ fun NotifTab(items: List<Notif>, fresh: Set<String>) {
                         picker.launch(i)
                     },
                     modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) { Text("تغيير النغمة", color = Color.White) }
+                ) { Text("تغيير النغمة", color = BText) }
             }
         }
         if (items.isEmpty()) {
