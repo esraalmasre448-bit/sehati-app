@@ -355,9 +355,12 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
       const contactAccessWrite = {
         update: {
           name: documentName(projectId, "doctorContactAccess/" + doctorId + "/patients/" + patientUid),
-          fields: firestoreFields({ doctorId, patientUid, grantedAt: createdAt })
+          fields: firestoreFields({
+            doctorId, patientUid, grantedAt: createdAt,
+            expiresAt: new Date(Date.parse(date + "T00:00:00.000Z") + 90 * 86400000)
+          })
         },
-        updateMask: { fieldPaths: ["doctorId", "patientUid", "grantedAt"] }
+        updateMask: { fieldPaths: ["doctorId", "patientUid", "grantedAt", "expiresAt"] }
       };
 
       await firestoreCommit(projectId, accessToken, transaction, [queueWrite, appointmentWrite, contactAccessWrite]);
