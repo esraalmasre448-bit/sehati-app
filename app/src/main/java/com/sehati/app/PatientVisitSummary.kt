@@ -84,8 +84,8 @@ private fun VisitSummaryField(label: String, value: String, onValue: (String) ->
             minLines = 2,
             maxLines = 5,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = BText,
+                unfocusedTextColor = BText,
                 focusedBorderColor = Color(0xFFE5171F),
                 unfocusedBorderColor = Color(0xFF30343D),
                 focusedLabelColor = Color(0xFFE5171F),
