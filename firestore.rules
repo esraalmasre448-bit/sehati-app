@@ -54,8 +54,9 @@ service cloud.firestore {
    return !('workLocations' in request.resource.data)
     || (request.resource.data.workLocations is map
      && request.resource.data.workLocations.keys().hasOnly(['clinic','hospital'])
-     && 'clinic' in request.resource.data.workLocations
-     && validWorkPlace(request.resource.data.workLocations.clinic)
+     && request.resource.data.workLocations.keys().hasAny(['clinic','hospital'])
+     && (!('clinic' in request.resource.data.workLocations)
+       || validWorkPlace(request.resource.data.workLocations.clinic))
      && (!('hospital' in request.resource.data.workLocations)
        || validWorkPlace(request.resource.data.workLocations.hospital)));
   }
