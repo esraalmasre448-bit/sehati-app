@@ -558,8 +558,7 @@ service cloud.firestore {
       || (request.resource.data.times is list
        && request.resource.data.times.size() > 0
        && request.resource.data.times.size() <= 8
-       && request.resource.data.times.hasOnly(request.resource.data.times)
-       && request.resource.data.times.toSet().size() == request.resource.data.times.size()))
+))
     && (!('soundUri' in request.resource.data)
       || (request.resource.data.soundUri is string && request.resource.data.soundUri.size() <= 2048))
     && request.resource.data.active == true
