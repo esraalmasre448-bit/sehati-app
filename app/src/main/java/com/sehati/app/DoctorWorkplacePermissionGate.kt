@@ -29,7 +29,7 @@ import com.google.firebase.firestore.FirebaseFirestore
  * Android remains responsible for the actual permission grant.
  */
 @Composable
-fun DoctorWorkplacePermissionGate(doctorUid: String) {
+fun DoctorWorkplacePermissionGate(doctorUid: String, enabled: Boolean = true) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasConfiguredWorkplaces by remember(doctorUid) { mutableStateOf(false) }
@@ -78,8 +78,8 @@ fun DoctorWorkplacePermissionGate(doctorUid: String) {
         }
     }
 
-    LaunchedEffect(doctorUid) {
-        if (doctorUid.isBlank()) return@LaunchedEffect
+    LaunchedEffect(doctorUid, enabled) {
+        if (doctorUid.isBlank() || !enabled) return@LaunchedEffect
         FirebaseFirestore.getInstance().collection("doctors").document(doctorUid).get()
             .addOnSuccessListener { snapshot ->
                 val places = snapshot.get("workLocations") as? Map<*, *> ?: emptyMap<Any, Any>()
@@ -88,7 +88,6 @@ fun DoctorWorkplacePermissionGate(doctorUid: String) {
                     place["lat"] is Number && place["lng"] is Number
                 }
                 if (hasConfiguredWorkplaces) {
-                    DoctorWorkplaceGeofencing.sync(context, doctorUid)
                     if (!foregroundGranted()) {
                         // Re-show on a later visit to the doctor dashboard if the user chose "Not now".
                         showForegroundExplanation = true
