@@ -39,12 +39,12 @@ private data class MedicationPlan(
     val active: Boolean
 )
 
-private val MedBg = Color(0xFF0A0C11)
-private val MedSurface = Color(0xFF14171D)
-private val MedSurfaceRaised = Color(0xFF1B2029)
-private val MedRed = Color(0xFFE5171F)
-private val MedMuted = Color(0xFF9EADC2)
-private val MedLine = Color(0xFF30343D)
+private val MedBg: Color get() = BBg
+private val MedSurface: Color get() = BCard
+private val MedSurfaceRaised: Color get() = if (SehatiThemeState.isDark) Color(0xFF1B2029) else Color(0xFFF0F2F5)
+private val MedRed: Color get() = BRed
+private val MedMuted: Color get() = BMuted
+private val MedLine: Color get() = BLine
 
 @Composable
 fun MedicationPlansScreen(onBack: () -> Unit) {
@@ -105,7 +105,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = Color.White,
+        focusedTextColor = BText,
         unfocusedTextColor = Color.White,
         focusedBorderColor = MedRed,
         unfocusedBorderColor = MedLine,
@@ -137,7 +137,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     .border(1.dp, MedRed.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Medication, null, tint = Color(0xFFFF626A), modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.Medication, null, tint = BRed, modifier = Modifier.size(24.dp))
             }
         }
 
@@ -153,7 +153,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Modifier.size(46.dp).background(MedRed.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.NotificationsActive, null, tint = Color(0xFFFF6971), modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.NotificationsActive, null, tint = BRed, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text("لا تنسَ جرعتك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -260,7 +260,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
 
         if (error.isNotBlank()) {
-            Text(error, color = Color(0xFFFF747B), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Text(error, color = BRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
         }
         if (info.isNotBlank()) {
             Text(info, color = Color(0xFF43D6A4), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
