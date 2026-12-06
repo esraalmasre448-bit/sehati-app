@@ -154,9 +154,7 @@ fun App() {
         }
     }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(splash) {
-        if (!splash) (ctx as? MainActivity)?.let { NotificationPermission.prepareAndRequest(it) }
-    }
+    NotificationPermissionPrompt(enabled = !splash)
     val notificationState = NotificationWatcher(if (loggedIn) auth.currentUser?.uid.orEmpty() else "")
     LaunchedEffect(loggedIn) {
         if (loggedIn) PushTokenManager.sync(ctx)
