@@ -37,19 +37,19 @@ fun SehatiHero(
         modifier.fillMaxWidth()
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF182B49), Color(0xFF101B2E), Color(0xFF35151E))
+                    listOf(Color(0xFF1B2029), Color(0xFF10141D), Color(0xFF301419))
                 ),
                 RoundedCornerShape(22.dp)
             )
-            .border(1.dp, Color(0xFF344764), RoundedCornerShape(22.dp))
+            .border(1.dp, Color(0xFF30343D), RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 17.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(eyebrow, color = Color(0xFF68C8F2), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(eyebrow, color = Color(0xFFFF7278), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFFB7C4D8), fontSize = 12.sp, lineHeight = 18.sp)
+            Text(subtitle, color = Color(0xFF9EADC2), fontSize = 12.sp, lineHeight = 18.sp)
         }
         Box(
             Modifier.size(54.dp).background(Color(0x33E5171F), CircleShape)
