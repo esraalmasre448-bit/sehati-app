@@ -302,7 +302,7 @@ class SehatiMessagingService : FirebaseMessagingService() {
             type == "prescription" -> NotificationCompat.CATEGORY_REMINDER
             else -> NotificationCompat.CATEGORY_STATUS
         }
-        val notification = NotificationCompat.Builder(this, "sehati_general")
+        val notification = NotificationCompat.Builder(this, notificationChannelForTone(this))
             .setSmallIcon(R.drawable.ic_stat_sehati)
             .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.ic_launcher))
             .setColor(android.graphics.Color.rgb(229, 23, 31))
