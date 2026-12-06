@@ -75,7 +75,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-            Text("الرسائل", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+            Text("الرسائل", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(
@@ -91,7 +91,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                 if (query.isEmpty()) Text("ابحث في المحادثات...", color = BMuted)
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                    textStyle = TextStyle(color = BText, fontSize = 16.sp),
                     cursorBrush = SolidColor(BRed), modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -119,7 +119,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                             contentAlignment = Alignment.Center
                         ) { Text(other.trim().take(1).ifBlank { "؟" }, color = BRed, fontWeight = FontWeight.Bold, fontSize = 19.sp) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(other.ifBlank { "محادثة" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(other.ifBlank { "محادثة" }, color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${c["lastMessage"] ?: ""}".ifBlank { "لا توجد رسائل بعد" },
                                 color = BMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
