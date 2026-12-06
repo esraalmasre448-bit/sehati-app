@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 private fun PSection(title: String, body: String) {
     Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = BRed)
-    Text(body, color = Color.White, fontSize = 15.sp)
+    Text(body, color = BText, fontSize = 15.sp)
 }
 
 @Composable
@@ -25,7 +25,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("سياسة الخصوصية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("سياسة الخصوصية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         PSection(
             "البيانات التي نحفظها",
             "الاسم، رقم الهاتف، البريد الإلكتروني، ونوع الحساب (مريض أو طبيب أو عيادة). " +
