@@ -36,6 +36,7 @@ private data class MedicationPlan(
     val dose: String,
     val time: String,
     val soundUri: String,
+    val endDate: String,
     val active: Boolean
 )
 
@@ -53,6 +54,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     var medicine by remember { mutableStateOf("") }
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
+    var endDate by remember { mutableStateOf("") }
     var soundUri by remember { mutableStateOf("") }
     var soundName by remember { mutableStateOf("نغمة الهاتف الافتراضية") }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -89,11 +91,17 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 dose = doc.getString("dose").orEmpty(),
                                 time = ((doc.get("times") as? List<*>)?.filterIsInstance<String>())?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: doc.getString("time").orEmpty(),
                                 soundUri = doc.getString("soundUri").orEmpty(),
+                                endDate = doc.getString("endDate").orEmpty(),
                                 active = doc.getBoolean("active") == true
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
                         plans.forEach { plan ->
-                            if (plan.active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri)
+                            val expired = plan.endDate.isNotBlank() && MedicationReminderScheduler.isPastEndDate(plan.endDate)
+                            if (expired && plan.active) {
+                                bDb.collection("medicationReminders").document(uid).collection("items")
+                                    .document(plan.id).update(mapOf("active" to false, "archived" to true, "archivedAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()))
+                                MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
+                            } else if (plan.active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri, plan.endDate)
                             else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
                         }
                         error = ""
@@ -158,7 +166,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text("لا تنسَ جرعتك", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
-                    "نظّم مواعيد أدويتك لتصلك تذكيرات يومية على هاتفك.",
+                    "نظّم مواعيد أدويتك وحدد نهاية العلاج لإيقاف التذكيرات تلقائياً.",
                     color = MedMuted, fontSize = 12.sp, textAlign = TextAlign.End, lineHeight = 18.sp
                 )
             }
@@ -184,6 +192,12 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 value = dose, onValueChange = { dose = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة") },
                 placeholder = { Text("مثال: حبة واحدة بعد الطعام", color = MedMuted.copy(alpha = 0.7f)) },
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
+            )
+            OutlinedTextField(
+                value = endDate, onValueChange = { endDate = it; error = ""; info = "" },
+                modifier = Modifier.fillMaxWidth(), label = { Text("تاريخ انتهاء العلاج (اختياري)") },
+                placeholder = { Text("2026-12-20", color = MedMuted.copy(alpha = 0.7f)) },
                 singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
             )
             OutlinedTextField(
@@ -227,13 +241,15 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 "time" to times.first(),
                                 "times" to times,
                                 "soundUri" to soundUri,
+                                "endDate" to endDate,
+                                "archived" to false,
                                 "active" to true,
                                 "createdAt" to FieldValue.serverTimestamp(),
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
                         ).addOnSuccessListener {
-                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri)
-                            medicine = ""; dose = ""; time = ""
+                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri, endDate)
+                            medicine = ""; dose = ""; time = ""; endDate = ""
                             info = "تمت إضافة الدواء وتفعيل التذكير اليومي على هذا الجهاز."
                             busy = false
                         }.addOnFailureListener {
@@ -300,7 +316,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 .document(plan.id)
                                 .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
                                 .addOnSuccessListener {
-                                    if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri)
+                                    if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri, plan.endDate)
                                     else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
                                 }
                                 .addOnFailureListener { error = "تعذر تحديث حالة الدواء. لم تتغير البيانات." }
@@ -311,6 +327,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         Text(plan.medicine, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
                         Text("مواعيد الجرعات: ${plan.time}", color = Color(0xFFFF747B), fontSize = 12.sp)
+                        if (plan.endDate.isNotBlank()) Text("ينتهي العلاج: ${plan.endDate}", color = MedMuted, fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.time, color = Color(0xFFFF747B), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(5.dp))
