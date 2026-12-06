@@ -203,8 +203,12 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             Text("موقع العيادة", color = Color.White, fontWeight = FontWeight.SemiBold)
             Field(clinicMapLink, { clinicMapLink = it.take(2048) }, "إحداثيات أو رابط موقع العيادة")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(clinicStartHour, { clinicStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
-                Field(clinicEndHour, { clinicEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Field(clinicStartHour, { clinicStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number)
+                }
+                Column(Modifier.weight(1f)) {
+                    Field(clinicEndHour, { clinicEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number)
+                }
             }
             WorkplaceDaysPicker("أيام دوام العيادة", clinicWorkDays) { clinicWorkDays = it }
         }
@@ -212,8 +216,12 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             Text("موقع المشفى", color = Color.White, fontWeight = FontWeight.SemiBold)
             Field(hospitalMapLink, { hospitalMapLink = it.take(2048) }, "إحداثيات أو رابط موقع المشفى")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(hospitalStartHour, { hospitalStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
-                Field(hospitalEndHour, { hospitalEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Field(hospitalStartHour, { hospitalStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number)
+                }
+                Column(Modifier.weight(1f)) {
+                    Field(hospitalEndHour, { hospitalEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number)
+                }
             }
             WorkplaceDaysPicker("أيام دوام المشفى", hospitalWorkDays) { hospitalWorkDays = it }
         }
@@ -246,6 +254,8 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
                 msg = "أدخل رقم الطوارئ"
                 return@RedButton
             }
+            ok = true
+            msg = ""
             fun makeWorkplace(
                 placeName: String,
                 mapInput: String,
