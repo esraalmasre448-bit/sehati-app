@@ -110,7 +110,7 @@ fun DevCard() {
         Spacer(Modifier.height(4.dp))
         Text(
             name.ifBlank { "المطوّر" },
-            color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text("مطوّر التطبيق", color = BRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -125,11 +125,11 @@ fun DevCard() {
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Edit, null, tint = BText, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 if (busy) "جارٍ الحفظ..." else "تغيير الصورة",
-                color = Color.White, fontWeight = FontWeight.SemiBold
+                color = BText, fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -177,7 +177,7 @@ fun DbStatusCard() {
             Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
         IconButton(onClick = { tick++ }) {
-            Icon(Icons.Filled.Refresh, "إعادة التحقق", tint = Color.White)
+            Icon(Icons.Filled.Refresh, "إعادة التحقق", tint = BText)
         }
     }
 }
