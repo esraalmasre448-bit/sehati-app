@@ -41,7 +41,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
     val voiceInput = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) body = listOf(body.trim(), spoken).filter { it.isNotBlank() }.joinToString("\\n")
+            if (spoken.isNotBlank()) body = listOf(body.trim(), spoken).filter { it.isNotBlank() }.joinToString("\n")
         }
     }
 
