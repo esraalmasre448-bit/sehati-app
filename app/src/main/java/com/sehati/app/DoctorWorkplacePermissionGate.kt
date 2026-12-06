@@ -89,14 +89,10 @@ fun DoctorWorkplacePermissionGate(doctorUid: String) {
                 }
                 if (hasConfiguredWorkplaces) {
                     DoctorWorkplaceGeofencing.sync(context, doctorUid)
-                    val prefs = context.getSharedPreferences(
-                        "sehati_workplace_permission",
-                        android.content.Context.MODE_PRIVATE
-                    )
-                    if (!foregroundGranted() && !prefs.getBoolean("prompted_once_$doctorUid", false)) {
-                        prefs.edit().putBoolean("prompted_once_$doctorUid", true).apply()
+                    if (!foregroundGranted()) {
+                        // Re-show on a later visit to the doctor dashboard if the user chose "Not now".
                         showForegroundExplanation = true
-                    } else if (foregroundGranted() && !backgroundGranted()) {
+                    } else if (!backgroundGranted()) {
                         showBackgroundExplanation = true
                     }
                 }
