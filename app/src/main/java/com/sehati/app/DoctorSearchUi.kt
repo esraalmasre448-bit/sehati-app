@@ -143,7 +143,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
         // الشريط العلوي: في RTL زر الرجوع يظهر يمين العنوان
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-            Text("البحث عن الأطباء", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+            Text("البحث عن الأطباء", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(
@@ -159,7 +159,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                 if (query.isEmpty()) Text("ابحث عن طبيب أو تخصص...", color = BMuted)
                 androidx.compose.foundation.text.BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = BText, fontSize = 16.sp),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(BRed),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -188,7 +188,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = fAvailableOnly, onCheckedChange = { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
                     Column(Modifier.weight(1f)) {
-                        Text("الأطباء المتاحون فقط", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("الأطباء المتاحون فقط", color = BText, fontWeight = FontWeight.Bold)
                         Text("يشمل الطبيب الذي أعلن التوفر أو أكد وجوده في مكان العمل", color = BMuted, fontSize = 11.sp)
                     }
                 }
@@ -206,7 +206,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                         .border(1.dp, if (tab == i) BRed else BLine, RoundedCornerShape(20.dp))
                         .clickable { tab = i },
                     contentAlignment = Alignment.Center
-                ) { Text(t, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                ) { Text(t, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }
         }
 
@@ -253,7 +253,7 @@ private fun FilterChipBox(label: String, value: String, active: Boolean, modifie
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = BText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(value, color = if (active) BRed else BMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -307,7 +307,7 @@ private fun SearchDoctorCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "${d["name"] ?: ""}", modifier = Modifier.weight(1f),
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 FavoriteDoctorButton(
