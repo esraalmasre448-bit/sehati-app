@@ -138,6 +138,9 @@ try {
   await assertFails(updateDoc(doctorProfileRef, {
     workLocations: { hospital: { ...validHospital, startHour: 22, endHour: 4 } }
   }));
+  await assertFails(updateDoc(doctorProfileRef, {
+    workLocations: { hospital: { ...validHospital, workDays: [1, 8] } }
+  }));
 
   // Family member records are private to the owning patient and can be removed by that owner.
   const familyMemberRef = doc(patient, "familyProfiles", patientId, "members", "mother-1");
@@ -553,6 +556,21 @@ try {
     availableUpdatedAt: serverTimestamp()
   }));
 
+  // Private provider contact details are available only after a server-issued booking grant.
+  await assertSucceeds(setDoc(doc(doctor, "doctorPrivate", doctorId), {
+    phone: "000000000", emergencyPhone: "111111111", updatedAt: serverTimestamp()
+  }));
+  await assertFails(getDoc(doc(patient, "doctorPrivate", doctorId)));
+  await assertFails(getDoc(doc(outsider, "doctorPrivate", doctorId)));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "doctorContactAccess", doctorId, "patients", patientId), {
+      doctorId, patientUid: patientId, grantedAt: Timestamp.now(),
+      expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000))
+    });
+  });
+  await assertSucceeds(getDoc(doc(patient, "doctorPrivate", doctorId)));
+  await assertFails(getDoc(doc(outsider, "doctorPrivate", doctorId)));
+
   // Device tokens are private to their owning account.
   const tokenRef = doc(patient, "fcmTokens", `${patientId}_device-1`);
   await assertSucceeds(setDoc(tokenRef, {
@@ -562,6 +580,12 @@ try {
   }));
   await assertSucceeds(getDoc(tokenRef));
   await assertFails(getDoc(doc(outsider, "fcmTokens", `${patientId}_device-1`)));
+  await assertFails(updateDoc(doc(outsider, "fcmTokens", `${patientId}_device-1`), {
+    uid: outsiderId, token: "hijacked-token", updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(tokenRef, {
+    token: "rotated-fcm-token", updatedAt: serverTimestamp()
+  }));
   await assertFails(setDoc(doc(patient, "fcmTokens", "spoofed-token"), {
     uid: outsiderId,
     token: "fake",

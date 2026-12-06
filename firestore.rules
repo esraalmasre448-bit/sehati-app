@@ -34,21 +34,34 @@ service cloud.firestore {
   }
   function docKeys() {
    return ['uid','name','specialty','clinicName','city','address','hours','fee','updatedAt',
-       'startHour','endHour','slotMinutes','dailyCapacity','bio','lat','lng','mapLink','locationUpdatedAt','photo','emergency','hospitalName','hospitalHours','available','availableUpdatedAt','workDays','workLocations','currentWorkLocationId','currentWorkPlaceName','locationStatus'];
+       'startHour','endHour','slotMinutes','dailyCapacity','bio','lat','lng','mapLink','locationUpdatedAt','photo','emergency','hospitalName','hospitalHours','available','availableUpdatedAt','workDays','workLocations','currentWorkLocationId','currentWorkPlaceName','locationStatus','timeZone'];
+  }
+  function validWorkDays(days) {
+   return days is list && days.size() > 0 && days.size() <= 7
+    && days.hasOnly([1,2,3,4,5,6,7]);
   }
   function validWorkPlace(p) {
    return p is map
-    && p.keys().hasOnly(['name','startHour','endHour','workDays','slotMinutes','dailyCapacity','lat','lng','mapLink'])
+    && p.keys().hasOnly(['name','startHour','endHour','workDays','slotMinutes','dailyCapacity','lat','lng','mapLink','timeZone'])
     && p.name is string && p.name.size() > 0 && p.name.size() <= 120
     && p.startHour is int && p.startHour >= 0 && p.startHour <= 23
     && p.endHour is int && p.endHour >= 1 && p.endHour <= 24
     && p.startHour < p.endHour
-    && p.workDays is list && p.workDays.size() > 0 && p.workDays.size() <= 7
+    && validWorkDays(p.workDays)
     && p.slotMinutes is int && p.slotMinutes >= 10 && p.slotMinutes <= 180
     && (!('dailyCapacity' in p) || (p.dailyCapacity is int && p.dailyCapacity >= 1 && p.dailyCapacity <= 500))
     && (!('lat' in p) || (p.lat is number && p.lat >= -90 && p.lat <= 90))
     && (!('lng' in p) || (p.lng is number && p.lng >= -180 && p.lng <= 180))
-    && (!('mapLink' in p) || (p.mapLink is string && p.mapLink.size() <= 2048));
+    && (!('mapLink' in p) || (p.mapLink is string && p.mapLink.size() <= 2048))
+    && (!('timeZone' in p) || (p.timeZone is string && p.timeZone.size() > 0 && p.timeZone.size() <= 64));
+  }
+  function doctorWorkDaysOk() {
+   return (!('workDays' in request.resource.data)
+      || validWorkDays(request.resource.data.workDays))
+    && (!('timeZone' in request.resource.data)
+      || (request.resource.data.timeZone is string
+       && request.resource.data.timeZone.size() > 0
+       && request.resource.data.timeZone.size() <= 64));
   }
   function workLocationsOk() {
    return !('workLocations' in request.resource.data)
@@ -123,6 +136,7 @@ service cloud.firestore {
     && request.resource.data.keys().hasOnly(docKeys())
     && request.resource.data.uid == id
     && photoOk()
+    && doctorWorkDaysOk()
     && workLocationsOk();
    allow update: if signedIn() && (
     (request.auth.uid == id && userType() in ['doctor','clinic']
@@ -134,6 +148,7 @@ service cloud.firestore {
      && !('phone' in request.resource.data)
      && !('emergencyPhone' in request.resource.data)
      && photoOk()
+     && doctorWorkDaysOk()
      && workLocationsOk())
     || (isAdmin()
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved','approvedBy','approvedAt'])));
@@ -143,7 +158,11 @@ service cloud.firestore {
    allow read: if signedIn() && (
     request.auth.uid == id
     || isAdmin()
-    || (userType() == 'patient' && doctorApproved(id))
+    || (userType() == 'patient'
+      && doctorApproved(id)
+      && exists(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid))
+      && get(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid)).data.expiresAt is timestamp
+      && get(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid)).data.expiresAt > request.time)
    );
    allow create, update: if signedIn()
     && request.auth.uid == id
@@ -388,14 +407,28 @@ service cloud.firestore {
   // رموز FCM خاصة بكل جهاز؛ لا يستطيع المستخدم قراءة أو تعديل رموز الآخرين.
   match /fcmTokens/{id} {
    allow read: if signedIn() && resource.data.uid == request.auth.uid;
-   allow create, update: if signedIn()
+   allow create: if signedIn()
     && request.resource.data.keys().hasOnly(['uid','token','updatedAt'])
     && request.resource.data.uid == request.auth.uid
     && request.resource.data.token is string
     && request.resource.data.token.size() > 0
     && request.resource.data.token.size() <= 4096
     && request.resource.data.updatedAt == request.time;
+   allow update: if signedIn()
+    && resource.data.uid == request.auth.uid
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['token','updatedAt'])
+    && request.resource.data.token is string
+    && request.resource.data.token.size() > 0
+    && request.resource.data.token.size() <= 4096
+    && request.resource.data.updatedAt == request.time;
    allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+  }
+  // Server-only grants for patient access to a provider's private contact details.
+  match /doctorContactAccess/{doctorId}/patients/{patientId} {
+   allow read: if signedIn() && request.auth.uid == patientId
+    && userType() == 'patient' && doctorApproved(doctorId);
+   allow write: if false;
   }
   // فروع الطبيب/العيادة: معلومات الفرع لا يراها المرضى إلا إذا كان الفرع مفعّلاً والطبيب معتمداً.
   match /doctorBranches/{doctorId}/items/{branchId} {
