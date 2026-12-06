@@ -120,6 +120,25 @@ try {
     }
   });
 
+  // A provider may configure a clinic, a hospital, or both; each workplace must be valid.
+  const doctorProfileRef = doc(doctor, "doctors", doctorId);
+  const validClinic = {
+    name: "Main Clinic", startHour: 9, endHour: 17,
+    workDays: [1, 2, 3, 4, 5], slotMinutes: 30,
+    lat: 32.8, lng: 36.1, mapLink: "32.8,36.1"
+  };
+  const validHospital = {
+    name: "City Hospital", startHour: 8, endHour: 14,
+    workDays: [1, 2, 3, 4, 5], slotMinutes: 30
+  };
+  await assertSucceeds(updateDoc(doctorProfileRef, { workLocations: { clinic: validClinic } }));
+  await assertSucceeds(updateDoc(doctorProfileRef, { workLocations: { hospital: validHospital } }));
+  await assertSucceeds(updateDoc(doctorProfileRef, { workLocations: { clinic: validClinic, hospital: validHospital } }));
+  await assertFails(updateDoc(doctorProfileRef, { workLocations: {} }));
+  await assertFails(updateDoc(doctorProfileRef, {
+    workLocations: { hospital: { ...validHospital, startHour: 22, endHour: 4 } }
+  }));
+
   // Family member records are private to the owning patient and can be removed by that owner.
   const familyMemberRef = doc(patient, "familyProfiles", patientId, "members", "mother-1");
   await assertSucceeds(setDoc(familyMemberRef, {
