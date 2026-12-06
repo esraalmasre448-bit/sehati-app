@@ -544,7 +544,7 @@ service cloud.firestore {
    allow create: if signedIn()
     && request.auth.uid == uid
     && userType() == 'patient'
-    && request.resource.data.keys().hasOnly(['medicine','dose','time','active','createdAt','updatedAt'])
+    && request.resource.data.keys().hasOnly(['medicine','dose','time','times','soundUri','active','createdAt','updatedAt'])
     && request.resource.data.medicine is string
     && request.resource.data.medicine.size() > 0
     && request.resource.data.medicine.size() <= 100
@@ -554,6 +554,14 @@ service cloud.firestore {
     && request.resource.data.time is string
     && request.resource.data.time.size() > 0
     && request.resource.data.time.size() <= 40
+    && (!('times' in request.resource.data)
+      || (request.resource.data.times is list
+       && request.resource.data.times.size() > 0
+       && request.resource.data.times.size() <= 8
+       && request.resource.data.times.hasOnly(request.resource.data.times)
+       && request.resource.data.times.toSet().size() == request.resource.data.times.size()))
+    && (!('soundUri' in request.resource.data)
+      || (request.resource.data.soundUri is string && request.resource.data.soundUri.size() <= 2048))
     && request.resource.data.active == true
     && request.resource.data.createdAt == request.time
     && request.resource.data.updatedAt == request.time;
