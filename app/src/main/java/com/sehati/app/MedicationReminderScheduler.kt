@@ -21,7 +21,7 @@ object MedicationReminderScheduler {
     fun schedule(context: Context, id: String, medicine: String, dose: String, time: String) =
         schedule(context, id, medicine, dose, listOf(time), "")
 
-    fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, soundUri: String) {
+    fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, soundUri: String, endDate: String = "") {
         if (id.isBlank() || medicine.isBlank()) return
         val validTimes = times.map { it.trim() }.filter { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) }.distinct()
         if (validTimes.isEmpty()) return
@@ -29,11 +29,11 @@ object MedicationReminderScheduler {
         val old = prefs.getString(id, null)?.split(SEP).orEmpty()
         // Cancel previous dose alarms before replacing the schedule.
         old.getOrNull(3)?.split(",")?.forEach { cancelAlarm(context, "$id|$it") }
-        validTimes.forEach { time -> scheduleOne(context, id, medicine, dose, time, soundUri) }
-        prefs.edit().putString(id, listOf(medicine, dose, soundUri, validTimes.joinToString(","), "1").joinToString(SEP)).apply()
+        validTimes.forEach { time -> scheduleOne(context, id, medicine, dose, time, soundUri, endDate) }
+        prefs.edit().putString(id, listOf(medicine, dose, soundUri, validTimes.joinToString(","), "1", endDate).joinToString(SEP)).apply()
     }
 
-    private fun scheduleOne(context: Context, id: String, medicine: String, dose: String, time: String, soundUri: String) {
+    private fun scheduleOne(context: Context, id: String, medicine: String, dose: String, time: String, soundUri: String, endDate: String) {
         val parts = time.split(":")
         val hour = parts[0].toInt()
         val minute = parts[1].toInt()
@@ -46,7 +46,7 @@ object MedicationReminderScheduler {
         val intent = Intent(context, MedicationReminderReceiver::class.java).apply {
             putExtra("id", doseId); putExtra("planId", id)
             putExtra("medicine", medicine); putExtra("dose", dose)
-            putExtra("time", time); putExtra("soundUri", soundUri)
+            putExtra("time", time); putExtra("soundUri", soundUri); putExtra("endDate", endDate)
         }
         val pending = PendingIntent.getBroadcast(context, doseId.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -79,11 +79,19 @@ object MedicationReminderScheduler {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.forEach { (id, raw) ->
             val values = (raw as? String)?.split(SEP) ?: return@forEach
             if (values.size >= 5 && values[4] == "1") {
-                schedule(context, id, values[0], values[1], values[3].split(","), values[2])
+                val endDate = values.getOrNull(5).orEmpty()
+                if (isPastEndDate(endDate)) cancel(context, id)
+                else schedule(context, id, values[0], values[1], values[3].split(","), values[2], endDate)
             } else if (values.size == 3) {
                 schedule(context, id, values[0], values[1], values[2])
             }
         }
+    }
+
+    internal fun isPastEndDate(endDate: String): Boolean {
+        if (endDate.isBlank()) return false
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        return endDate < today
     }
 
     internal fun channelId(soundUri: String) = CHANNEL_PREFIX + soundUri.hashCode().toUInt().toString(16)
@@ -98,6 +106,7 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         val planId = intent.getStringExtra("planId").orEmpty()
         val time = intent.getStringExtra("time").orEmpty()
         val soundUri = intent.getStringExtra("soundUri").orEmpty()
+        val endDate = intent.getStringExtra("endDate").orEmpty()
         if (action == ACTION_TAKEN || action == ACTION_SNOOZE) {
             val label = if (action == ACTION_TAKEN) "تم تناول الجرعة" else "تم تأجيل الجرعة 10 دقائق"
             context.getSharedPreferences("medication_dose_log", Context.MODE_PRIVATE).edit()
@@ -115,6 +124,11 @@ class MedicationReminderReceiver : BroadcastReceiver() {
             return
         }
         if (medicine.isBlank() || id.isBlank()) return
+        if (MedicationReminderScheduler.isPastEndDate(endDate)) {
+            MedicationReminderScheduler.cancel(context, planId)
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
+            return
+        }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = MedicationReminderScheduler.channelId(soundUri)
@@ -153,8 +167,8 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         if (time.isNotBlank()) {
             val all = context.getSharedPreferences("medication_local_reminders", Context.MODE_PRIVATE)
             val values = all.getString(planId, null)?.split("\u001f").orEmpty()
-            if (values.size >= 5) {
-                // Re-arm this dose for the next local calendar day.
+            if (values.size >= 5 && (endDate.isBlank() || java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) < endDate)) {
+                // Re-arm this dose only through the treatment end date.
                 val parts = time.split(":")
                 val next = Calendar.getInstance().apply {
                     set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
@@ -162,7 +176,7 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 }
                 val nextIntent = Intent(context, MedicationReminderReceiver::class.java).apply {
                     putExtra("id", id); putExtra("planId", planId); putExtra("medicine", medicine)
-                    putExtra("dose", dose); putExtra("time", time); putExtra("soundUri", soundUri)
+                    putExtra("dose", dose); putExtra("time", time); putExtra("soundUri", soundUri); putExtra("endDate", endDate)
                 }
                 val pi = PendingIntent.getBroadcast(context, id.hashCode(), nextIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
