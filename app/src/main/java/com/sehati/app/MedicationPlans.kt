@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.media.RingtoneManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
@@ -48,6 +52,15 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     var medicine by remember { mutableStateOf("") }
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
+    var soundUri by remember { mutableStateOf("") }
+    var soundName by remember { mutableStateOf("نغمة الهاتف الافتراضية") }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val picked = result.data?.getParcelableExtra<android.net.Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            soundUri = picked?.toString().orEmpty()
+            soundName = picked?.let { RingtoneManager.getRingtone(ctx, it)?.getTitle(ctx) } ?: "صامت"
+        }
+    }
     var plans by remember { mutableStateOf<List<MedicationPlan>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -73,7 +86,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 id = doc.id,
                                 medicine = doc.getString("medicine").orEmpty(),
                                 dose = doc.getString("dose").orEmpty(),
-                                time = doc.getString("time").orEmpty(),
+                                time = ((doc.get("times") as? List<*>)?.filterIsInstance<String>())?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: doc.getString("time").orEmpty(),
                                 active = doc.getBoolean("active") == true
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
@@ -174,7 +187,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = time, onValueChange = { time = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("وقت التذكير") },
-                placeholder = { Text("08:00 بصيغة 24 ساعة", color = MedMuted.copy(alpha = 0.7f)) },
+                placeholder = { Text("08:00, 14:00, 20:00", color = MedMuted.copy(alpha = 0.7f)) },
                 singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors,
                 trailingIcon = { Icon(Icons.Filled.AccessTime, null, tint = MedMuted) }
             )
@@ -183,21 +196,22 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                Text("يتكرر يومياً على هذا الوقت", color = MedMuted, fontSize = 12.sp)
+                Text("اكتب عدة أوقات وافصل بينها بفاصلة، وتتكرر يومياً", color = MedMuted, fontSize = 12.sp)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
             }
+            OutlinedButton(onClick = { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
             Button(
                 onClick = {
                     val m = medicine.trim()
                     val d = dose.trim()
-                    val t = time.trim()
+                    val times = time.split(",").map { it.trim() }.filter { it.isNotBlank() }
                     if (uid.isBlank()) {
                         error = "سجّل الدخول أولاً لحفظ جدول أدويتك."
-                    } else if (m.isBlank() || d.isBlank() || t.isBlank()) {
-                        error = "اكتب اسم الدواء والجرعة والوقت."
-                    } else if (m.length > 100 || d.length > 80 || !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(t)) {
-                        error = "اكتب الوقت بصيغة 24 ساعة مثل 08:00."
+                    } else if (m.isBlank() || d.isBlank() || times.isEmpty()) {
+                        error = "اكتب اسم الدواء والجرعة ووقتاً واحداً على الأقل."
+                    } else if (m.length > 100 || d.length > 80 || times.any { !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } || times.distinct().size != times.size) {
+                        error = "اكتب الأوقات بصيغة 24 ساعة مثل 08:00، وافصل بينها بفاصلة دون تكرار."
                     } else {
                         busy = true
                         error = ""
@@ -208,13 +222,15 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                             mapOf(
                                 "medicine" to m,
                                 "dose" to d,
-                                "time" to t,
+                                "time" to times.first(),
+                                "times" to times,
+                                "soundUri" to soundUri,
                                 "active" to true,
                                 "createdAt" to FieldValue.serverTimestamp(),
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
                         ).addOnSuccessListener {
-                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, t)
+                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri)
                             medicine = ""; dose = ""; time = ""
                             info = "تمت إضافة الدواء وتفعيل التذكير اليومي على هذا الجهاز."
                             busy = false
@@ -292,6 +308,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(plan.medicine, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
+                        Text("مواعيد الجرعات: ${plan.time}", color = Color(0xFFFF747B), fontSize = 12.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.time, color = Color(0xFFFF747B), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(5.dp))
