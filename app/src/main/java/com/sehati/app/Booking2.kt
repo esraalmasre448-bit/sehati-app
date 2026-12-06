@@ -47,7 +47,7 @@ fun QueueScreen(onBack: () -> Unit, onFind: () -> Unit) {
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
-        item { Text("دوري الآن", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+        item { Text("دوري الآن", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك حجز لليوم. احجز موعدًا ليظهر دورك هنا.", color = BMuted) }
             item { RedButton("ابحث عن طبيب", onClick = onFind) }
@@ -93,7 +93,7 @@ private fun QueueCard(a: Map<String, Any?>) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("${a["doctorName"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("${a["doctorName"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
         val visitLabel = when (a["visitType"]) {
             "CONSULTATION" -> "معاينة"
             "FOLLOW_UP" -> "مراجعة"
@@ -101,8 +101,8 @@ private fun QueueCard(a: Map<String, Any?>) {
         }
         Text("نوع الزيارة: $visitLabel", color = BRed, fontWeight = FontWeight.SemiBold)
         Text("الساعة ${a["time"]}", color = BMuted)
-        Text("رقمك: $number", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text("الرقم الحالي: $current", color = Color.White, fontSize = 16.sp)
+        Text("رقمك: $number", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = BText)
+        Text("الرقم الحالي: $current", color = BText, fontSize = 16.sp)
         if (!pending && current < number) {
             val initialAhead = (number - 1L).coerceAtLeast(0L)
             val progressPercent = if (initialAhead == 0L) 100
@@ -110,7 +110,7 @@ private fun QueueCard(a: Map<String, Any?>) {
             val etaMinutes = ahead * slotMinutes
             val etaText = if (etaMinutes < 60L) "$etaMinutes دقيقة تقريباً"
                 else "${etaMinutes / 60L} ساعة و ${etaMinutes % 60L} دقيقة تقريباً"
-            Text("عدد الأشخاص قبلك: $ahead", color = Color.White, fontSize = 16.sp)
+            Text("عدد الأشخاص قبلك: $ahead", color = BText, fontSize = 16.sp)
             Text("نسبة التقدم نحو دورك: $progressPercent%", color = BMuted, fontSize = 13.sp)
             Box(
                 Modifier.fillMaxWidth().height(9.dp)
@@ -163,7 +163,7 @@ fun RouteScreen(onBack: () -> Unit, onFind: () -> Unit) {
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
-        item { Text("الطريق إلى العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+        item { Text("الطريق إلى العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         if (msg.isNotEmpty()) item { Text(msg, color = BDanger) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك مواعيد قادمة. احجز موعدًا لتظهر عيادتك هنا.", color = BMuted) }
@@ -175,9 +175,9 @@ fun RouteScreen(onBack: () -> Unit, onFind: () -> Unit) {
                     .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("${a["doctorName"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("${a["doctorName"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
                 Text("${a["clinicName"] ?: ""}  ${a["city"] ?: ""}", color = BMuted)
-                Text("${a["date"]}  •  ${a["time"]}", color = Color.White)
+                Text("${a["date"]}  •  ${a["time"]}", color = BText)
                 Text(
                     "نوع الزيارة: " + when (a["visitType"]) {
                         "CONSULTATION" -> "معاينة"
@@ -293,7 +293,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("الرقم الحالي: $current", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("الرقم الحالي: $current", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("آخر رقم صدر: $last", color = BMuted)
                 if (current < last && !canAdvance) {
                     Text("لا يمكن تجاوز طلب بانتظار موافقة الطبيب.", color = Color(0xFFFFC857), fontSize = 12.sp)
@@ -321,7 +321,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("رقم ${a["number"]} — ${a["patientName"]}", fontWeight = FontWeight.Bold, color = Color.White)
+                Text("رقم ${a["number"]} — ${a["patientName"]}", fontWeight = FontWeight.Bold, color = BText)
                 Text("${a["patientPhone"] ?: ""}  •  الساعة ${a["time"]}", color = BMuted)
                 val note = a["note"]?.toString().orEmpty()
                 if (note.isNotBlank()) Text("ملاحظة: $note", color = BMuted)
@@ -329,7 +329,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 OutlinedButton(
                     onClick = { onOpenHealthRecord(a["patientId"]?.toString().orEmpty()) },
                     enabled = !a["patientId"]?.toString().isNullOrBlank()
-                ) { Text("السجل الصحي بموافقة المريض", color = Color.White) }
+                ) { Text("السجل الصحي بموافقة المريض", color = BText) }
                 notes.filter { it["appointmentId"] == id }
                     .sortedBy { (it["createdAt"] as? com.google.firebase.Timestamp)?.seconds ?: 0L }
                     .forEach { n ->
@@ -353,11 +353,11 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                         OutlinedButton(
                             enabled = active,
                             onClick = { noteKind = "rx"; noteText = ""; noteMsg = ""; noteFor = a }
-                        ) { Text("اكتب راشيتة", color = Color.White) }
+                        ) { Text("اكتب راشيتة", color = BText) }
                         OutlinedButton(
                             enabled = active,
                             onClick = { noteKind = "lab"; noteText = ""; noteMsg = ""; noteFor = a }
-                        ) { Text("اطلب تحاليل", color = Color.White) }
+                        ) { Text("اطلب تحاليل", color = BText) }
                     }
                 }
                 if (a["status"] == "PENDING") {
@@ -378,7 +378,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                                     msg = if (ok) "تم رفض طلب الحجز" else "تعذر رفض الطلب، تحقق من الإنترنت واشتراكك"
                                 }
                             }
-                        ) { Text("رفض الطلب", color = Color.White) }
+                        ) { Text("رفض الطلب", color = BText) }
                     }
                 }
                 if (a["status"] == "CONFIRMED") {
@@ -399,7 +399,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                                     msg = if (ok) "" else "تعذر الإلغاء، تحقق من الإنترنت واشتراكك"
                                 }
                             }
-                        ) { Text("إلغاء الحجز", color = Color.White) }
+                        ) { Text("إلغاء الحجز", color = BText) }
                     }
                 }
                 if (a["status"] == "CONFIRMED" || a["status"] == "DONE") {
@@ -412,7 +412,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                             followUpMsg = ""
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("تحديد موعد متابعة", color = Color.White) }
+                    ) { Text("تحديد موعد متابعة", color = BText) }
                 }
                 if (a["status"] == "DONE") {
                     val paid = a["paidAmount"] as? Number
@@ -428,7 +428,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                                 paymentMsg = ""
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("تسجيل المبلغ المدفوع", color = Color.White) }
+                        ) { Text("تسجيل المبلغ المدفوع", color = BText) }
                     }
                 }
             }
@@ -591,7 +591,7 @@ fun NoteBox(n: Map<String, Any?>, onVoid: ((String) -> Unit)? = null) {
                 (if (isVoided) " • ملغاة" else ""),
             color = if (isVoided) BDanger else BRed, fontWeight = FontWeight.Bold, fontSize = 13.sp
         )
-        Text("${n["text"] ?: ""}", color = Color.White)
+        Text("${n["text"] ?: ""}", color = BText)
         if (isVoided) {
             Text("أُلغي هذا المستند مع الاحتفاظ به في السجل الطبي.", color = BDanger, fontSize = 11.sp)
             val reason = n["voidReason"]?.toString().orEmpty()
@@ -640,7 +640,7 @@ fun ExpiredCard(onRenew: () -> Unit) {
             Icons.Filled.CalendarMonth, null,
             tint = BRed, modifier = Modifier.size(56.dp)
         )
-        Text("انتهى اشتراكك", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("انتهى اشتراكك", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = BText)
         Text(
             "عزيزي الطبيب، انتهى اشتراكك في التطبيق. لتجديد الاشتراك والتمتع بجميع المزايا، تواصل مع الإدارة.",
             color = BMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center
