@@ -331,12 +331,12 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.size(108.dp)
                 .background(
-                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF164C91), Color(0xFF071A3D)) else listOf(Color.White, Color(0xFFF0F2F5))),
+                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF164C91), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5))),
                     CircleShape
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine, Color(0xFF7CEBFF))),
+                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), if (SehatiThemeState.isDark) (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine) else BLine, Color(0xFF7CEBFF))),
                     CircleShape
                 )
                 .padding(4.dp),
@@ -357,10 +357,10 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.widthIn(min = 104.dp, max = 132.dp)
                 .background(
-                    Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D)) else listOf(Color.White, Color(0xFFF0F2F5), Color.White)),
+                    Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5), Color.White)),
                     RoundedCornerShape(50)
                 )
-                .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
+                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -391,7 +391,7 @@ private fun NeonAllSpecialtiesCard(modifier: Modifier, onClick: () -> Unit) {
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF)) else listOf(BRed, Color(0xFFFFA0A5), BRed)),
+                    Brush.sweepGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF7CEBFF), (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), Color(0xFF7CEBFF)) else listOf(BRed, Color(0xFFFFA0A5), BRed)),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -401,10 +401,10 @@ private fun NeonAllSpecialtiesCard(modifier: Modifier, onClick: () -> Unit) {
         Box(
             Modifier.widthIn(min = 104.dp, max = 132.dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D))),
+                    Brush.horizontalGradient(listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)))),
                     RoundedCornerShape(50)
                 )
-                .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
+                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -421,8 +421,8 @@ private fun OtherSpecCircle(modifier: Modifier, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.size(72.dp)
-                .background(Color(0xFF071A3D), CircleShape)
-                .border(1.5.dp, Color(0xFF168BFF), CircleShape),
+                .background((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), CircleShape)
+                .border(1.5.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), CircleShape),
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Filled.GridView, null, tint = BText, modifier = Modifier.size(32.dp)) }
         Spacer(Modifier.height(6.dp))
