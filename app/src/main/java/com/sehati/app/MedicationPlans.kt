@@ -226,7 +226,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         error = "سجّل الدخول أولاً لحفظ جدول أدويتك."
                     } else if (m.isBlank() || d.isBlank() || times.isEmpty()) {
                         error = "اكتب اسم الدواء والجرعة ووقتاً واحداً على الأقل."
-                    } else if (m.length > 100 || d.length > 80 || times.any { !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } || times.distinct().size != times.size) {
+                    } else if ((endDate.isNotBlank() && (!Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(endDate) || runCatching { java.time.LocalDate.parse(endDate).isBefore(java.time.LocalDate.now()) }.getOrDefault(true))) || m.length > 100 || d.length > 80 || times.any { !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } || times.distinct().size != times.size) {
                         error = "اكتب الأوقات بصيغة 24 ساعة مثل 08:00، وافصل بينها بفاصلة دون تكرار."
                     } else {
                         busy = true
