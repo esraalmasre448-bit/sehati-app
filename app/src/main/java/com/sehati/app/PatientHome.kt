@@ -102,7 +102,7 @@ fun PatientHome(
 
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("التخصصات الطبية", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("اختر التخصص الذي تبحث عنه", color = Color(0xFF45CFFF), fontSize = 12.sp)
+            Text("اختر التخصص الذي تبحث عنه", color = Color(0xFFFF7278), fontSize = 12.sp)
         }
         val specCells: List<Spec?> = PATIENT_SPECS + listOf<Spec?>(null)
         specCells.chunked(3).forEach { row ->
