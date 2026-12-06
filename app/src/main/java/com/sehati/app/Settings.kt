@@ -145,7 +145,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
     if (showAutoLocationInfo) {
         AlertDialog(
             onDismissRequest = { showAutoLocationInfo = false },
-            title = { Text("إذن الموقع طوال الوقت", color = Color.White) },
+            title = { Text("إذن الموقع طوال الوقت", color = BText) },
             text = {
                 Text(
                     "حتى يعرف التطبيق أنك دخلت العيادة أو المشفى أو خرجت منه عندما يكون مغلقاً، افتح إعدادات التطبيق ثم الأذونات ثم الموقع واختر «السماح طوال الوقت» أو Allow all the time. لن نسجل مسارك أو نرسل إحداثيات متكررة؛ نستخدم نطاقاً حول موقعي العمل فقط.",
