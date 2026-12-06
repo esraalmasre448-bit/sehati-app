@@ -33,27 +33,7 @@ object NotificationPermission {
 
     fun createChannel(activity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = activity.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "إشعارات الطريق الصحي",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "تنبيهات المواعيد والدور والرسائل والوصفات الطبية"
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 350, 180, 350)
-            setShowBadge(true)
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-        }
-        manager.createNotificationChannel(channel)
+        notificationChannelForTone(activity)
     }
 }
 

@@ -76,6 +76,26 @@ fun playTone(ctx: Context) {
     } catch (e: Exception) { }
 }
 
+fun notificationChannelForTone(ctx: Context): String {
+    val setting = toneSetting(ctx)
+    val channelId = "sehati_general_" + setting.hashCode().toUInt().toString(16)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (manager.getNotificationChannel(channelId) == null) {
+            val channel = android.app.NotificationChannel(channelId, "إشعارات الطريق الصحي", android.app.NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "تنبيهات المواعيد والدور والرسائل والوصفات الطبية"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 350, 180, 350)
+                setShowBadge(true)
+                val sound = toneUri(ctx)
+                if (sound == null) setSound(null, null)
+                else setSound(sound, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+    return channelId
+}
 private fun postLocalNotification(ctx: Context, id: Int, title: String, body: String) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -87,15 +107,17 @@ private fun postLocalNotification(ctx: Context, id: Int, title: String, body: St
         ctx, id, intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val notification = NotificationCompat.Builder(ctx, "sehati_general")
+    val notification = NotificationCompat.Builder(ctx, notificationChannelForTone(ctx))
         .setSmallIcon(R.drawable.ic_stat_sehati)
         .setLargeIcon(BitmapFactory.decodeResource(ctx.resources, R.drawable.ic_launcher))
+        .setColor(android.graphics.Color.rgb(229, 23, 31))
+        .setSubText("الطريق الصحي")
         .setContentTitle(title)
         .setContentText(body)
         .setContentIntent(pending)
         .setAutoCancel(true)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setSilent(true)
+        .setCategory(NotificationCompat.CATEGORY_STATUS)
         .build()
     NotificationManagerCompat.from(ctx).notify(id, notification)
 }
@@ -268,8 +290,6 @@ fun rememberNotifs(uid: String, type: String): NotifState {
                     postLocalNotification(ctx, key.hashCode(), item.title, item.body)
                 }
             }
-            // Play the selected notification tone only once per batch.
-            playTone(ctx)
         }
     }
     return NotifState(out.sortedByDescending { it.ts }, loaded)
