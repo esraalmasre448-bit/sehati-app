@@ -190,7 +190,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("حجز دور", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("حجز دور", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("${d["name"]} — ${d["specialty"]}", color = BRed)
         if (done) {
             Text(
@@ -203,7 +203,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             RedButton("عرض موقع العيادة") { msg = openRoute(ctx, d) ?: "" }
             OutlinedButton(
                 onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("مواعيدي", color = Color.White) }
+            ) { Text("مواعيدي", color = BText) }
         } else {
             Text("نوع الزيارة", color = BMuted, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -222,7 +222,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
                 OutlinedButton(onClick = { familyMenu = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         selectedFamily?.let { "الحجز لـ: ${it.first} (${it.second})" } ?: "الحجز لي شخصياً",
-                        color = Color.White
+                        color = BText
                     )
                 }
                 DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
@@ -247,7 +247,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text("يحدد التطبيق وقت موعدك تلقائيًا حسب رقم دورك.", color = BMuted)
-                Text("آخر رقم صدر: $last", color = Color.White, fontSize = 16.sp)
+                Text("آخر رقم صدر: $last", color = BText, fontSize = 16.sp)
                 if (!queueReady && queueError.isBlank()) Text("جارٍ تحميل حالة الطابور...", color = BMuted)
             if (queueError.isNotBlank()) Text(queueError, color = BDanger)
             if (full) {
@@ -256,7 +256,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
                         color = BDanger, fontWeight = FontWeight.Bold
                     )
                 } else {
-                    Text("رقمك: $nextNo", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("رقمك: $nextNo", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = BText)
                     Text(
                         "الوقت التقريبي: ${qTime(estMin)}",
                         fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BGreen
