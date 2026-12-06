@@ -101,7 +101,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
             placeholder = { Text("اكتب التفاصيل بوضوح...") },
             minLines = 5, maxLines = 8,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedTextColor = BText, unfocusedTextColor = BText,
                 focusedBorderColor = BRed, unfocusedBorderColor = BLine,
                 focusedLabelColor = BRed, unfocusedLabelColor = BMuted,
                 cursorColor = BRed
