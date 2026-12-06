@@ -68,13 +68,13 @@ private fun WorkplaceDaysPicker(title: String, selected: Set<Int>, onChange: (Se
     }
 }
 
-private val DBg = Color(0xFF0A0C11)
-private val DCard = Color(0xFF14171D)
-private val DLine = Color(0xFF30343D)
-private val DRed = Color(0xFFE5171F)
+private val DBg: Color get() = BBg
+private val DCard: Color get() = BCard
+private val DLine: Color get() = BLine
+private val DRed: Color get() = BRed
 private val DDanger = Color(0xFFFF5A5F)
 private val DOnAccent = Color(0xFFFFFFFF)
-private val DMuted = Color(0xFF9AA7BD)
+private val DMuted: Color get() = BMuted
 
 private val fAuth get() = FirebaseAuth.getInstance()
 private val fDb get() = FirebaseFirestore.getInstance()
