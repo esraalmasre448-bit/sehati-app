@@ -263,13 +263,13 @@ fun DoctorSummary() {
     val subColor = when (sub) {
         "active" -> BGreen
         "expired", "cancelled" -> BDanger
-        else -> Color.White
+        else -> BText
     }
     val countText: (Int?) -> String = { n -> if (failed) "غير متاح" else n?.toString() ?: "..." }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        DocSumBox("مواعيد اليوم", countText(todayN), Color.White, Modifier.weight(1f))
-        DocSumBox("الحجوزات القادمة", countText(upcomingN), Color.White, Modifier.weight(1f))
+        DocSumBox("مواعيد اليوم", countText(todayN), BText, Modifier.weight(1f))
+        DocSumBox("الحجوزات القادمة", countText(upcomingN), BText, Modifier.weight(1f))
         DocSumBox("الاشتراك", subLabel, subColor, Modifier.weight(1f))
     }
 }
