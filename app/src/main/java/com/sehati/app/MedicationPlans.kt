@@ -35,6 +35,7 @@ private data class MedicationPlan(
     val medicine: String,
     val dose: String,
     val time: String,
+    val soundUri: String,
     val active: Boolean
 )
 
@@ -87,11 +88,12 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 medicine = doc.getString("medicine").orEmpty(),
                                 dose = doc.getString("dose").orEmpty(),
                                 time = ((doc.get("times") as? List<*>)?.filterIsInstance<String>())?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: doc.getString("time").orEmpty(),
+                                soundUri = doc.getString("soundUri").orEmpty(),
                                 active = doc.getBoolean("active") == true
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
                         plans.forEach { plan ->
-                            if (plan.active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time)
+                            if (plan.active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri)
                             else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
                         }
                         error = ""
