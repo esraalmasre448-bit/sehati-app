@@ -34,6 +34,40 @@ import kotlinx.coroutines.delay
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+private fun parseWorkplaceCoordinates(value: String): Pair<Double, Double>? {
+    val patterns = listOf(
+        Regex("(-?\\d{1,2}(?:\\.\\d+)?)\\s*,\\s*(-?\\d{1,3}(?:\\.\\d+)?)"),
+        Regex("!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)")
+    )
+    for (pattern in patterns) {
+        val match = pattern.find(value) ?: continue
+        val lat = match.groupValues[1].toDoubleOrNull() ?: continue
+        val lng = match.groupValues[2].toDoubleOrNull() ?: continue
+        if (lat in -90.0..90.0 && lng in -180.0..180.0) return lat to lng
+    }
+    return null
+}
+
+@Composable
+private fun WorkplaceDaysPicker(title: String, selected: Set<Int>, onChange: (Set<Int>) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = DMuted, fontSize = 13.sp)
+        WEEK_DAYS.chunked(4).forEach { rowDays ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                rowDays.forEach { (day, label) ->
+                    FilterChip(
+                        selected = day in selected,
+                        onClick = {
+                            onChange(if (day in selected) selected - day else selected + day)
+                        },
+                        label = { Text(label, fontSize = 11.sp) }
+                    )
+                }
+            }
+        }
+    }
+}
+
 private val DBg = Color(0xFF0A0C11)
 private val DCard = Color(0xFF14171D)
 private val DLine = Color(0xFF30343D)
@@ -67,6 +101,14 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
     var emergencyPhone by remember { mutableStateOf("") }
     var hospitalName by remember { mutableStateOf("") }
     var hospitalHours by remember { mutableStateOf("") }
+    var clinicMapLink by remember { mutableStateOf("") }
+    var hospitalMapLink by remember { mutableStateOf("") }
+    var clinicStartHour by remember { mutableStateOf("9") }
+    var clinicEndHour by remember { mutableStateOf("17") }
+    var hospitalStartHour by remember { mutableStateOf("8") }
+    var hospitalEndHour by remember { mutableStateOf("14") }
+    var clinicWorkDays by remember { mutableStateOf((1..7).toSet()) }
+    var hospitalWorkDays by remember { mutableStateOf((1..7).toSet()) }
     val ctx = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -99,6 +141,25 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
                         emergencyPhone = p.getString("emergencyPhone") ?: d.getString("emergencyPhone").orEmpty()
                     }
                     hospitalHours = d.getString("hospitalHours") ?: ""
+                    val workplaces = d.get("workLocations") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val clinicPlace = workplaces["clinic"] as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val hospitalPlace = workplaces["hospital"] as? Map<*, *> ?: emptyMap<Any, Any>()
+                    clinicMapLink = clinicPlace["mapLink"]?.toString().orEmpty().ifBlank {
+                        val lat = clinicPlace["lat"]?.toString().orEmpty()
+                        val lng = clinicPlace["lng"]?.toString().orEmpty()
+                        if (lat.isNotBlank() && lng.isNotBlank()) "$lat,$lng" else ""
+                    }
+                    hospitalMapLink = hospitalPlace["mapLink"]?.toString().orEmpty().ifBlank {
+                        val lat = hospitalPlace["lat"]?.toString().orEmpty()
+                        val lng = hospitalPlace["lng"]?.toString().orEmpty()
+                        if (lat.isNotBlank() && lng.isNotBlank()) "$lat,$lng" else ""
+                    }
+                    clinicStartHour = (clinicPlace["startHour"] as? Number)?.toInt()?.toString() ?: "9"
+                    clinicEndHour = (clinicPlace["endHour"] as? Number)?.toInt()?.toString() ?: "17"
+                    hospitalStartHour = (hospitalPlace["startHour"] as? Number)?.toInt()?.toString() ?: "8"
+                    hospitalEndHour = (hospitalPlace["endHour"] as? Number)?.toInt()?.toString() ?: "14"
+                    clinicWorkDays = (clinicPlace["workDays"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet()?.takeIf { it.isNotEmpty() } ?: (1..7).toSet()
+                    hospitalWorkDays = (hospitalPlace["workDays"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet()?.takeIf { it.isNotEmpty() } ?: (1..7).toSet()
                 } else {
                     fDb.collection("users").document(uid).get().addOnSuccessListener { u ->
                         name = u.getString("name") ?: ""
@@ -136,6 +197,26 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
         Text("إذا كنت تداوم أيضاً بمشفى، اكتب اسمه ومواعيد دوامك فيه ليراها المرضى.", color = DMuted, fontSize = 13.sp)
         Field(hospitalName, { hospitalName = it }, "اسم المشفى")
         Field(hospitalHours, { hospitalHours = it }, "أيام وساعات الدوام بالمشفى (مثل: الإثنين والثلاثاء 8 - 2)")
+        SectionTitle("الموقع الجغرافي ومواعيد العمل")
+        Text("أدخل إحداثيات المكان من خرائط Google بالشكل 32.8,36.1 أو رابط خرائط يحتوي الإحداثيات. هذه البيانات لازمة لتحديث حالة وجود الطبيب داخل العيادة أو المشفى تلقائياً.", color = DMuted, fontSize = 13.sp)
+        if (clinicName.isNotBlank()) {
+            Text("موقع العيادة", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Field(clinicMapLink, { clinicMapLink = it.take(2048) }, "إحداثيات أو رابط موقع العيادة")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(clinicStartHour, { clinicStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+                Field(clinicEndHour, { clinicEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+            }
+            WorkplaceDaysPicker("أيام دوام العيادة", clinicWorkDays) { clinicWorkDays = it }
+        }
+        if (hospitalName.isNotBlank()) {
+            Text("موقع المشفى", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Field(hospitalMapLink, { hospitalMapLink = it.take(2048) }, "إحداثيات أو رابط موقع المشفى")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(hospitalStartHour, { hospitalStartHour = it.filter(Char::isDigit).take(2) }, "من الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+                Field(hospitalEndHour, { hospitalEndHour = it.filter(Char::isDigit).take(2) }, "إلى الساعة", keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
+            }
+            WorkplaceDaysPicker("أيام دوام المشفى", hospitalWorkDays) { hospitalWorkDays = it }
+        }
         SectionTitle("الطوارئ")
         Row(
             Modifier.fillMaxWidth(),
@@ -165,6 +246,49 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
                 msg = "أدخل رقم الطوارئ"
                 return@RedButton
             }
+            fun makeWorkplace(
+                placeName: String,
+                mapInput: String,
+                startInput: String,
+                endInput: String,
+                days: Set<Int>
+            ): Map<String, Any>? {
+                if (placeName.isBlank()) return null
+                val start = startInput.toIntOrNull()
+                val end = endInput.toIntOrNull()
+                if (start == null || end == null || start !in 0..23 || end !in 1..24 || start >= end || days.isEmpty()) {
+                    msg = "تحقق من ساعات وأيام دوام كل موقع عمل"
+                    ok = false
+                    return null
+                }
+                val coords = if (mapInput.isBlank()) null else parseWorkplaceCoordinates(mapInput)
+                if (mapInput.isNotBlank() && coords == null) {
+                    msg = "إحداثيات الموقع غير صحيحة. استخدم الصيغة 32.8,36.1"
+                    ok = false
+                    return null
+                }
+                val place = mutableMapOf<String, Any>(
+                    "name" to placeName.trim(),
+                    "startHour" to start,
+                    "endHour" to end,
+                    "workDays" to days.sorted(),
+                    "slotMinutes" to 30
+                )
+                if (coords != null) {
+                    place["lat"] = coords.first
+                    place["lng"] = coords.second
+                    place["mapLink"] = mapInput.trim()
+                }
+                return place
+            }
+            val clinicPlace = makeWorkplace(clinicName, clinicMapLink, clinicStartHour, clinicEndHour, clinicWorkDays)
+            if (!ok) return@RedButton
+            val hospitalPlace = makeWorkplace(hospitalName, hospitalMapLink, hospitalStartHour, hospitalEndHour, hospitalWorkDays)
+            if (!ok) return@RedButton
+            val workplaces = mutableMapOf<String, Any>()
+            if (clinicPlace != null) workplaces["clinic"] = clinicPlace
+            if (hospitalPlace != null) workplaces["hospital"] = hospitalPlace
+
             busy = true
             msg = ""
             val batch = fDb.batch()
@@ -177,6 +301,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
                 "hours" to hours.trim(), "fee" to fee.trim(), "photo" to photo,
                 "emergency" to emergency, "emergencyPhone" to FieldValue.delete(),
                 "hospitalName" to hospitalName.trim(), "hospitalHours" to hospitalHours.trim(),
+                "workLocations" to if (workplaces.isEmpty()) FieldValue.delete() else workplaces,
                 "updatedAt" to FieldValue.serverTimestamp()
             ), SetOptions.merge())
             batch.set(privateRef, mapOf(
