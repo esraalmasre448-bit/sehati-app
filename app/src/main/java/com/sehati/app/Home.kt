@@ -139,8 +139,8 @@ fun SpecCircle(sp: Spec, modifier: Modifier, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.size(72.dp)
-                .background(Color(0xFF071A3D), CircleShape)
-                .border(1.5.dp, Color(0xFF168BFF), CircleShape),
+                .background(if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5), CircleShape)
+                .border(1.5.dp, if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine, CircleShape),
             contentAlignment = Alignment.Center
         ) { SpecImage(sp, 48.dp) }
         Spacer(Modifier.height(7.dp))
@@ -160,7 +160,7 @@ fun Tile(icon: ImageVector, text: String, red: Boolean, modifier: Modifier, onCl
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, null, tint = if (red) BOnAccent else Color.White, modifier = Modifier.size(36.dp))
+        Icon(icon, null, tint = if (red) BOnAccent else BText, modifier = Modifier.size(36.dp))
         Spacer(Modifier.height(8.dp))
         Text(text, color = if (red) BOnAccent else Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
