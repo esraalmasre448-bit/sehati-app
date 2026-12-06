@@ -564,7 +564,8 @@ try {
   await assertFails(getDoc(doc(outsider, "doctorPrivate", doctorId)));
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), "doctorContactAccess", doctorId, "patients", patientId), {
-      doctorId, patientUid: patientId, grantedAt: Timestamp.now()
+      doctorId, patientUid: patientId, grantedAt: Timestamp.now(),
+      expiresAt: Timestamp.fromDate(new Date(Date.now() + 30 * 86400000))
     });
   });
   await assertSucceeds(getDoc(doc(patient, "doctorPrivate", doctorId)));
