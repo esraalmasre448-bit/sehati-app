@@ -156,8 +156,8 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(BBg).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowForward, null, tint = Color.White) }
-            Text(other.ifBlank { "محادثة" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowForward, null, tint = BText) }
+            Text(other.ifBlank { "محادثة" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
         }
 
         val list = msgs
