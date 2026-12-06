@@ -37,7 +37,7 @@ fun SehatiHero(
         modifier.fillMaxWidth()
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF1B2029), Color(0xFF10141D), Color(0xFF301419))
+                    listOf(if (SehatiThemeState.isDark) Color(0xFF1B2029) else Color(0xFFFFFFFF), if (SehatiThemeState.isDark) Color(0xFF10141D) else Color(0xFFF0F2F5), if (SehatiThemeState.isDark) Color(0xFF301419) else Color(0xFFFFF0F1))
                 ),
                 RoundedCornerShape(22.dp)
             )
@@ -48,7 +48,7 @@ fun SehatiHero(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(eyebrow, color = Color(0xFFFF7278), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Color(0xFF9EADC2), fontSize = 12.sp, lineHeight = 18.sp)
         }
         Box(
