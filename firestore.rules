@@ -160,7 +160,9 @@ service cloud.firestore {
     || isAdmin()
     || (userType() == 'patient'
       && doctorApproved(id)
-      && exists(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid)))
+      && exists(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid))
+      && get(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid)).data.expiresAt is timestamp
+      && get(/databases/$(database)/documents/doctorContactAccess/$(id)/patients/$(request.auth.uid)).data.expiresAt > request.time)
    );
    allow create, update: if signedIn()
     && request.auth.uid == id
