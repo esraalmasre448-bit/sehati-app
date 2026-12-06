@@ -562,7 +562,11 @@ service cloud.firestore {
     && (!('soundUri' in request.resource.data)
       || (request.resource.data.soundUri is string && request.resource.data.soundUri.size() <= 2048))
     && (!('endDate' in request.resource.data)
-      || (request.resource.data.endDate is string && request.resource.data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}
+      || (request.resource.data.endDate is string
+       && (request.resource.data.endDate == '' || validDate(request.resource.data.endDate))))
+    && (!('archived' in request.resource.data) || request.resource.data.archived == false)
+    && request.resource.data.active == true
+    && request.resource.data.createdAt == request.time
     && request.resource.data.updatedAt == request.time;
    allow update: if signedIn()
     && request.auth.uid == uid
