@@ -104,7 +104,7 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 .putString("${System.currentTimeMillis()}", "$label|$medicine|$dose|$time").apply()
             if (action == ACTION_SNOOZE) {
                 val later = Intent(context, MedicationReminderReceiver::class.java).apply {
-                    putExtras(intent); action = ACTION_REMIND
+                    putExtras(intent); this.action = ACTION_REMIND
                 }
                 val pi = PendingIntent.getBroadcast(context, (id + "|snooze").hashCode(), later,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
