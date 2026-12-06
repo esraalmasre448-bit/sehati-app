@@ -76,7 +76,7 @@ fun playTone(ctx: Context) {
     } catch (e: Exception) { }
 }
 
-private fun notificationChannelForTone(ctx: Context): String {
+fun notificationChannelForTone(ctx: Context): String {
     val setting = toneSetting(ctx)
     val channelId = "sehati_general_" + setting.hashCode().toUInt().toString(16)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
