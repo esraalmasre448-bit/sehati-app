@@ -193,9 +193,6 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
   const note = typeof input.note === "string" ? input.note.trim() : "";
   const beneficiaryName = typeof input.beneficiaryName === "string" ? input.beneficiaryName.trim() : "";
   const beneficiaryRelation = typeof input.beneficiaryRelation === "string" ? input.beneficiaryRelation.trim() : "";
-  const isToday = input.isToday === true;
-  const nowMinutes = Number.isInteger(input.nowMinutes) && input.nowMinutes >= 0 && input.nowMinutes < 1440
-    ? input.nowMinutes : 0;
 
   const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00.000Z") : null;
   const validDate = parsedDate && Number.isFinite(parsedDate.getTime()) &&
@@ -233,6 +230,24 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
       if (!doctor || field(doctor, "approved")?.booleanValue !== true) {
         return json({ status: "DOCTOR_UNAVAILABLE", error: "doctor_not_approved" }, 409);
       }
+
+      // Derive the doctor's local date/time from the trusted Worker clock.
+      const timeZone = str(doctor, "timeZone") || "Asia/Damascus";
+      let localDate;
+      let localMinutes;
+      try {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date());
+        const part = key => parts.find(item => item.type === key)?.value || "";
+        localDate = part("year") + "-" + part("month") + "-" + part("day");
+        localMinutes = Number(part("hour")) * 60 + Number(part("minute"));
+      } catch {
+        return json({ status: "DOCTOR_UNAVAILABLE", error: "invalid_doctor_timezone" }, 409);
+      }
+      if (date < localDate) return json({ status: "PAST_DATE", error: "booking_date_in_past" }, 409);
+      const isToday = date === localDate;
       const expiresAt = field(subscription, "expiresAt")?.timestampValue;
       if (!subscription || str(subscription, "status") !== "ACTIVE" ||
           !expiresAt || Date.parse(expiresAt) <= Date.now()) {
@@ -262,12 +277,14 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
       const configuredWorkDays = field(doctor, "workDays")?.arrayValue?.values || [];
       if (configuredWorkDays.length > 0) {
         const requestedWeekDay = new Date(date + "T12:00:00Z").getUTCDay() + 1;
-        const allowedDays = configuredWorkDays
-          .map(item => Number(item.integerValue ?? item.doubleValue ?? 0))
-          .filter(day => day >= 1 && day <= 7);
-        if (allowedDays.length > 0 && !allowedDays.includes(requestedWeekDay)) {
-          return json({ status: "DAY_OFF" });
+        const allowedDays = configuredWorkDays.map(item =>
+          Number(item.integerValue ?? item.doubleValue ?? 0)
+        );
+        if (allowedDays.some(day => !Number.isInteger(day) || day < 1 || day > 7) ||
+            new Set(allowedDays).size !== allowedDays.length) {
+          return json({ status: "DOCTOR_UNAVAILABLE", error: "invalid_work_days" }, 409);
         }
+        if (!allowedDays.includes(requestedWeekDay)) return json({ status: "DAY_OFF" });
       }
 
       const last = queue ? numeric(queue, "last") : 0;
@@ -285,7 +302,7 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
       const number = last + 1;
       const scheduled = startHour * 60 + ((number - 1) * step);
       const ahead = Math.max(0, number - 1 - current);
-      const slot = isToday ? Math.max(scheduled, nowMinutes + ahead * step) : scheduled;
+      const slot = isToday ? Math.max(scheduled, localMinutes + ahead * step) : scheduled;
       if (slot + step > endHour * 60) return json({ status: "FULL" });
 
       const createdAt = new Date();
@@ -328,8 +345,15 @@ async function bookAppointment(projectId, accessToken, patientUid, input) {
         updateMask: { fieldPaths: Object.keys(appointmentFields) },
         currentDocument: appointment ? { updateTime: appointment.updateTime } : { exists: false }
       };
+      const contactAccessWrite = {
+        update: {
+          name: documentName(projectId, "doctorContactAccess/" + doctorId + "/patients/" + patientUid),
+          fields: firestoreFields({ doctorId, patientUid, grantedAt: createdAt })
+        },
+        updateMask: { fieldPaths: ["doctorId", "patientUid", "grantedAt"] }
+      };
 
-      await firestoreCommit(projectId, accessToken, transaction, [queueWrite, appointmentWrite]);
+      await firestoreCommit(projectId, accessToken, transaction, [queueWrite, appointmentWrite, contactAccessWrite]);
       committed = true;
       try {
         await notifyUser(
