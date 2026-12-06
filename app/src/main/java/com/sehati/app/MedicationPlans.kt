@@ -300,7 +300,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 .document(plan.id)
                                 .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
                                 .addOnSuccessListener {
-                                    if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time)
+                                    if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time.split(",").map { it.trim() }, plan.soundUri)
                                     else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
                                 }
                                 .addOnFailureListener { error = "تعذر تحديث حالة الدواء. لم تتغير البيانات." }
