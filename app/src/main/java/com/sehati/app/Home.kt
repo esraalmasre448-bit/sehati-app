@@ -57,7 +57,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             painterResource(R.drawable.ic_launcher), null,
             Modifier.size(90.dp).align(Alignment.CenterHorizontally)
         )
-        Text("مرحباً بك $name", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("مرحباً بك $name", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text(
             when (type) {
                 "doctor", "clinic" -> "مريضك أخوك، فارحم وجعه وقدّر ظروفه."
@@ -84,7 +84,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             QuickBtn(Icons.Filled.LocalHospital, "العيادات", BRed, Modifier.weight(1f)) { onGo("search:@clinics") }
             QuickBtn(Icons.Filled.MedicalServices, "الأطباء", BRed, Modifier.weight(1f)) { onGo("search:@doctors") }
         }
-        Text("تخصصات شائعة", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("تخصصات شائعة", color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         COMMON_SPECIALTIES.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { sp -> SpecCircle(sp, Modifier.weight(1f)) { onGo("search:" + sp.name) } }
@@ -95,7 +95,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             onClick = { onGo("specs") },
             modifier = Modifier.fillMaxWidth().height(48.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, BRed)
-        ) { Text("عرض كل التخصصات", color = Color.White) }
+        ) { Text("عرض كل التخصصات", color = BText) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(Icons.Filled.Search, stringResource(R.string.find_doctor), true, Modifier.weight(1f)) { onGo("search") }
             Tile(Icons.Filled.CalendarMonth, stringResource(R.string.book_appt), false, Modifier.weight(1f)) { onGo("search") }
@@ -127,7 +127,7 @@ fun QuickBtn(icon: ImageVector, text: String, tint: Color, modifier: Modifier, o
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(30.dp))
         Spacer(Modifier.height(6.dp))
-        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(text, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -144,7 +144,7 @@ fun SpecCircle(sp: Spec, modifier: Modifier, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) { SpecImage(sp, 48.dp) }
         Spacer(Modifier.height(7.dp))
-        Text(sp.name, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
+        Text(sp.name, color = BText, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -178,9 +178,9 @@ fun ProfileTab(name: String, email: String, typeLabel: String, onLogout: () -> U
             Modifier.size(84.dp).background(BCard, CircleShape).border(1.dp, BLine, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(name.take(1).uppercase(), fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(name.take(1).uppercase(), fontSize = 34.sp, color = BText, fontWeight = FontWeight.Bold)
         }
-        Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BText)
         Text(email, color = BMuted)
         Text(typeLabel, color = BRed)
         Spacer(Modifier.height(24.dp))
@@ -188,11 +188,11 @@ fun ProfileTab(name: String, email: String, typeLabel: String, onLogout: () -> U
         AppLockSection()
         if (isAdmin) {
             OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text("لوحة المطوّر والإدارة", color = Color.White)
+                Text("لوحة المطوّر والإدارة", color = BText)
             }
         }
         OutlinedButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("سياسة الخصوصية", color = Color.White)
+            Text("سياسة الخصوصية", color = BText)
         }
         RedButton(stringResource(R.string.logout), onClick = onLogout)
         Spacer(Modifier.height(8.dp))
