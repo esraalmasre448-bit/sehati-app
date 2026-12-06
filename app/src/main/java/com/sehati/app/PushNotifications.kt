@@ -294,16 +294,34 @@ class SehatiMessagingService : FirebaseMessagingService() {
             open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val notificationCategory = when {
+            type == "chat" -> NotificationCompat.CATEGORY_MESSAGE
+            type == "appointment" || message.data["event"]?.contains("appointment") == true ->
+                NotificationCompat.CATEGORY_EVENT
+            type == "queue" -> NotificationCompat.CATEGORY_STATUS
+            type == "prescription" -> NotificationCompat.CATEGORY_REMINDER
+            else -> NotificationCompat.CATEGORY_STATUS
+        }
         val notification = NotificationCompat.Builder(this, "sehati_general")
             .setSmallIcon(R.drawable.ic_stat_sehati)
             .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.ic_launcher))
+            .setColor(android.graphics.Color.rgb(229, 23, 31))
+            .setColorized(false)
+            .setSubText("الطريق الصحي")
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .setBigContentTitle(title)
+                    .bigText(body)
+                    .setSummaryText("صحتك أولويتنا")
+            )
             .setContentIntent(pending)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(if (type == "chat") NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_STATUS)
+            .setCategory(notificationCategory)
             .build()
 
         try {
