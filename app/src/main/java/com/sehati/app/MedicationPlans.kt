@@ -3,20 +3,25 @@ package com.sehati.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
@@ -28,6 +33,13 @@ private data class MedicationPlan(
     val time: String,
     val active: Boolean
 )
+
+private val MedBg = Color(0xFF080D17)
+private val MedSurface = Color(0xFF111A29)
+private val MedSurfaceRaised = Color(0xFF172235)
+private val MedRed = Color(0xFFE5171F)
+private val MedMuted = Color(0xFF9EADC2)
+private val MedLine = Color(0xFF29364A)
 
 @Composable
 fun MedicationPlansScreen(onBack: () -> Unit) {
@@ -77,44 +89,112 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
     }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedBorderColor = MedRed,
+        unfocusedBorderColor = MedLine,
+        focusedLabelColor = Color(0xFFFF6B72),
+        unfocusedLabelColor = MedMuted,
+        cursorColor = MedRed,
+        focusedContainerColor = MedSurfaceRaised,
+        unfocusedContainerColor = MedSurfaceRaised
+    )
+
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(MedBg).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
-            Text("جدول أدويتي", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(
-            "سجّل أدويتك وجرعاتها وحدد وقتاً بصيغة 24 ساعة مثل 08:30 لتصلك تذكرة يومية على هاتفك.",
-            color = Color(0xFFB6C6DA), fontSize = 13.sp
-        )
-        Column(
-            Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xFF30343D), RoundedCornerShape(16.dp)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("الرعاية اليومية", color = MedMuted, fontSize = 11.sp)
+                Text("جدول أدويتي", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(
+                Modifier.size(44.dp).background(MedRed.copy(alpha = 0.14f), CircleShape)
+                    .border(1.dp, MedRed.copy(alpha = 0.35f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Medication, null, tint = Color(0xFFFF626A), modifier = Modifier.size(24.dp))
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().background(
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1A2B43), Color(0xFF111A29))),
+                RoundedCornerShape(20.dp)
+            ).border(1.dp, Color(0xFF2C405B), RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                Modifier.size(46.dp).background(MedRed.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.NotificationsActive, null, tint = Color(0xFFFF6971), modifier = Modifier.size(24.dp))
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text("لا تنسَ جرعتك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    "نظّم مواعيد أدويتك لتصلك تذكيرات يومية على هاتفك.",
+                    color = MedMuted, fontSize = 12.sp, textAlign = TextAlign.End, lineHeight = 18.sp
+                )
+            }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(22.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(22.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
+                Text("إضافة دواء جديد", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.Add, null, tint = MedRed)
+            }
             OutlinedTextField(
-                value = medicine, onValueChange = { medicine = it; error = "" },
+                value = medicine, onValueChange = { medicine = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("اسم الدواء") },
-                singleLine = true, enabled = !busy
+                placeholder = { Text("مثال: سيتامول", color = MedMuted.copy(alpha = 0.7f)) },
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
             )
             OutlinedTextField(
-                value = dose, onValueChange = { dose = it; error = "" },
-                modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة (مثال: حبة واحدة)") },
-                singleLine = true, enabled = !busy
+                value = dose, onValueChange = { dose = it; error = ""; info = "" },
+                modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة") },
+                placeholder = { Text("مثال: حبة واحدة بعد الطعام", color = MedMuted.copy(alpha = 0.7f)) },
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
             )
             OutlinedTextField(
-                value = time, onValueChange = { time = it; error = "" },
-                modifier = Modifier.fillMaxWidth(), label = { Text("وقت التذكير (مثال: 08:00)") },
-                singleLine = true, enabled = !busy
+                value = time, onValueChange = { time = it; error = ""; info = "" },
+                modifier = Modifier.fillMaxWidth(), label = { Text("وقت التذكير") },
+                placeholder = { Text("08:00 بصيغة 24 ساعة", color = MedMuted.copy(alpha = 0.7f)) },
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors,
+                trailingIcon = { Icon(Icons.Filled.AccessTime, null, tint = MedMuted) }
             )
+            Row(
+                Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(12.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text("يتكرر يومياً على هذا الوقت", color = MedMuted, fontSize = 12.sp)
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
+            }
             Button(
                 onClick = {
                     val m = medicine.trim()
                     val d = dose.trim()
                     val t = time.trim()
-                    if (m.isBlank() || d.isBlank() || t.isBlank()) {
+                    if (uid.isBlank()) {
+                        error = "سجّل الدخول أولاً لحفظ جدول أدويتك."
+                    } else if (m.isBlank() || d.isBlank() || t.isBlank()) {
                         error = "اكتب اسم الدواء والجرعة والوقت."
                     } else if (m.length > 100 || d.length > 80 || !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(t)) {
                         error = "اكتب الوقت بصيغة 24 ساعة مثل 08:00."
@@ -147,57 +227,87 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !busy
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                enabled = !busy,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MedRed, contentColor = Color.White)
             ) {
-                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text("إضافة إلى جدول الأدوية")
+                if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                else {
+                    Icon(Icons.Filled.Add, null, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("إضافة إلى جدول الأدوية", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
             }
         }
-        if (error.isNotBlank()) Text(error, color = Color(0xFFFF6674), fontSize = 13.sp)
-        if (info.isNotBlank()) Text(info, color = Color(0xFF39D6A3), fontSize = 13.sp)
-        Text("أدويتك المسجلة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        when {
-            !loaded -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFFE5171F))
+
+        if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF747B), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+        }
+        if (info.isNotBlank()) {
+            Text(info, color = Color(0xFF43D6A4), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+        }
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Surface(color = MedSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
+                Text("${plans.size} دواء", color = MedMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
             }
-            plans.isEmpty() -> Text("لم تضف أدوية بعد.", color = Color(0xFFB6C6DA))
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(plans, key = { it.id }) { plan ->
-                    Row(
-                        Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(14.dp))
-                            .border(1.dp, Color(0xFF30343D), RoundedCornerShape(14.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Medication, null, tint = Color(0xFFE5171F), modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(plan.medicine, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("الجرعة: ${plan.dose}", color = Color(0xFFB6C6DA), fontSize = 12.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Schedule, null, tint = Color(0xFFB6C6DA), modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(plan.time, color = Color(0xFFB6C6DA), fontSize = 12.sp)
-                            }
-                            Text(if (plan.active) "ضمن الجدول" else "متوقف", color = if (plan.active) Color(0xFF39D6A3) else Color(0xFFB6C6DA), fontSize = 11.sp)
+            Text("أدويتك المسجلة", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+
+        when {
+            !loaded -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = MedRed)
+            }
+            plans.isEmpty() -> Column(
+                Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp)).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Filled.Medication, null, tint = MedMuted, modifier = Modifier.size(34.dp))
+                Text("لا توجد أدوية مسجلة بعد", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("أضف أول دواء لتبدأ بتنظيم مواعيدك.", color = MedMuted, fontSize = 12.sp)
+            }
+            else -> plans.forEach { plan ->
+                Row(
+                    Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp))
+                        .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Switch(
+                        checked = plan.active,
+                        onCheckedChange = { active ->
+                            bDb.collection("medicationReminders").document(uid).collection("items")
+                                .document(plan.id)
+                                .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
+                                .addOnSuccessListener {
+                                    if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time)
+                                    else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
+                                }
+                                .addOnFailureListener { error = "تعذر تحديث حالة الدواء. لم تتغير البيانات." }
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = MedRed)
+                    )
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(plan.medicine, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(plan.time, color = Color(0xFFFF747B), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(5.dp))
+                            Icon(Icons.Filled.Schedule, null, tint = MedMuted, modifier = Modifier.size(15.dp))
                         }
-                        Switch(
-                            checked = plan.active,
-                            onCheckedChange = { active ->
-                                bDb.collection("medicationReminders").document(uid).collection("items")
-                                    .document(plan.id)
-                                    .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
-                                    .addOnSuccessListener {
-                                        if (active) MedicationReminderScheduler.schedule(ctx, "$uid:${plan.id}", plan.medicine, plan.dose, plan.time)
-                                        else MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
-                                    }
-                                    .addOnFailureListener {
-                                        error = "تعذر تحديث حالة الدواء. لم تتغير البيانات."
-                                    }
-                            }
-                        )
+                        Text(if (plan.active) "التذكير مفعّل" else "التذكير متوقف", color = if (plan.active) Color(0xFF43D6A4) else MedMuted, fontSize = 11.sp)
+                    }
+                    Box(
+                        Modifier.size(44.dp).background(MedRed.copy(alpha = 0.13f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Medication, null, tint = Color(0xFFFF6971), modifier = Modifier.size(25.dp))
                     }
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
