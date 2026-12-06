@@ -102,7 +102,7 @@ fun PatientHome(
 
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("التخصصات الطبية", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("اختر التخصص الذي تبحث عنه", color = Color(0xFFFF7278), fontSize = 12.sp)
+            Text("اختر التخصص الذي تبحث عنه", color = BRed, fontSize = 12.sp)
         }
         val specCells: List<Spec?> = PATIENT_SPECS + listOf<Spec?>(null)
         specCells.chunked(3).forEach { row ->
@@ -123,7 +123,7 @@ fun PatientHome(
         // الوصول السريع إلى خدمات المريض قبل قائمة الأطباء.
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFF351316), Color(0xFF171B25))), RoundedCornerShape(18.dp))
+                .background(Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF351316), Color(0xFF171B25)) else listOf(Color.White, Color(0xFFFFF0F1))), RoundedCornerShape(18.dp))
                 .border(1.dp, BRed.copy(alpha = 0.75f), RoundedCornerShape(18.dp))
                 .clickable { onGo("services") }
                 .padding(16.dp),
@@ -331,12 +331,12 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.size(108.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF164C91), Color(0xFF071A3D))),
+                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF164C91), Color(0xFF071A3D)) else listOf(Color.White, Color(0xFFF0F2F5))),
                     CircleShape
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF))),
+                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine, Color(0xFF7CEBFF))),
                     CircleShape
                 )
                 .padding(4.dp),
@@ -357,7 +357,7 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.widthIn(min = 104.dp, max = 132.dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D))),
+                    Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D)) else listOf(Color.White, Color(0xFFF0F2F5), Color.White)),
                     RoundedCornerShape(50)
                 )
                 .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
@@ -386,12 +386,12 @@ private fun NeonAllSpecialtiesCard(modifier: Modifier, onClick: () -> Unit) {
         Box(
             Modifier.size(108.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF176DDB), Color(0xFF061B43))),
+                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF176DDB), Color(0xFF061B43)) else listOf(Color.White, Color(0xFFF0F2F5))),
                     CircleShape
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF))),
+                    Brush.sweepGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF)) else listOf(BRed, Color(0xFFFFA0A5), BRed)),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
