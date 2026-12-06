@@ -87,6 +87,14 @@ jobs:
         run: rm -f app/sehati.keystore
       - name: Prepare direct APK
         run: cp app/build/outputs/apk/release/*.apk sehati.apk
+      - name: Upload signed APK for pull request download
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sehati-Android-APK
+          path: sehati.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish signed APK as GitHub Release asset
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
