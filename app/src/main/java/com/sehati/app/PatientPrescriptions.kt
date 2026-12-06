@@ -58,9 +58,9 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White)
+                Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
-            Text("وصفاتي الطبية", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("وصفاتي الطبية", color = BText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Text("الوصفات وطلبات التحاليل التي أرسلها أطباؤك.", color = BMuted, fontSize = 13.sp)
         when {
@@ -88,7 +88,7 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (kind == "lab") "طلب تحاليل" else "وصفة دوائية",
-                                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp
+                                color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp
                             )
                         }
                         Text("الطبيب: ${item["doctorName"]?.toString().orEmpty().ifBlank { "الطبيب" }}", color = BMuted)
@@ -107,7 +107,7 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(item["text"]?.toString().orEmpty(), color = Color.White, fontSize = 15.sp)
+                        Text(item["text"]?.toString().orEmpty(), color = BText, fontSize = 15.sp)
                     }
                 }
             }
