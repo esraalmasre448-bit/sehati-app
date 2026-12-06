@@ -149,12 +149,12 @@ private fun DoctorHomeContent(
             Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(40.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("الطريق الصحي", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("الطريق الصحي", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
                 Text("مريضك أخوك، فارحم وجعه", fontSize = 12.sp, color = BMuted)
             }
             Box {
                 IconButton(onClick = { onTab(4) }) {
-                    Icon(Icons.Filled.Notifications, "الإشعارات", tint = Color.White)
+                    Icon(Icons.Filled.Notifications, "الإشعارات", tint = BText)
                 }
                 if (unread > 0) Badge(Modifier.align(Alignment.TopEnd)) { Text("$unread") }
             }
@@ -181,7 +181,7 @@ private fun DoctorHomeContent(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         shownName.ifBlank { "أهلاً بك" },
-                        fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                        fontSize = 19.sp, fontWeight = FontWeight.Bold, color = BText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     if (specialty.isNotBlank()) {
@@ -316,14 +316,14 @@ private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, mo
             Spacer(Modifier.weight(1f))
             Icon(Icons.Filled.ChevronLeft, null, tint = BMuted, modifier = Modifier.size(18.dp))
         }
-        Text(value, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = BText, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(title, color = BMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 @Composable
 private fun DoctorSectionTitle(text: String) {
-    Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Text(text, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
 }
 
 /** بطاقة كبيرة بتدرج لوني: أيقونة، عنوان، نص صغير، ورقم أو سهم. */
@@ -346,16 +346,16 @@ private fun DoctorBigCard(
             Modifier.size(46.dp).background(Color.White.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+            Icon(icon, null, tint = BText, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(sub, color = Color.White.copy(alpha = 0.88f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = BText.copy(alpha = 0.88f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (value != null) {
-            Text(value, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(value, color = BText, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         } else {
-            Icon(Icons.Filled.ChevronLeft, null, tint = Color.White)
+            Icon(Icons.Filled.ChevronLeft, null, tint = BText)
         }
     }
 }
@@ -377,6 +377,6 @@ private fun DoctorServiceCard(icon: ImageVector, title: String, modifier: Modifi
         ) {
             Icon(icon, null, tint = DTeal, modifier = Modifier.size(19.dp))
         }
-        Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
