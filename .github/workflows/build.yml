@@ -45,6 +45,23 @@ jobs:
         run: |
           if [ -z "$SECRET_CHECK" ]; then echo "::error::Secret KS_PASS is missing"; exit 1; fi
           if [ -z "$KS_B64" ]; then echo "::error::Secret KEYSTORE_B64 is missing. Build stopped so no new or debug key is used."; exit 1; fi
+      - name: Validate secure push Worker URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PUSH_WORKER_URL:-}" ]]; then
+            echo "::error::PUSH_WORKER_URL is missing. Release stopped so booking and push features are not shipped silently disabled."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, sys
+          from urllib.parse import urlparse
+          u = urlparse(os.environ["PUSH_WORKER_URL"].strip())
+          if u.scheme != "https" or not u.netloc or u.username or u.password:
+              print("::error::PUSH_WORKER_URL must be a valid HTTPS URL without embedded credentials")
+              sys.exit(1)
+          print("Push Worker URL format validated; URL value was not printed.")
+          PY
       - name: Restore signing key from secret
         run: echo "$KS_B64" | base64 -d > app/sehati.keystore
       - name: Check keystore matches password
