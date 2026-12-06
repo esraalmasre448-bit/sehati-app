@@ -37,7 +37,8 @@ private data class MedicationPlan(
     val time: String,
     val soundUri: String,
     val endDate: String,
-    val active: Boolean
+    val active: Boolean,
+    val archived: Boolean
 )
 
 private val MedBg: Color get() = BBg
@@ -69,6 +70,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var info by remember { mutableStateOf("") }
+    var showArchived by remember { mutableStateOf(false) }
 
     DisposableEffect(uid) {
         if (uid.isBlank()) {
@@ -92,12 +94,13 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 time = ((doc.get("times") as? List<*>)?.filterIsInstance<String>())?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: doc.getString("time").orEmpty(),
                                 soundUri = doc.getString("soundUri").orEmpty(),
                                 endDate = doc.getString("endDate").orEmpty(),
-                                active = doc.getBoolean("active") == true
+                                active = doc.getBoolean("active") == true,
+                                archived = doc.getBoolean("archived") == true
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
                         plans.forEach { plan ->
                             val expired = plan.endDate.isNotBlank() && MedicationReminderScheduler.isPastEndDate(plan.endDate)
-                            if (expired && plan.active) {
+                            if (expired && !plan.archived) {
                                 bDb.collection("medicationReminders").document(uid).collection("items")
                                     .document(plan.id).update(mapOf("active" to false, "archived" to true, "archivedAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()))
                                 MedicationReminderScheduler.cancel(ctx, "$uid:${plan.id}")
@@ -284,16 +287,20 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Surface(color = MedSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
-                Text("${plans.size} دواء", color = MedMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
+                Text("${plans.count { if (showArchived) it.archived else !it.archived }} دواء", color = MedMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
             }
-            Text("أدويتك المسجلة", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(if (showArchived) "أرشيف الأدوية" else "أدويتك النشطة", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showArchived = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showArchived) MedRed else MedMuted)) { Text("الأرشيف") }
+            Button(onClick = { showArchived = false }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!showArchived) MedRed else MedSurfaceRaised, contentColor = if (!showArchived) Color.White else MedMuted)) { Text("الأدوية النشطة") }
+        }
+        val visiblePlans = plans.filter { it.archived == showArchived }
         when {
             !loaded -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = MedRed)
             }
-            plans.isEmpty() -> Column(
+            visiblePlans.isEmpty() -> Column(
                 Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp)).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -302,14 +309,14 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Text("لا توجد أدوية مسجلة بعد", color = BText, fontWeight = FontWeight.SemiBold)
                 Text("أضف أول دواء لتبدأ بتنظيم مواعيدك.", color = MedMuted, fontSize = 12.sp)
             }
-            else -> plans.forEach { plan ->
+            else -> visiblePlans.forEach { plan ->
                 Row(
                     Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp))
                         .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Switch(
+                    if (!plan.archived) Switch(
                         checked = plan.active,
                         onCheckedChange = { active ->
                             bDb.collection("medicationReminders").document(uid).collection("items")
@@ -333,7 +340,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                             Spacer(Modifier.width(5.dp))
                             Icon(Icons.Filled.Schedule, null, tint = MedMuted, modifier = Modifier.size(15.dp))
                         }
-                        Text(if (plan.active) "التذكير مفعّل" else "التذكير متوقف", color = if (plan.active) Color(0xFF43D6A4) else MedMuted, fontSize = 11.sp)
+                        Text(if (plan.archived) "منتهي ومحفوظ في الأرشيف" else if (plan.active) "التذكير مفعّل" else "التذكير متوقف", color = if (plan.active && !plan.archived) Color(0xFF43D6A4) else MedMuted, fontSize = 11.sp)
                     }
                     Box(
                         Modifier.size(44.dp).background(MedRed.copy(alpha = 0.13f), RoundedCornerShape(14.dp)),
