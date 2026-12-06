@@ -38,8 +38,8 @@ private val DTeal = Color(0xFFE5171F)
 @Composable
 fun DoctorHome(name: String, unread: Int, onGo: (String) -> Unit, onTab: (Int) -> Unit) {
     val doctorUid = bAuth.currentUser?.uid.orEmpty()
-    DoctorWorkplacePermissionGate(doctorUid)
     var page by remember { mutableStateOf("home") }
+    DoctorWorkplacePermissionGate(doctorUid, enabled = page == "home")
     BackHandler(enabled = page != "home") { page = "home" }
     when (page) {
         "patients" -> DoctorPatientsScreen(onBack = { page = "home" })
