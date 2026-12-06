@@ -62,9 +62,9 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Spacer(Modifier.width(8.dp))
-            Text("الاستعداد للزيارة", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("الاستعداد للزيارة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Column(
             Modifier.fillMaxWidth().background(VisitCard, RoundedCornerShape(18.dp))
@@ -74,7 +74,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Checklist, null, tint = VisitRed, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("قائمة تجهيز بسيطة قبل الموعد", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("قائمة تجهيز بسيطة قبل الموعد", color = BText, fontWeight = FontWeight.Bold)
             }
             Text("علّم ما أنجزته. تُحفظ اختياراتك على هذا الهاتف فقط.", color = VisitMuted, fontSize = 13.sp)
             LinearProgressIndicator(
@@ -83,7 +83,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
                 color = VisitRed,
                 trackColor = VisitLine
             )
-            Text("$done من ${visitTasks.size} خطوات مكتملة", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("$done من ${visitTasks.size} خطوات مكتملة", color = BText, fontWeight = FontWeight.SemiBold)
         }
         visitTasks.forEach { task ->
             val isDone = checked[task.id] == true
@@ -103,7 +103,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(task.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(task.title, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(task.hint, color = VisitMuted, fontSize = 12.sp)
                 }
                 if (isDone) Icon(Icons.Filled.CheckCircle, null, tint = VisitRed)

@@ -206,7 +206,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 Text("الرئيسية", fontSize = 12.sp, color = BRed, fontWeight = FontWeight.Bold)
                 Text(
                     "مرحباً بك ${name.ifBlank { "المطوّر" }}",
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BText
                 )
                 Text(DEV_TAGLINE, color = BMuted, fontSize = 13.sp)
                 Text("لأن الصحة رسالة.. والتكنولوجيا وسيلتنا", color = BMuted, fontSize = 11.sp)
@@ -235,7 +235,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
 
         DonutCard(patients, doctors, clinics)
 
-        Text("أدوات المطوّر", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("أدوات المطوّر", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AdminTile(Icons.Filled.Code, "كود التطبيق", "عرض صفحة المستودع", AccPurple, Modifier.weight(1f)) {
                 openUrl(ctx, GITHUB_URL)
@@ -265,7 +265,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
             onClick = { onPage("dev") },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(50.dp)
-        ) { Text("إعدادات المطوّر (الاسم والصورة)", color = Color.White) }
+        ) { Text("إعدادات المطوّر (الاسم والصورة)", color = BText) }
     }
 }
 
@@ -282,7 +282,7 @@ private fun AdminStat(label: String, value: String, icon: ImageVector, tint: Col
             Text(label, color = BMuted, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         }
-        Text(value, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = BText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -306,7 +306,7 @@ private fun DonutCard(patients: Long?, doctors: Long?, clinics: Long?) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("توزيع المستخدمين", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("توزيع المستخدمين", color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -334,7 +334,7 @@ private fun DonutCard(patients: Long?, doctors: Long?, clinics: Long?) {
                 }
                 Text(
                     if (ready) sum.toLong().toString() else "...",
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp
+                    color = BText, fontWeight = FontWeight.Bold, fontSize = 18.sp
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -371,7 +371,7 @@ private fun AdminTile(
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = BText, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, color = BMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

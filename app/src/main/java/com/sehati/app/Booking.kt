@@ -29,13 +29,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-val BBg = Color(0xFF0A0C11)
-val BCard = Color(0xFF14171D)
-val BLine = Color(0xFF30343D)
-val BRed = Color(0xFFE5171F)
+val BBg: Color get() = if (SehatiThemeState.isDark) Color(0xFF0A0C11) else Color(0xFFF5F6F8)
+val BCard: Color get() = if (SehatiThemeState.isDark) Color(0xFF14171D) else Color(0xFFFFFFFF)
+val BLine: Color get() = if (SehatiThemeState.isDark) Color(0xFF30343D) else Color(0xFFDDE1E7)
+val BRed: Color get() = if (SehatiThemeState.isDark) Color(0xFFE5171F) else Color(0xFFC91520)
 val BDanger = Color(0xFFFF5A5F)
 val BOnAccent = Color(0xFFFFFFFF)
-val BMuted = Color(0xFF9AA7BD)
+val BText: Color get() = if (SehatiThemeState.isDark) Color(0xFFF4F6FA) else Color(0xFF171A20)
+val BMuted: Color get() = if (SehatiThemeState.isDark) Color(0xFF9EADC2) else Color(0xFF5E6876)
 val BGreen = Color(0xFF3DDC84)
 
 val bAuth get() = FirebaseAuth.getInstance()
@@ -242,7 +243,7 @@ private fun BInfo(label: String, value: Any?) {
                 .border(1.dp, BLine, RoundedCornerShape(12.dp)).padding(12.dp)
         ) {
             Text(label, color = BMuted, fontSize = 13.sp)
-            Text(v, color = Color.White, fontSize = 16.sp)
+            Text(v, color = BText, fontSize = 16.sp)
         }
     }
 }
@@ -291,11 +292,11 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                         Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
                             .background(BGreen, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                        color = BText, fontSize = 11.sp, fontWeight = FontWeight.Bold
                     )
                 }
             }
-            Text("${d["name"] ?: "الطبيب"}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("${d["name"] ?: "الطبيب"}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
             Text("${d["specialty"] ?: ""}", fontSize = 15.sp, color = BRed, fontWeight = FontWeight.SemiBold)
             val place = listOf(d["clinicName"]?.toString(), d["city"]?.toString())
                 .filter { !it.isNullOrBlank() }.joinToString(" • ")
@@ -317,7 +318,7 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                         .clickable { tab = index },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
-                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(label, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
@@ -346,7 +347,7 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                 OutlinedButton(
                     onClick = { msg = openRoute(ctx, d) ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) { Text("الطريق إلى العيادة", color = Color.White) }
+                ) { Text("الطريق إلى العيادة", color = BText) }
                 if (privatePhone.isNotBlank()) {
                     OutlinedButton(
                         onClick = {
@@ -358,7 +359,7 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                             } catch (e: Exception) { msg = "تعذر فتح الاتصال" }
                         },
                         modifier = Modifier.fillMaxWidth().height(50.dp)
-                    ) { Text("اتصال بالعيادة", color = Color.White) }
+                    ) { Text("اتصال بالعيادة", color = BText) }
                 }
             }
         }
@@ -398,7 +399,7 @@ fun BookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> Unit) 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("حجز موعد", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("حجز موعد", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("${d["name"]} — ${d["specialty"]}", color = BRed)
         if (done) {
             Text(
@@ -411,7 +412,7 @@ fun BookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> Unit) 
             RedButton("عرض موقع العيادة") { msg = openRoute(ctx, d) ?: "" }
             OutlinedButton(
                 onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("مواعيدي", color = Color.White) }
+            ) { Text("مواعيدي", color = BText) }
         } else {
             Text("اختر اليوم", color = BMuted)
             if (hasWorkDays(d)) Text("أيام دوام الطبيب: " + workDaysLabel(workDaysOf(d)), color = BGreen, fontSize = 13.sp)

@@ -66,7 +66,7 @@ private fun SxInfoRow(label: String, value: Any?, icon: ImageVector) {
             Icon(icon, contentDescription = null, tint = BRed, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(label, color = BMuted, fontSize = 13.sp)
-                Text(v, color = Color.White, fontSize = 16.sp)
+                Text(v, color = BText, fontSize = 16.sp)
             }
         }
     }
@@ -81,7 +81,7 @@ private fun SxProfTab(label: String, selected: Boolean, modifier: Modifier, onCl
             .clickable { onClick() }
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+    ) { Text(label, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
 }
 
 @Composable
@@ -91,7 +91,7 @@ private fun SxStat(label: String, value: String, modifier: Modifier) {
             .border(1.dp, BLine, RoundedCornerShape(12.dp)).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = BText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text(label, color = BMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
 }
@@ -169,7 +169,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 110.dp)
             Spacer(Modifier.height(8.dp))
-            Text("${d["name"] ?: ""}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("${d["name"] ?: ""}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = BText)
             Text("${d["specialty"] ?: ""}", fontSize = 16.sp, color = BRed)
             val city = "${d["city"] ?: ""}"
             if (city.isNotBlank()) Text(city, fontSize = 13.sp, color = BMuted)
@@ -206,12 +206,12 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                 if (days.isNotEmpty()) SxInfoRow("أيام العيادة", workDaysLabel(days), Icons.Filled.CalendarMonth)
                 OutlinedButton(onClick = { msg = openWorkPlaceRoute(ctx, clinicPlace, "العيادة") ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                    Text("الاتجاهات إلى العيادة", color = Color.White)
+                    Text("الاتجاهات إلى العيادة", color = BText)
                 }
             } else {
                 OutlinedButton(onClick = { msg = openRoute(ctx, d) ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                    Text("الطريق إلى العيادة", color = Color.White)
+                    Text("الطريق إلى العيادة", color = BText)
                 }
             }
             if (hospitalPlace != null) {
@@ -221,11 +221,11 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                 if (days.isNotEmpty()) SxInfoRow("أيام المشفى", workDaysLabel(days), Icons.Filled.CalendarMonth)
                 OutlinedButton(onClick = { msg = openWorkPlaceRoute(ctx, hospitalPlace, "المشفى") ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                    Text("الاتجاهات إلى المشفى", color = Color.White)
+                    Text("الاتجاهات إلى المشفى", color = BText)
                 }
             }
             if (clinicBranches.isNotEmpty()) {
-                Text("فروع العيادة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("فروع العيادة", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 clinicBranches.forEachIndexed { index, branch ->
                     SxInfoRow("الفرع ${index + 1}", branch["name"], Icons.Filled.Business)
                     SxInfoRow("المدينة", branch["city"], Icons.Filled.LocationOn)
@@ -233,7 +233,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                     OutlinedButton(
                         onClick = { msg = openWorkPlaceRoute(ctx, branch, "الفرع") ?: "" },
                         modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) { Text("الاتجاهات إلى ${branch["name"] ?: "الفرع"}", color = Color.White) }
+                    ) { Text("الاتجاهات إلى ${branch["name"] ?: "الفرع"}", color = BText) }
                 }
             }
         }
@@ -257,7 +257,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                     } catch (e: Exception) { msg = "تعذر فتح الاتصال" }
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("اتصال بالعيادة", color = Color.White) }
+            ) { Text("اتصال بالعيادة", color = BText) }
         }
     }
 }

@@ -59,15 +59,15 @@ fun PatientHome(
                 Modifier.size(40.dp).background(BCard, CircleShape).border(1.dp, BLine, CircleShape).clickable { onTab(3) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(name.trim().take(1).uppercase().ifBlank { "؟" }, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(name.trim().take(1).uppercase().ifBlank { "؟" }, color = BText, fontWeight = FontWeight.Bold)
             }
             Box {
-                IconButton(onClick = { onTab(4) }) { Icon(Icons.Filled.Notifications, null, tint = Color.White) }
+                IconButton(onClick = { onTab(4) }) { Icon(Icons.Filled.Notifications, null, tint = BText) }
                 if (unread > 0) Badge(Modifier.align(Alignment.TopEnd)) { Text("$unread") }
             }
             Spacer(Modifier.weight(1f))
             Column(Modifier.weight(2f)) {
-                Text("الطريق الصحي", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("الطريق الصحي", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
                 Text("لأن صحتك أولويتنا، نحن معك.", fontSize = 12.sp, color = BMuted)
             }
             Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(48.dp))
@@ -101,8 +101,8 @@ fun PatientHome(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("التخصصات الطبية", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("اختر التخصص الذي تبحث عنه", color = Color(0xFFFF7278), fontSize = 12.sp)
+            Text("التخصصات الطبية", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("اختر التخصص الذي تبحث عنه", color = BRed, fontSize = 12.sp)
         }
         val specCells: List<Spec?> = PATIENT_SPECS + listOf<Spec?>(null)
         specCells.chunked(3).forEach { row ->
@@ -118,12 +118,12 @@ fun PatientHome(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onGo("search:@doctors") }) { Text("عرض الكل", color = BRed) }
             Spacer(Modifier.weight(1f))
-            Text("أطباء وعيادات", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("أطباء وعيادات", color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         // الوصول السريع إلى خدمات المريض قبل قائمة الأطباء.
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFF351316), Color(0xFF171B25))), RoundedCornerShape(18.dp))
+                .background(Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF351316), Color(0xFF171B25)) else listOf(Color.White, Color(0xFFFFF0F1))), RoundedCornerShape(18.dp))
                 .border(1.dp, BRed.copy(alpha = 0.75f), RoundedCornerShape(18.dp))
                 .clickable { onGo("services") }
                 .padding(16.dp),
@@ -131,19 +131,19 @@ fun PatientHome(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(Modifier.size(48.dp).background(BRed, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Apps, contentDescription = null, tint = Color.White, modifier = Modifier.size(27.dp))
+                Icon(Icons.Filled.Apps, contentDescription = null, tint = BText, modifier = Modifier.size(27.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("مركز الخدمات الصحية", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("مركز الخدمات الصحية", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text("كل أدواتك الطبية في مكان واحد", color = BMuted, fontSize = 12.sp)
             }
-            Icon(Icons.Filled.ArrowBackIosNew, contentDescription = null, tint = Color.White)
+            Icon(Icons.Filled.ArrowBackIosNew, contentDescription = null, tint = BText)
         }
 
         PatientDoctorList(onOpen)
 
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("خدماتي الصحية", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("خدماتي الصحية", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("متابعة مواعيدك وملفك الصحي من مكان واحد", color = BMuted, fontSize = 12.sp)
         }
 
@@ -227,7 +227,7 @@ private fun PatientDoctorList(onOpen: (Map<String, Any?>) -> Unit) {
         OutlinedButton(
             onClick = { permLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text("فعّل الموقع لعرض الأقرب إليك", color = Color.White) }
+        ) { Text("فعّل الموقع لعرض الأقرب إليك", color = BText) }
     }
     if (locMsg.isNotEmpty()) Text(locMsg, color = BMuted, fontSize = 12.sp)
 
@@ -240,7 +240,7 @@ private fun PatientDoctorList(onOpen: (Map<String, Any?>) -> Unit) {
             OutlinedButton(
                 onClick = { load() },
                 modifier = Modifier.fillMaxWidth().height(44.dp)
-            ) { Text("إعادة المحاولة", color = Color.White) }
+            ) { Text("إعادة المحاولة", color = BText) }
         }
         list == null -> Text("جارٍ تحميل الأطباء...", color = BMuted)
         list.isEmpty() -> Text("لا يوجد أطباء معتمدون بعد", color = BMuted)
@@ -273,7 +273,7 @@ private fun DoctorHCard(d: Map<String, Any?>, km: Double?, onOpen: (Map<String, 
     ) {
         DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 72.dp)
         Text(
-            "${d["name"] ?: ""}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            "${d["name"] ?: ""}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BText,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
         )
         Text(
@@ -302,9 +302,9 @@ private fun EmergencyQuickBtn(modifier: Modifier, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Filled.Warning, null, tint = Color.White, modifier = Modifier.size(32.dp))
+        Icon(Icons.Filled.Warning, null, tint = BText, modifier = Modifier.size(32.dp))
         Spacer(Modifier.height(6.dp))
-        Text("الطوارئ", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text("الطوارئ", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
@@ -331,12 +331,12 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.size(108.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF164C91), Color(0xFF071A3D))),
+                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF164C91), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5))),
                     CircleShape
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF))),
+                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), if (SehatiThemeState.isDark) (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine) else BLine, Color(0xFF7CEBFF))),
                     CircleShape
                 )
                 .padding(4.dp),
@@ -357,16 +357,16 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier.widthIn(min = 104.dp, max = 132.dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D))),
+                    Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5), Color.White)),
                     RoundedCornerShape(50)
                 )
-                .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
+                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 sp.name,
-                color = Color.White,
+                color = BText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -386,29 +386,29 @@ private fun NeonAllSpecialtiesCard(modifier: Modifier, onClick: () -> Unit) {
         Box(
             Modifier.size(108.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF176DDB), Color(0xFF061B43))),
+                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF176DDB), Color(0xFF061B43)) else listOf(Color.White, Color(0xFFF0F2F5))),
                     CircleShape
                 )
                 .border(
                     2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF))),
+                    Brush.sweepGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF7CEBFF), (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), Color(0xFF7CEBFF)) else listOf(BRed, Color(0xFFFFA0A5), BRed)),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.GridView, null, tint = Color.White, modifier = Modifier.size(42.dp))
+            Icon(Icons.Filled.GridView, null, tint = BText, modifier = Modifier.size(42.dp))
         }
         Box(
             Modifier.widthIn(min = 104.dp, max = 132.dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D))),
+                    Brush.horizontalGradient(listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)))),
                     RoundedCornerShape(50)
                 )
-                .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
+                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("كل التخصصات", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("كل التخصصات", color = BText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
@@ -421,12 +421,12 @@ private fun OtherSpecCircle(modifier: Modifier, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.size(72.dp)
-                .background(Color(0xFF071A3D), CircleShape)
-                .border(1.5.dp, Color(0xFF168BFF), CircleShape),
+                .background((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), CircleShape)
+                .border(1.5.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), CircleShape),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.GridView, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+        ) { Icon(Icons.Filled.GridView, null, tint = BText, modifier = Modifier.size(32.dp)) }
         Spacer(Modifier.height(6.dp))
-        Text("كل التخصصات", color = Color.White, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+        Text("كل التخصصات", color = BText, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

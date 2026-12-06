@@ -145,7 +145,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
     if (showAutoLocationInfo) {
         AlertDialog(
             onDismissRequest = { showAutoLocationInfo = false },
-            title = { Text("إذن الموقع طوال الوقت", color = Color.White) },
+            title = { Text("إذن الموقع طوال الوقت", color = BText) },
             text = {
                 Text(
                     "حتى يعرف التطبيق أنك دخلت العيادة أو المشفى أو خرجت منه عندما يكون مغلقاً، افتح إعدادات التطبيق ثم الأذونات ثم الموقع واختر «السماح طوال الوقت» أو Allow all the time. لن نسجل مسارك أو نرسل إحداثيات متكررة؛ نستخدم نطاقاً حول موقعي العمل فقط.",
@@ -174,7 +174,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("مواقع العمل والدوام", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("مواقع العمل والدوام", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("أدخل بيانات العيادة والمشفى كلٌّ على حدة. يمكنك كتابة الموقع يدوياً أو التقاط آخر موقع معروف من GPS.", color = BMuted)
         WorkPlaceEditor("العيادة", clinic, { clinic = it }, onGps = {
             gpsTarget = "clinic"
@@ -190,7 +190,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
         OutlinedButton(
             onClick = { showAutoLocationInfo = true },
             modifier = Modifier.fillMaxWidth().height(50.dp)
-        ) { Text("تفعيل تحديد موقعي تلقائياً بالخلفية", color = Color.White) }
+        ) { Text("تفعيل تحديد موقعي تلقائياً بالخلفية", color = BText) }
         Text(
             "يلزم هذا الإذن حتى يتغير مكانك تلقائياً عند دخول العيادة أو المشفى أو الخروج منه، حتى لو كان التطبيق مغلقاً. لا نحفظ مسارك؛ نحفظ فقط مكان العمل الحالي أو أنك خارج الموقعين.",
             color = BMuted,
@@ -286,7 +286,7 @@ private fun WorkPlaceEditor(
     onGps: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("إعدادات $title", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("إعدادات $title", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Field(value.name, { onChange(value.copy(name = it)) }, "اسم $title")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) { Field(value.start, { onChange(value.copy(start = it)) }, "من الساعة", keyboard = KeyboardType.Number) }
@@ -311,7 +311,7 @@ private fun WorkPlaceEditor(
         }, "الحد الأقصى للمواعيد يومياً", keyboard = KeyboardType.Number)
         Field(value.location, { onChange(value.copy(location = it)) }, "رابط خرائط Google أو إحداثيات")
         OutlinedButton(onClick = onGps, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("التقاط موقع $title من GPS", color = Color.White)
+            Text("التقاط موقع $title من GPS", color = BText)
         }
     }
 }

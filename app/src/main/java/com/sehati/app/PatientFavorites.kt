@@ -136,9 +136,9 @@ fun PatientFavoritesScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White)
+                Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
-            Text("أطبائي المفضلون", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("أطبائي المفضلون", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text("احفظ الأطباء الذين تود الرجوع إليهم بسرعة.", color = BMuted, fontSize = 13.sp)
         when {
@@ -166,7 +166,7 @@ fun PatientFavoritesScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 doctor["name"]?.toString().orEmpty(),
-                                color = Color.White, fontWeight = FontWeight.Bold,
+                                color = BText, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
                             Text(doctor["specialty"]?.toString().orEmpty(), color = BRed, fontSize = 12.sp)

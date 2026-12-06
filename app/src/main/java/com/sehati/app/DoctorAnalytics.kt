@@ -66,10 +66,10 @@ fun DoctorAnalyticsScreen(onBack: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
                 Icon(Icons.Filled.Analytics, null, tint = BRed)
                 Spacer(Modifier.width(8.dp))
-                Text("إحصائيات العيادة", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("إحصائيات العيادة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -117,7 +117,7 @@ private fun Metric(label: String, value: String, icon: androidx.compose.ui.graph
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(icon, null, tint = BRed)
-        Text(value, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = BText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text(label, color = BMuted, fontSize = 12.sp)
     }
 }

@@ -108,7 +108,7 @@ fun EmergencyScreen(onBack: () -> Unit) {
                 ) {
                     DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 56.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${d["name"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("${d["name"]}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
                         Text("${d["specialty"] ?: ""}", color = BRed)
                         Text("${d["clinicName"] ?: ""}  ${d["city"] ?: ""}", color = BMuted)
                     }
@@ -123,7 +123,7 @@ fun EmergencyScreen(onBack: () -> Unit) {
                         ) { Text("اتصال") }
                     }
                     OutlinedButton(onClick = { msg = openRoute(ctx, d) ?: "" }) {
-                        Text("الطريق", color = Color.White)
+                        Text("الطريق", color = BText)
                     }
                 }
             }

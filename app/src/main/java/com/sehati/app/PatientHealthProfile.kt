@@ -77,10 +77,10 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Icon(Icons.Filled.HealthAndSafety, null, tint = Color(0xFFE5171F))
             Spacer(Modifier.width(8.dp))
-            Text("ملفي الصحي", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("ملفي الصحي", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             "سجل معلوماتك الصحية المهمة في مكان واحد. لا يطلع الطبيب عليها إلا إذا منحته صلاحية مؤقتة من قسم المشاركة أدناه.",
@@ -157,7 +157,7 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                 .border(1.dp, Color(0xFF30343D), RoundedCornerShape(16.dp)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("مشاركة الملف مع طبيب", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("مشاركة الملف مع طبيب", color = BText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("أدخل معرّف الطبيب (UID) لمنحه صلاحية قراءة الملف لمدة 30 يوماً. يمكنك سحبها في أي وقت.", color = Color(0xFFB6C6DA), fontSize = 12.sp)
             OutlinedTextField(
                 value = doctorUid, onValueChange = { doctorUid = it.trim().take(128) },
@@ -183,12 +183,12 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("منح صلاحية لمدة 30 يوماً") }
-            Text("الأطباء الذين لديهم صلاحية حالياً", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("الأطباء الذين لديهم صلاحية حالياً", color = BText, fontWeight = FontWeight.SemiBold)
             if (grants.isEmpty()) Text("لم تشارك ملفك مع أي طبيب.", color = Color(0xFFB6C6DA), fontSize = 12.sp)
             grants.forEach { (did, expiry) ->
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(did, color = Color.White, fontSize = 12.sp)
+                        Text(did, color = BText, fontSize = 12.sp)
                         Text("تنتهي: $expiry", color = Color(0xFFB6C6DA), fontSize = 10.sp)
                     }
                     TextButton(onClick = {

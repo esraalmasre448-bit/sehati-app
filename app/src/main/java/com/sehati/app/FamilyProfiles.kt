@@ -57,10 +57,10 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Icon(Icons.Filled.FamilyRestroom, null, tint = Color(0xFFE5171F))
             Spacer(Modifier.width(8.dp))
-            Text("ملفات العائلة", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("ملفات العائلة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             "أضف أسماء أفراد عائلتك لتختار الشخص عند طلب موعد. الحجز يبقى تحت حسابك، ويظهر للطبيب اسم الشخص الذي اخترته.",
@@ -109,7 +109,7 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
         }
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF6674), fontSize = 13.sp)
         if (info.isNotBlank()) Text(info, color = Color(0xFF39D6A3), fontSize = 13.sp)
-        Text("الأفراد المسجلون", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("الأفراد المسجلون", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         when {
             !loaded -> CircularProgressIndicator(color = Color(0xFFE5171F))
             members.isEmpty() -> Text("لم تضف أفراداً بعد.", color = Color(0xFFB6C6DA))
@@ -121,7 +121,7 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(member.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(member.name, color = BText, fontWeight = FontWeight.Bold)
                             Text(member.relation, color = Color(0xFFB6C6DA), fontSize = 12.sp)
                         }
                         TextButton(onClick = {

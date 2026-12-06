@@ -125,7 +125,7 @@ fun AdminScreen(onBack: () -> Unit) {
 private fun AMessage(text: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("رجوع", color = ARed) }
-        Text(text, color = Color.White)
+        Text(text, color = BText)
     }
 }
 
@@ -135,7 +135,7 @@ private fun StatBox(label: String, value: Int, modifier: Modifier) {
         modifier.background(ACard, RoundedCornerShape(12.dp))
             .border(1.dp, ALine, RoundedCornerShape(12.dp)).padding(12.dp)
     ) {
-        Text("$value", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("$value", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = BText)
         Text(label, color = AMuted, fontSize = 13.sp)
     }
 }
@@ -177,7 +177,7 @@ private fun DoctorRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("${u["name"]}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("${u["name"]}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BText)
             Text(if (u["accountType"] == "clinic") "عيادة" else "طبيب", color = AMuted, fontSize = 12.sp)
             Text("المعرّف: ${u["id"]}", color = AMuted, fontSize = 10.sp)
             Text(label, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -186,7 +186,7 @@ private fun DoctorRow(
         }
         Text(
             specialty.ifBlank { "—" }, Modifier.weight(0.9f),
-            color = Color.White, fontSize = 14.sp
+            color = BText, fontSize = 14.sp
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
@@ -225,7 +225,7 @@ private fun HistoryCard(h: Map<String, Any?>) {
             .border(1.dp, ALine, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text("${h["name"]}  •  ${h["action"]}", fontWeight = FontWeight.Bold, color = Color.White)
+        Text("${h["name"]}  •  ${h["action"]}", fontWeight = FontWeight.Bold, color = BText)
         Text("الدفع: ${h["paymentMethod"]}", color = AMuted, fontSize = 13.sp)
         Text("من ${fmt(h["startAt"])} إلى ${fmt(h["expiresAt"])}", color = AMuted, fontSize = 13.sp)
         Text("المدة: ${h["months"]} شهر  •  التاريخ: ${fmt(h["createdAt"])}", color = AMuted, fontSize = 13.sp)
@@ -252,9 +252,9 @@ private fun RenewalRequestCard(
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Text(request["doctorName"]?.toString().orEmpty().ifBlank { "طبيب / عيادة" },
-            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("معرّف الحساب: ${request["uid"] ?: "—"}", color = AMuted, fontSize = 11.sp)
-        Text("المدة: ${request["planLabel"] ?: request["months"] ?: "—"}", color = Color.White)
+        Text("المدة: ${request["planLabel"] ?: request["months"] ?: "—"}", color = BText)
         val amount = request["amount"]?.toString().orEmpty()
         if (amount.isNotBlank()) Text("المبلغ المعلن: $amount", color = AMuted)
         Text(statusLabel, color = when (status) {
@@ -367,7 +367,7 @@ private fun AdminPanel(onBack: () -> Unit) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("لوحة المطوّر", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("لوحة المطوّر", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = BText)
                     Text("إدارة ومتابعة الطريق الصحي", color = AMuted, fontSize = 12.sp)
                 }
                 Surface(color = ACard, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, ALine)) {
@@ -393,7 +393,7 @@ private fun AdminPanel(onBack: () -> Unit) {
             }
         }
         if (tab == 0) {
-            item { Text("ملخص المنظومة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            item { Text("ملخص المنظومة", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatBox("الأطباء", doctors, Modifier.weight(1f))
@@ -427,18 +427,18 @@ private fun AdminPanel(onBack: () -> Unit) {
                     Box(Modifier.size(9.dp).background(if (systemStatus.startsWith("متصل")) AGreen else ARed, RoundedCornerShape(50)))
                     Spacer(Modifier.width(9.dp))
                     Column {
-                        Text("حالة الاتصال", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("حالة الاتصال", color = BText, fontWeight = FontWeight.Bold)
                         Text(systemStatus, color = AMuted, fontSize = 12.sp)
                     }
                 }
             }
         } else if (tab == 3) {
-            item { Text("مراقبة النظام", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+            item { Text("مراقبة النظام", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             item {
                 Column(Modifier.fillMaxWidth().background(ACard, RoundedCornerShape(16.dp))
                     .border(1.dp, ALine, RoundedCornerShape(16.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("اتصال Firestore", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("اتصال Firestore", color = BText, fontWeight = FontWeight.Bold)
                     Text(systemStatus, color = if (systemStatus.startsWith("متصل")) AGreen else ADanger)
                     Text("اللوحة تعرض مؤشرات تشغيلية فقط، ولا تعرض محتوى الرسائل أو الوصفات الطبية.", color = AMuted, fontSize = 12.sp)
                     Text("لا يوجد حالياً سجل مركزي لأخطاء التطبيق وأحداث الأمان؛ لن نعرض تنبيهات أو أرقاماً غير متوفرة.", color = AMuted, fontSize = 12.sp)
@@ -490,7 +490,7 @@ private fun AdminPanel(onBack: () -> Unit) {
             if (history.isEmpty()) item { Text("لا توجد عمليات بعد", color = AMuted) }
             items(history, key = { it["id"] as String }) { h -> HistoryCard(h) }
         } else if (tab == 4) {
-            item { Text("طلبات الدفع التي أرسلها الأطباء والعيادات", color = Color.White, fontWeight = FontWeight.Bold) }
+            item { Text("طلبات الدفع التي أرسلها الأطباء والعيادات", color = BText, fontWeight = FontWeight.Bold) }
             if (renewalRequests.isEmpty()) item { Text("لا توجد طلبات تجديد حالياً", color = AMuted) }
             items(renewalRequests, key = { it["id"] as String }) { request ->
                 RenewalRequestCard(

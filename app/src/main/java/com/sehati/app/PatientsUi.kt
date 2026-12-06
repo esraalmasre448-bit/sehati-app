@@ -59,7 +59,7 @@ fun DoctorPatientsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-            Text("قائمة المرضى", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+            Text("قائمة المرضى", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(
@@ -75,7 +75,7 @@ fun DoctorPatientsScreen(onBack: () -> Unit) {
                 if (query.isEmpty()) Text("ابحث عن مريض...", color = BMuted)
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                    textStyle = TextStyle(color = BText, fontSize = 16.sp),
                     cursorBrush = SolidColor(BRed), modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -89,7 +89,7 @@ fun DoctorPatientsScreen(onBack: () -> Unit) {
                         .border(1.dp, if (tab == i) BRed else BLine, RoundedCornerShape(20.dp))
                         .clickable { tab = i },
                     contentAlignment = Alignment.Center
-                ) { Text(t, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                ) { Text(t, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -128,7 +128,7 @@ fun DoctorPatientsScreen(onBack: () -> Unit) {
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                pname.ifBlank { "مريض" }, color = Color.White, fontWeight = FontWeight.Bold,
+                                pname.ifBlank { "مريض" }, color = BText, fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
                             val phone = p["phone"].toString()

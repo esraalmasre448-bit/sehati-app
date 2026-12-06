@@ -39,12 +39,12 @@ private data class MedicationPlan(
     val active: Boolean
 )
 
-private val MedBg = Color(0xFF0A0C11)
-private val MedSurface = Color(0xFF14171D)
-private val MedSurfaceRaised = Color(0xFF1B2029)
-private val MedRed = Color(0xFFE5171F)
-private val MedMuted = Color(0xFF9EADC2)
-private val MedLine = Color(0xFF30343D)
+private val MedBg: Color get() = BBg
+private val MedSurface: Color get() = BCard
+private val MedSurfaceRaised: Color get() = if (SehatiThemeState.isDark) Color(0xFF1B2029) else Color(0xFFF0F2F5)
+private val MedRed: Color get() = BRed
+private val MedMuted: Color get() = BMuted
+private val MedLine: Color get() = BLine
 
 @Composable
 fun MedicationPlansScreen(onBack: () -> Unit) {
@@ -105,8 +105,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White,
+        focusedTextColor = BText,
+        unfocusedTextColor = BText,
         focusedBorderColor = MedRed,
         unfocusedBorderColor = MedLine,
         focusedLabelColor = Color(0xFFFF6B72),
@@ -126,26 +126,26 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = BText)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("الرعاية اليومية", color = MedMuted, fontSize = 11.sp)
-                Text("جدول أدويتي", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("جدول أدويتي", color = BText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
             Box(
                 Modifier.size(44.dp).background(MedRed.copy(alpha = 0.14f), CircleShape)
                     .border(1.dp, MedRed.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Medication, null, tint = Color(0xFFFF626A), modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.Medication, null, tint = BRed, modifier = Modifier.size(24.dp))
             }
         }
 
         Row(
             Modifier.fillMaxWidth().background(
-                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF20232B), Color(0xFF14171D))),
+                androidx.compose.ui.graphics.Brush.linearGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF20232B), Color(0xFF14171D)) else listOf(Color(0xFFFFFFFF), Color(0xFFF0F2F5))),
                 RoundedCornerShape(20.dp)
-            ).border(1.dp, Color(0xFF3A3035), RoundedCornerShape(20.dp)).padding(16.dp),
+            ).border(1.dp, MedLine, RoundedCornerShape(20.dp)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -153,10 +153,10 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Modifier.size(46.dp).background(MedRed.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.NotificationsActive, null, tint = Color(0xFFFF6971), modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.NotificationsActive, null, tint = BRed, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text("لا تنسَ جرعتك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("لا تنسَ جرعتك", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
                     "نظّم مواعيد أدويتك لتصلك تذكيرات يومية على هاتفك.",
                     color = MedMuted, fontSize = 12.sp, textAlign = TextAlign.End, lineHeight = 18.sp
@@ -170,7 +170,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-                Text("إضافة دواء جديد", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("إضافة دواء جديد", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Add, null, tint = MedRed)
             }
@@ -250,7 +250,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MedRed, contentColor = Color.White)
             ) {
-                if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = BText, strokeWidth = 2.dp)
                 else {
                     Icon(Icons.Filled.Add, null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
@@ -260,7 +260,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
 
         if (error.isNotBlank()) {
-            Text(error, color = Color(0xFFFF747B), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Text(error, color = BRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
         }
         if (info.isNotBlank()) {
             Text(info, color = Color(0xFF43D6A4), fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
@@ -270,7 +270,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             Surface(color = MedSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
                 Text("${plans.size} دواء", color = MedMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
             }
-            Text("أدويتك المسجلة", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("أدويتك المسجلة", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
 
         when {
@@ -283,7 +283,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(Icons.Filled.Medication, null, tint = MedMuted, modifier = Modifier.size(34.dp))
-                Text("لا توجد أدوية مسجلة بعد", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("لا توجد أدوية مسجلة بعد", color = BText, fontWeight = FontWeight.SemiBold)
                 Text("أضف أول دواء لتبدأ بتنظيم مواعيدك.", color = MedMuted, fontSize = 12.sp)
             }
             else -> plans.forEach { plan ->
@@ -308,7 +308,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = MedRed)
                     )
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(plan.medicine, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(plan.medicine, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
                         Text("مواعيد الجرعات: ${plan.time}", color = Color(0xFFFF747B), fontSize = 12.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,7 +333,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("سجل الجرعات الأخيرة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Text("سجل الجرعات الأخيرة", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
             if (doseHistory.isEmpty()) {
                 Text("سيظهر هنا ما تؤكده أو تؤجله من إشعارات الدواء.", color = MedMuted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
             } else {

@@ -43,8 +43,8 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
-            Text("ملخص قبل زيارة الطبيب", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+            Text("ملخص قبل زيارة الطبيب", color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
         }
         Text("اكتب المعلومات التي تريد تذكّرها أثناء المقابلة. لا يُرسل هذا النموذج تلقائياً إلى أي جهة.", color = Color(0xFFB6C6DA), fontSize = 13.sp)
         VisitSummaryField("ما الأعراض التي تريد مناقشتها؟", symptoms) { symptoms = it }
@@ -76,7 +76,7 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
 @Composable
 private fun VisitSummaryField(label: String, value: String, onValue: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(label, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         OutlinedTextField(
             value = value,
             onValueChange = onValue,
@@ -84,8 +84,8 @@ private fun VisitSummaryField(label: String, value: String, onValue: (String) ->
             minLines = 2,
             maxLines = 5,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = BText,
+                unfocusedTextColor = BText,
                 focusedBorderColor = Color(0xFFE5171F),
                 unfocusedBorderColor = Color(0xFF30343D),
                 focusedLabelColor = Color(0xFFE5171F),

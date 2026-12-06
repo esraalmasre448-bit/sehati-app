@@ -67,7 +67,7 @@ fun DevSettingsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("إعدادات المطوّر", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("إعدادات المطوّر", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DoctorAvatar(photo, name.ifBlank { "م" }, 96.dp)
         }
@@ -75,7 +75,7 @@ fun DevSettingsScreen(onBack: () -> Unit) {
             onClick = { picker.launch("image/*") },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text(if (busy) "جارٍ الحفظ..." else "تغيير الصورة", color = Color.White) }
+        ) { Text(if (busy) "جارٍ الحفظ..." else "تغيير الصورة", color = BText) }
         Field(name, { name = it }, "الاسم")
         if (msg.isNotEmpty()) Text(msg, color = if (ok) BGreen else BDanger)
         RedButton("حفظ الاسم", enabled = !busy) {
@@ -106,7 +106,7 @@ fun DbTestScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("تجربة التطبيق", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("تجربة التطبيق", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("اختبار الاتصال بقاعدة البيانات من هذا الجهاز.", color = BMuted)
         DbStatusCard()
     }
@@ -122,7 +122,7 @@ fun AdminNotifsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             NotifTab(ns.items, emptySet())
         }
@@ -137,7 +137,7 @@ private fun CountBox(label: String, value: Long?, modifier: Modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(label, color = BMuted, fontSize = 14.sp)
-        Text(value?.toString() ?: "...", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(value?.toString() ?: "...", color = BText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -176,7 +176,7 @@ fun AdminStatsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("إحصائيات المستخدمين", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("إحصائيات المستخدمين", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         if (error.isNotEmpty()) Text(error, color = BDanger)
         CountBox("إجمالي الحسابات", total, Modifier.fillMaxWidth(), Color(0xFF3A4660))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -198,6 +198,6 @@ fun AdminStatsScreen(onBack: () -> Unit) {
                 tick++
             },
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text("تحديث", color = Color.White) }
+        ) { Text("تحديث", color = BText) }
     }
 }

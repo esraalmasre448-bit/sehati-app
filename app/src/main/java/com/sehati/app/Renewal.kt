@@ -95,19 +95,19 @@ fun RenewalScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("تجديد الاشتراك والتواصل", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("تجديد الاشتراك والتواصل", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         if (error.isNotEmpty()) Text(error, color = BDanger)
         if (loaded && error.isEmpty() && name.isBlank() && phone.isBlank() && sham.isBlank() && bmp == null) {
             Text("لم تضف الإدارة معلومات التواصل بعد.", color = BMuted)
         }
         if (name.isNotBlank()) {
-            Text("الإدارة: $name", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("الإدارة: $name", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         if (notes.isNotBlank()) {
             Text(notes, color = BMuted)
         }
         if (phone.isNotBlank()) {
-            Text("رقم التواصل: $phone", color = Color.White, fontSize = 16.sp)
+            Text("رقم التواصل: $phone", color = BText, fontSize = 16.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -128,7 +128,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                             )
                         } catch (e: Exception) { msg = "تعذر فتح واتساب" }
                     }
-                ) { Text("واتساب", color = Color.White) }
+                ) { Text("واتساب", color = BText) }
             }
         }
         if (sham.isNotBlank() || bmp != null) {
@@ -138,7 +138,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("الدفع عبر شام كاش", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("الدفع عبر شام كاش", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 if (sham.isNotBlank()) {
                     Text(sham, color = BRed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     OutlinedButton(
@@ -149,7 +149,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                                 msg = "تم نسخ الكود"
                             } catch (e: Exception) { msg = "تعذر النسخ" }
                         }
-                    ) { Text("نسخ الكود", color = Color.White) }
+                    ) { Text("نسخ الكود", color = BText) }
                 }
                 if (bmp != null) {
                     Image(
@@ -160,7 +160,7 @@ fun RenewalScreen(onBack: () -> Unit) {
             }
         }
         if (phone.isNotBlank()) {
-            Text("اختر مدة الاشتراك", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("اختر مدة الاشتراك", color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             listOf(1 to "شهر واحد", 3 to "3 أشهر", 6 to "6 أشهر", 12 to "12 شهرًا").forEach { (m, label) ->
                 val price = prices[m].orEmpty()
                 Card(
@@ -171,11 +171,11 @@ fun RenewalScreen(onBack: () -> Unit) {
                 ) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = selectedMonths == m, onClick = { selectedMonths = m })
-                        Text(label + if (price.isNotBlank()) " — $price" else "", color = Color.White)
+                        Text(label + if (price.isNotBlank()) " — $price" else "", color = BText)
                     }
                 }
             }
-            Text("طريقة الدفع", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("طريقة الدفع", color = BText, fontWeight = FontWeight.Bold)
             Text("حوّل المبلغ عبر شام كاش باستخدام الكود أو QR أعلاه، ثم أرسل إثبات الدفع عبر واتساب. لا يتفعّل الاشتراك إلا بعد مراجعة الإدارة.", color = BMuted)
             OutlinedButton(
                 enabled = !requestBusy,
@@ -200,7 +200,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (requestBusy) "جارٍ إرسال الطلب..." else "إرسال طلب مراجعة الدفع", color = Color.White) }
+            ) { Text(if (requestBusy) "جارٍ إرسال الطلب..." else "إرسال طلب مراجعة الدفع", color = BText) }
             OutlinedButton(
                 onClick = {
                     val label = when (selectedMonths) { 3 -> "3 أشهر"; 6 -> "6 أشهر"; 12 -> "12 شهرًا"; else -> "شهر واحد" }
@@ -213,7 +213,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                     } catch (e: Exception) { msg = "تعذر فتح واتساب" }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("تواصل معي عبر واتساب", color = Color.White) }
+            ) { Text("تواصل معي عبر واتساب", color = BText) }
 
         }
         if (msg.isNotEmpty()) Text(msg, color = if (msg.startsWith("تعذر")) BDanger else BGreen)

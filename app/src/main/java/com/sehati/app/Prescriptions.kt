@@ -59,15 +59,15 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White)
+                Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
-            Text("الوصفات الطبية", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("الوصفات الطبية", color = BText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Text("اكتب وصفة أو طلب تحليل واربطه بموعد المريض.", color = BMuted, fontSize = 13.sp)
         if (appointments.isEmpty()) {
             Text("لا توجد مواعيد مؤكدة أو مكتملة لربط وصفة بها.", color = BMuted)
         } else {
-            Text("اختر المريض والموعد", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("اختر المريض والموعد", color = BText, fontWeight = FontWeight.Bold)
             LazyColumn(
                 Modifier.weight(1f, fill = false).heightIn(max = 220.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -82,14 +82,14 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                             .padding(12.dp)
                     ) {
                         Text(appointment["patientName"]?.toString().orEmpty().ifBlank { "مريض" },
-                            color = Color.White, fontWeight = FontWeight.Bold)
+                            color = BText, fontWeight = FontWeight.Bold)
                         Text("${appointment["date"] ?: ""} • ${appointment["time"] ?: ""}",
                             color = BMuted, fontSize = 12.sp)
                     }
                 }
             }
         }
-        Text("نوع المستند", color = Color.White, fontWeight = FontWeight.Bold)
+        Text("نوع المستند", color = BText, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = kind == "rx", onClick = { kind = "rx" }, label = { Text("وصفة دوائية") })
             FilterChip(selected = kind == "lab", onClick = { kind = "lab" }, label = { Text("طلب تحاليل") })
@@ -101,7 +101,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
             placeholder = { Text("اكتب التفاصيل بوضوح...") },
             minLines = 5, maxLines = 8,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedTextColor = BText, unfocusedTextColor = BText,
                 focusedBorderColor = BRed, unfocusedBorderColor = BLine,
                 focusedLabelColor = BRed, unfocusedLabelColor = BMuted,
                 cursorColor = BRed
@@ -141,7 +141,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = Color.White)
         ) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+            if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = BText, strokeWidth = 2.dp)
             else {
                 Icon(Icons.Filled.Save, null)
                 Spacer(Modifier.width(8.dp))

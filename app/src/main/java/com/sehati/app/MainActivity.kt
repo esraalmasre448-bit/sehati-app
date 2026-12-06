@@ -1,6 +1,7 @@
 package com.sehati.app
 
 import android.os.Bundle
+import android.view.View
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -43,6 +44,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,14 +69,14 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 
-private val Bg = Color(0xCC0A0C11)
-private val CardC = Color(0xEE14171D)
-private val Line = Color(0xFF30343D)
-private val Red = Color(0xFFE5171F)
+private val Bg: Color get() = BBg
+private val CardC: Color get() = BCard
+private val Line: Color get() = BLine
+private val Red: Color get() = BRed
 private val Danger = Color(0xFFFF5968)
 private val Good = Color(0xFF39D6A3)
 private val OnAccent = Color(0xFFFFFFFF)
-private val Muted = Color(0xFFB6C6DA)
+private val Muted: Color get() = BMuted
 
 private val auth get() = FirebaseAuth.getInstance()
 private val db get() = FirebaseFirestore.getInstance()
@@ -95,24 +97,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingConversationId = intent.getStringExtra("open_conv_id") ?: intent.getStringExtra("convId")
+        SehatiThemeState.initialize(this)
         setContent {
-            val scheme = darkColorScheme(
-                primary = Red, onPrimary = OnAccent, secondary = Red,
+            val dark = SehatiThemeState.isDark
+            val scheme = if (dark) darkColorScheme(
+                primary = BRed, onPrimary = OnAccent, secondary = BRed,
                 secondaryContainer = Color(0xFF351316), onSecondaryContainer = Color(0xFFEAF7FF),
-                background = Bg, surface = CardC,
-                onSurface = Color(0xFFF4F8FF), onBackground = Color(0xFFF4F8FF)
+                background = BBg, surface = BCard, onSurface = BText, onBackground = BText
+            ) else lightColorScheme(
+                primary = BRed, onPrimary = Color.White, secondary = BRed,
+                secondaryContainer = Color(0xFFFFE7E8), onSecondaryContainer = Color(0xFF561016),
+                background = BBg, surface = BCard, onSurface = BText, onBackground = BText
             )
-            MaterialTheme(colorScheme = scheme) {
-                Box(Modifier.fillMaxSize()) {
-                    // الخلفية الطبية ثابتة خلف جميع أقسام التطبيق.
-                    Image(
-                        painter = painterResource(R.drawable.medical_fixed_background),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Surface(Modifier.fillMaxSize(), color = Color.Transparent) { App() }
+            androidx.compose.runtime.SideEffect {
+                window.statusBarColor = BBg.toArgb()
+                window.navigationBarColor = BCard.toArgb()
+                val flags = if (dark) 0 else {
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                        if (android.os.Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
                 }
+                window.decorView.systemUiVisibility = flags
+            }
+            MaterialTheme(colorScheme = scheme) {
+                Surface(Modifier.fillMaxSize(), color = BBg) { App() }
             }
         }
     }
@@ -311,7 +318,7 @@ fun DoctorDetailWithChat(
                 )
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(52.dp)
-        ) { Text("راسل الطبيب", color = Color.White) }
+        ) { Text("راسل الطبيب", color = BText) }
     }
 }
 
@@ -331,7 +338,7 @@ fun AdminGate(onBack: () -> Unit) {
         true -> AdminHub(onBack = onBack)
         else -> Column(Modifier.fillMaxSize().background(Bg).padding(24.dp)) {
             TextButton(onClick = onBack) { Text("رجوع", color = Red) }
-            Text("لا يمكن فتح هذه الصفحة", color = Color.White)
+            Text("لا يمكن فتح هذه الصفحة", color = BText)
         }
     }
 }

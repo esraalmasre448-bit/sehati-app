@@ -129,7 +129,7 @@ fun LockScreen(onUnlock: () -> Unit, onForgot: () -> Unit) {
     ) {
         Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(120.dp))
         Spacer(Modifier.height(16.dp))
-        Text("التطبيق مقفل", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("التطبيق مقفل", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("أدخل رمز القفل للمتابعة", color = BMuted)
         Spacer(Modifier.height(16.dp))
         Field(code, { code = it; msg = "" }, "رمز القفل", password = true)
@@ -155,9 +155,9 @@ fun LockScreen(onUnlock: () -> Unit, onForgot: () -> Unit) {
                 onClick = { askBiometric(ctx, onUnlock) { msg = it } },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Icon(Icons.Filled.Fingerprint, null, tint = Color.White)
+                Icon(Icons.Filled.Fingerprint, null, tint = BText)
                 Spacer(Modifier.width(8.dp))
-                Text("استخدام البصمة", color = Color.White)
+                Text("استخدام البصمة", color = BText)
             }
         }
         TextButton(onClick = onForgot) { Text("نسيت الرمز؟ سجّل خروج", color = BMuted) }
@@ -183,19 +183,19 @@ fun AppLockSection() {
                 onClick = { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Icon(Icons.Filled.Lock, null, tint = Color.White)
+                Icon(Icons.Filled.Lock, null, tint = BText)
                 Spacer(Modifier.width(8.dp))
-                Text("تفعيل قفل التطبيق", color = Color.White)
+                Text("تفعيل قفل التطبيق", color = BText)
             }
         } else {
             Text("قفل التطبيق: مفعّل", color = BGreen)
             OutlinedButton(
                 onClick = { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("تغيير رمز القفل", color = Color.White) }
+            ) { Text("تغيير رمز القفل", color = BText) }
             if (canBio) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("فتح بالبصمة", color = Color.White, modifier = Modifier.weight(1f))
+                    Text("فتح بالبصمة", color = BText, modifier = Modifier.weight(1f))
                     Switch(
                         checked = bio,
                         onCheckedChange = { bio = it; AppLockStore.setBio(ctx, it) },
@@ -214,7 +214,7 @@ fun AppLockSection() {
         AlertDialog(
             onDismissRequest = { dialog = "" },
             containerColor = BCard,
-            title = { Text(if (enabled) "تغيير رمز القفل" else "تفعيل قفل التطبيق", color = Color.White) },
+            title = { Text(if (enabled) "تغيير رمز القفل" else "تفعيل قفل التطبيق", color = BText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (enabled) Field(old, { old = it; err = "" }, "الرمز الحالي", password = true)
@@ -245,7 +245,7 @@ fun AppLockSection() {
         AlertDialog(
             onDismissRequest = { dialog = "" },
             containerColor = BCard,
-            title = { Text("إيقاف القفل", color = Color.White) },
+            title = { Text("إيقاف القفل", color = BText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Field(old, { old = it; err = "" }, "اكتب الرمز الحالي", password = true)
