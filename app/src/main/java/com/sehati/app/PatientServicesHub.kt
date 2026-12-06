@@ -58,17 +58,17 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowForward, contentDescription = "رجوع", tint = Color.White)
+                Icon(Icons.Filled.ArrowForward, contentDescription = "رجوع", tint = BText)
             }
             Column(Modifier.weight(1f)) {
-                Text("مركز الخدمات الصحية", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("مركز الخدمات الصحية", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text("كل خدماتك الطبية مرتبة في مكان واحد", color = Color(0xFFB6C6DA), fontSize = 12.sp)
             }
             Icon(Icons.Filled.HealthAndSafety, contentDescription = null, tint = Color(0xFFE5171F), modifier = Modifier.size(30.dp))
         }
         groups.forEach { (heading, items) ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(heading, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(heading, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 items.chunked(2).forEach { rowItems ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         rowItems.forEach { item ->
@@ -93,7 +93,7 @@ private fun PatientServiceCard(item: PatientServiceItem, modifier: Modifier, onC
         Box(Modifier.size(42.dp).background(item.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
             Icon(item.icon, contentDescription = item.title, tint = item.accent, modifier = Modifier.size(24.dp))
         }
-        Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(item.title, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Text(item.subtitle, color = Color(0xFFB6C6DA), fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
