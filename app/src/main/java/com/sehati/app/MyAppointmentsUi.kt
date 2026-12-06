@@ -49,7 +49,7 @@ private fun SxApptTab(label: String, selected: Boolean, onClick: () -> Unit) {
             .border(1.dp, if (selected) BRed else BLine, RoundedCornerShape(20.dp))
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) { Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    ) { Text(label, color = BText, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
 
 @Composable
@@ -148,12 +148,12 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
                 ) {
                     DoctorAvatar(null, "${a["doctorName"] ?: ""}", 52.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${a["doctorName"] ?: ""}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("${a["doctorName"] ?: ""}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
                         Text("${a["specialty"] ?: ""}", color = BMuted, fontSize = 13.sp)
                         Text("نوع الزيارة: $visitLabel", color = BRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${a["date"] ?: ""}".replace("-", "/") + " - " + "${a["time"] ?: ""}",
-                            color = Color.White, fontSize = 13.sp
+                            color = BText, fontSize = 13.sp
                         )
                     }
                     SxStatusChip(label, color)
@@ -164,7 +164,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
                 if (isOpen) {
                     val place = "${a["clinicName"] ?: ""}  ${a["city"] ?: ""}".trim()
                     if (place.isNotBlank()) Text(place, color = BMuted, fontSize = 13.sp)
-                    Text("رقمك بالدور: ${a["number"] ?: "-"}", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("رقمك بالدور: ${a["number"] ?: "-"}", color = BText, fontWeight = FontWeight.Bold)
                     val note = "${a["note"] ?: ""}"
                     if (note.isNotBlank()) Text("ملاحظتك: $note", color = BMuted, fontSize = 13.sp)
                     notes.filter { it["appointmentId"] == a["id"] }
@@ -177,7 +177,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
                                 colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = BOnAccent)
                             ) { Text("الطريق إلى العيادة") }
                             OutlinedButton(onClick = { cancelId = id }) {
-                                Text(if (a["status"] == "PENDING") "سحب الطلب" else "إلغاء الموعد", color = Color.White)
+                                Text(if (a["status"] == "PENDING") "سحب الطلب" else "إلغاء الموعد", color = BText)
                             }
                         }
                     }
