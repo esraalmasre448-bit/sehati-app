@@ -138,6 +138,9 @@ try {
   await assertFails(updateDoc(doctorProfileRef, {
     workLocations: { hospital: { ...validHospital, startHour: 22, endHour: 4 } }
   }));
+  await assertFails(updateDoc(doctorProfileRef, {
+    workLocations: { hospital: { ...validHospital, workDays: [1, 8] } }
+  }));
 
   // Family member records are private to the owning patient and can be removed by that owner.
   const familyMemberRef = doc(patient, "familyProfiles", patientId, "members", "mother-1");
