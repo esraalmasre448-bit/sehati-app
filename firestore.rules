@@ -34,7 +34,7 @@ service cloud.firestore {
   }
   function docKeys() {
    return ['uid','name','specialty','clinicName','city','address','hours','fee','updatedAt',
-       'startHour','endHour','slotMinutes','dailyCapacity','bio','lat','lng','mapLink','locationUpdatedAt','photo','emergency','hospitalName','hospitalHours','available','availableUpdatedAt','workDays','workLocations','currentWorkLocationId','currentWorkPlaceName','locationStatus'];
+       'startHour','endHour','slotMinutes','dailyCapacity','bio','lat','lng','mapLink','locationUpdatedAt','photo','emergency','hospitalName','hospitalHours','available','availableUpdatedAt','workDays','workLocations','currentWorkLocationId','currentWorkPlaceName','locationStatus','timeZone'];
   }
   function validWorkDays(days) {
    return days is list && days.size() > 0 && days.size() <= 7
@@ -42,7 +42,7 @@ service cloud.firestore {
   }
   function validWorkPlace(p) {
    return p is map
-    && p.keys().hasOnly(['name','startHour','endHour','workDays','slotMinutes','dailyCapacity','lat','lng','mapLink'])
+    && p.keys().hasOnly(['name','startHour','endHour','workDays','slotMinutes','dailyCapacity','lat','lng','mapLink','timeZone'])
     && p.name is string && p.name.size() > 0 && p.name.size() <= 120
     && p.startHour is int && p.startHour >= 0 && p.startHour <= 23
     && p.endHour is int && p.endHour >= 1 && p.endHour <= 24
@@ -52,11 +52,16 @@ service cloud.firestore {
     && (!('dailyCapacity' in p) || (p.dailyCapacity is int && p.dailyCapacity >= 1 && p.dailyCapacity <= 500))
     && (!('lat' in p) || (p.lat is number && p.lat >= -90 && p.lat <= 90))
     && (!('lng' in p) || (p.lng is number && p.lng >= -180 && p.lng <= 180))
-    && (!('mapLink' in p) || (p.mapLink is string && p.mapLink.size() <= 2048));
+    && (!('mapLink' in p) || (p.mapLink is string && p.mapLink.size() <= 2048))
+    && (!('timeZone' in p) || (p.timeZone is string && p.timeZone.size() > 0 && p.timeZone.size() <= 64));
   }
   function doctorWorkDaysOk() {
-   return !('workDays' in request.resource.data)
-    || validWorkDays(request.resource.data.workDays);
+   return (!('workDays' in request.resource.data)
+      || validWorkDays(request.resource.data.workDays))
+    && (!('timeZone' in request.resource.data)
+      || (request.resource.data.timeZone is string
+       && request.resource.data.timeZone.size() > 0
+       && request.resource.data.timeZone.size() <= 64));
   }
   function workLocationsOk() {
    return !('workLocations' in request.resource.data)
