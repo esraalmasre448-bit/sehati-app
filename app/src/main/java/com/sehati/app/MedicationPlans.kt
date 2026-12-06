@@ -327,6 +327,21 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 }
             }
         }
+        val doseHistory = remember { ctx.getSharedPreferences("medication_dose_log", android.content.Context.MODE_PRIVATE).all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(8) }
+        Column(
+            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("سجل الجرعات الأخيرة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            if (doseHistory.isEmpty()) {
+                Text("سيظهر هنا ما تؤكده أو تؤجله من إشعارات الدواء.", color = MedMuted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            } else {
+                doseHistory.forEach { entry ->
+                    Text(entry.value?.toString()?.replace("|", " • ").orEmpty(), color = MedMuted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                }
+            }
+        }
         Spacer(Modifier.height(12.dp))
     }
 }
