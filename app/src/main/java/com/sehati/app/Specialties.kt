@@ -117,7 +117,7 @@ fun AllSpecialtiesScreen(onBack: () -> Unit, onPick: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("التخصصات الطبية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("التخصصات الطبية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("${SPECIALTIES.size} تخصصاً — اختر تخصصك أو ابحث عنه", color = Color(0xFF45CFFF), fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
         Field(q, { q = it }, "ابحث عن تخصص... (مثل: عيون، قلب، أسنان)")
@@ -179,7 +179,7 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                s.name, color = Color.White, fontSize = 11.sp,
+                s.name, color = BText, fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2
             )
         }
@@ -198,7 +198,7 @@ fun SpecialtyPicker(value: String, onPick: (String) -> Unit) {
             .padding(14.dp)
     ) {
         Text("التخصص (اختر من القائمة)", color = BMuted, fontSize = 12.sp)
-        Text(if (value.isBlank()) "اضغط للاختيار" else value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(if (value.isBlank()) "اضغط للاختيار" else value, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
     if (open) {
         AlertDialog(
