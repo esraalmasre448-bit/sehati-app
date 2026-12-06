@@ -11,6 +11,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Mic
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.speech.RecognizerIntent
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +37,13 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
     var body by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    var confirmSend by remember { mutableStateOf(false) }
+    val voiceInput = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) body = listOf(body.trim(), spoken).filter { it.isNotBlank() }.joinToString("\n")
+        }
+    }
 
     LaunchedEffect(uid) {
         if (uid.isNotBlank()) {
@@ -107,13 +119,44 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                 cursorColor = BRed
             )
         )
-        Text("${body.length}/2000", color = BMuted, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "أملِ نص الوصفة ثم راجعه قبل الإرسال")
+                    }
+                    runCatching { voiceInput.launch(intent) }.onFailure { status = "الإملاء الصوتي غير متاح على هذا الجهاز." }
+                }, modifier = Modifier.weight(1f)
+            ) { Icon(Icons.Filled.Mic, null); Spacer(Modifier.width(6.dp)); Text("إملاء صوتي") }
+            Text("${body.length}/2000", color = BMuted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
+        }
         if (status.isNotBlank()) Text(status, color = if (status.startsWith("تم")) BGreen else BDanger)
         Button(
             onClick = {
                 val appointment = selected ?: return@Button
                 if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@Button }
-                saving = true
+                confirmSend = true
+            },
+            enabled = !saving && selected != null && body.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = Color.White)
+        ) {
+            Icon(Icons.Filled.Save, null)
+            Spacer(Modifier.width(8.dp))
+            Text("مراجعة واعتماد وإرسال")
+        }
+        if (confirmSend) {
+            AlertDialog(
+                onDismissRequest = { if (!saving) confirmSend = false },
+                title = { Text("اعتماد الوصفة قبل الإرسال") },
+                text = { Text("راجع اسم المريض ونص الوصفة والجرعات بنفسك. سيُرسل النص كما كتبته دون تخمين أو تعديل آلي.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val appointment = selected ?: return@TextButton
+                        confirmSend = false
+                        saving = true
                 status = ""
                 val patientId = appointment["patientId"]?.toString().orEmpty()
                 val data = hashMapOf<String, Any>(
@@ -126,27 +169,20 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                     "text" to body.trim(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
-                bDb.collection("prescriptions").add(data)
-                    .addOnSuccessListener {
-                        body = ""
-                        status = "تم حفظ المستند وإتاحته للمريض."
-                        saving = false
-                    }
-                    .addOnFailureListener {
-                        status = "تعذر الحفظ. تحقق من اشتراك الطبيب وصلاحيات الحساب والاتصال."
-                        saving = false
-                    }
-            },
-            enabled = !saving && selected != null && body.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = Color.White)
-        ) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = BText, strokeWidth = 2.dp)
-            else {
-                Icon(Icons.Filled.Save, null)
-                Spacer(Modifier.width(8.dp))
-                Text("حفظ وإرسال للمريض")
-            }
+                        bDb.collection("prescriptions").add(data)
+                            .addOnSuccessListener {
+                                body = ""
+                                status = "تم اعتماد المستند وإرساله للمريض."
+                                saving = false
+                            }
+                            .addOnFailureListener {
+                                status = "تعذر الحفظ. تحقق من اشتراك الطبيب وصلاحيات الحساب والاتصال."
+                                saving = false
+                            }
+                    }, enabled = !saving) { Text(if (saving) "جارٍ الإرسال…" else "اعتماد وإرسال") }
+                },
+                dismissButton = { TextButton(onClick = { confirmSend = false }) { Text("رجوع للمراجعة") } }
+            )
         }
     }
 }

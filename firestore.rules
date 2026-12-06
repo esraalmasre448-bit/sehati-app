@@ -544,7 +544,7 @@ service cloud.firestore {
    allow create: if signedIn()
     && request.auth.uid == uid
     && userType() == 'patient'
-    && request.resource.data.keys().hasOnly(['medicine','dose','time','active','createdAt','updatedAt'])
+    && request.resource.data.keys().hasOnly(['medicine','dose','time','times','soundUri','endDate','archived','active','createdAt','updatedAt','archivedAt'])
     && request.resource.data.medicine is string
     && request.resource.data.medicine.size() > 0
     && request.resource.data.medicine.size() <= 100
@@ -554,14 +554,27 @@ service cloud.firestore {
     && request.resource.data.time is string
     && request.resource.data.time.size() > 0
     && request.resource.data.time.size() <= 40
+    && (!('times' in request.resource.data)
+      || (request.resource.data.times is list
+       && request.resource.data.times.size() > 0
+       && request.resource.data.times.size() <= 8
+))
+    && (!('soundUri' in request.resource.data)
+      || (request.resource.data.soundUri is string && request.resource.data.soundUri.size() <= 2048))
+    && (!('endDate' in request.resource.data)
+      || (request.resource.data.endDate is string
+       && (request.resource.data.endDate == '' || validDate(request.resource.data.endDate))))
+    && (!('archived' in request.resource.data) || request.resource.data.archived == false)
     && request.resource.data.active == true
     && request.resource.data.createdAt == request.time
     && request.resource.data.updatedAt == request.time;
    allow update: if signedIn()
     && request.auth.uid == uid
     && userType() == 'patient'
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','updatedAt'])
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','archived','archivedAt','updatedAt'])
     && request.resource.data.active is bool
+    && (!('archived' in request.resource.data) || request.resource.data.archived is bool)
+    && (!('archivedAt' in request.resource.data) || request.resource.data.archivedAt == request.time)
     && request.resource.data.updatedAt == request.time;
    allow delete: if false;
   }
