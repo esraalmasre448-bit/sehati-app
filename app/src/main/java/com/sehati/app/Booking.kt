@@ -29,13 +29,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-val BBg = Color(0xFF0A0C11)
-val BCard = Color(0xFF14171D)
-val BLine = Color(0xFF30343D)
-val BRed = Color(0xFFE5171F)
+val BBg: Color get() = if (SehatiThemeState.isDark) Color(0xFF0A0C11) else Color(0xFFF5F6F8)
+val BCard: Color get() = if (SehatiThemeState.isDark) Color(0xFF14171D) else Color(0xFFFFFFFF)
+val BLine: Color get() = if (SehatiThemeState.isDark) Color(0xFF30343D) else Color(0xFFDDE1E7)
+val BRed: Color get() = if (SehatiThemeState.isDark) Color(0xFFE5171F) else Color(0xFFC91520)
 val BDanger = Color(0xFFFF5A5F)
 val BOnAccent = Color(0xFFFFFFFF)
-val BMuted = Color(0xFF9AA7BD)
+val BText: Color get() = if (SehatiThemeState.isDark) Color(0xFFF4F6FA) else Color(0xFF171A20)
+val BMuted: Color get() = if (SehatiThemeState.isDark) Color(0xFF9EADC2) else Color(0xFF5E6876)
 val BGreen = Color(0xFF3DDC84)
 
 val bAuth get() = FirebaseAuth.getInstance()
