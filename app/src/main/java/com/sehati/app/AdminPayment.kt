@@ -84,7 +84,7 @@ fun AdminPaymentScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("معلومات التواصل والدفع", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("معلومات التواصل والدفع", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("هذه المعلومات تظهر للأطباء عند تجديد الاشتراك.", color = BMuted)
         if (!loaded && msg.isEmpty()) Text("جارٍ تحميل البيانات...", color = BMuted)
         Field(name, { name = it }, "الاسم المعروض")
@@ -105,12 +105,12 @@ fun AdminPaymentScreen(onBack: () -> Unit) {
         OutlinedButton(
             onClick = { picker.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) { Text(if (qr.isBlank()) "إضافة صورة QR" else "تغيير صورة QR", color = Color.White) }
+        ) { Text(if (qr.isBlank()) "إضافة صورة QR" else "تغيير صورة QR", color = BText) }
         if (qr.isNotBlank()) {
             OutlinedButton(
                 onClick = { qr = ""; ok = true; msg = "تم حذف الصورة. اضغط حفظ" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("حذف صورة QR", color = Color.White) }
+            ) { Text("حذف صورة QR", color = BText) }
         }
         if (msg.isNotEmpty()) Text(msg, color = if (ok) BGreen else BDanger)
         RedButton("حفظ", enabled = !busy && loaded) {
