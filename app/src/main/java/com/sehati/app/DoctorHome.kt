@@ -136,7 +136,7 @@ private fun DoctorHomeContent(
     }
 
     // الخلفية الثابتة موضوعة على مستوى التطبيق؛ نضيف تعتيماً خفيفاً للطبيب فقط.
-    Box(Modifier.fillMaxSize().background(Color(0x55040B17))) {
+    Box(Modifier.fillMaxSize().background(BBg)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -185,7 +185,7 @@ private fun DoctorHomeContent(
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     if (specialty.isNotBlank()) {
-                        Text(specialty, color = DTeal, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(specialty, color = BRed, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                     val place = listOf(clinic, city).filter { it.isNotBlank() }.joinToString(" - ")
                     if (place.isNotBlank()) {
