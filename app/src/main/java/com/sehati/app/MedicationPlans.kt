@@ -34,12 +34,12 @@ private data class MedicationPlan(
     val active: Boolean
 )
 
-private val MedBg = Color(0xFF080D17)
-private val MedSurface = Color(0xFF111A29)
-private val MedSurfaceRaised = Color(0xFF172235)
+private val MedBg = Color(0xFF0A0C11)
+private val MedSurface = Color(0xFF14171D)
+private val MedSurfaceRaised = Color(0xFF1B2029)
 private val MedRed = Color(0xFFE5171F)
 private val MedMuted = Color(0xFF9EADC2)
-private val MedLine = Color(0xFF29364A)
+private val MedLine = Color(0xFF30343D)
 
 @Composable
 fun MedicationPlansScreen(onBack: () -> Unit) {
@@ -128,9 +128,9 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
 
         Row(
             Modifier.fillMaxWidth().background(
-                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1A2B43), Color(0xFF111A29))),
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF20232B), Color(0xFF14171D))),
                 RoundedCornerShape(20.dp)
-            ).border(1.dp, Color(0xFF2C405B), RoundedCornerShape(20.dp)).padding(16.dp),
+            ).border(1.dp, Color(0xFF3A3035), RoundedCornerShape(20.dp)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
