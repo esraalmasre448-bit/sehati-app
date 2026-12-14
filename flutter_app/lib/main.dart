@@ -7,6 +7,7 @@ import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
 import 'features/patient/family_medication_page.dart';
 import 'features/doctor/doctor_dashboard_page.dart';
+import 'features/patient/communication_pages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,7 +88,7 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
       if (role == 'doctor' || role == 'clinic') {
-        return DoctorDashboardPage(onLogout: () async { await auth.logout(); _refresh(); });
+        return DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); });
       }
       return SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); });
     },
@@ -115,15 +116,15 @@ class SehatiHomePage extends StatefulWidget {
 
 class _SehatiHomePageState extends State<SehatiHomePage> {
   int index = 0;
-  static const titles = ['الرئيسية', 'مواعيدي', 'ملفي الصحي', 'الأطباء', 'الوصفات'];
+  static const titles = ['الرئيسية', 'مواعيدي', 'ملفي الصحي', 'الأطباء', 'الوصفات', 'محادثاتي'];
   @override
   Widget build(BuildContext context) {
     final pages = [ _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v)),
       const PatientAppointmentsPage(), const PatientHealthPage(), const DoctorsPage(),
-      const PatientPrescriptionsPage() ];
+      const PatientPrescriptionsPage(), ConversationListPage(userId: (widget.user['id']??'').toString()) ];
     return Scaffold(
       appBar: AppBar(title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
-        actions: [IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+        actions: [IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
       body: pages[index],
       bottomNavigationBar: NavigationBar(selectedIndex: index,
         onDestinationSelected: (v) => setState(() => index = v),
@@ -132,7 +133,8 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'مواعيدي'),
           NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'ملفي الصحي'),
           NavigationDestination(icon: Icon(Icons.medical_services_outlined), label: 'الأطباء'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'الوصفات')]),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'الوصفات'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'المحادثات')]),
     );
   }
 }
@@ -162,9 +164,9 @@ class _Dashboard extends StatelessWidget {
         title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)),
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
       const SizedBox(height: 12),
-      const Text('تُفعّل الخدمات المتصلة بالخادم بعد استكمال تكامل واجهاتها الخلفية.',
-        style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
+      const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
   Widget _tile(BuildContext context, IconData icon, String title, String subtitle, int target) =>
     Card(child: ListTile(leading: CircleAvatar(child: Icon(icon)), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
