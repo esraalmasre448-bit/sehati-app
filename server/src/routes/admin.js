@@ -21,6 +21,12 @@ router.patch('/admin/doctors/:id/approval',async(req,res,next)=>{
     const status=String(req.body?.status||'').toLowerCase();
     if(!['approved','rejected','suspended','pending'].includes(status))
       return res.status(400).json({error:'INVALID_STATUS',message:'حالة الاعتماد غير صالحة.'});
+    if(status==='approved'){
+      const profile=await query(`SELECT license_number,specialty_id,city,address,clinic_name FROM sehati.doctor_profiles WHERE user_id=$1`,[req.params.id]);
+      const p=profile.rows[0];
+      if(!p||!p.license_number||!p.specialty_id||!p.city||!p.address||!p.clinic_name)
+        return res.status(409).json({error:'PROFILE_INCOMPLETE',message:'لا يمكن اعتماد الطبيب قبل إكمال الترخيص والتخصص والمدينة والعنوان واسم العيادة.'});
+    }
     const r=await query(`UPDATE sehati.doctor_profiles SET approval_status=$2,approved=($2='approved'),updated_at=now()
       WHERE user_id=$1 RETURNING user_id AS id,approval_status AS status,approved`,[req.params.id,status]);
     if(!r.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'حساب الطبيب غير موجود.'});
@@ -37,7 +43,7 @@ router.post('/admin/doctors/:id/subscription',async(req,res,next)=>{
     const expiresAt=req.body?.expiresAt||null;
     if(!plan||!Number.isFinite(amount)||amount<0||!/^[A-Z]{3}$/.test(currency))
       return res.status(400).json({error:'VALIDATION_ERROR',message:'بيانات الاشتراك غير صحيحة.'});
-    const exists=await query("SELECT 1 FROM sehati.users WHERE id=$1 AND role='doctor'",[req.params.id]);
+    const exists=await query("SELECT 1 FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.id=$1 AND u.role='doctor' AND dp.approved=true",[req.params.id]);
     if(!exists.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'حساب الطبيب غير موجود.'});
     const r=await query(`INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency)
       VALUES($1,$2,'active',now(),$3,$4,$5) RETURNING id,status,starts_at AS "startsAt",expires_at AS "expiresAt"`,
