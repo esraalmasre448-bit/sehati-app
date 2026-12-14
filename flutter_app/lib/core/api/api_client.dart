@@ -9,6 +9,7 @@ class ApiClient {
   ApiClient({http.Client? client,FlutterSecureStorage? storage})
       :_client=client??http.Client(),_storage=storage??const FlutterSecureStorage();
   static const _tokenKey='sehati_access_token',_refreshKey='sehati_refresh_token';
+  static Future<bool>? _refreshInFlight;
   final http.Client _client;
   final FlutterSecureStorage _storage;
   Future<void> saveAccessToken(String token)=>_storage.write(key:_tokenKey,value:token);
@@ -23,6 +24,11 @@ class ApiClient {
   Future<Map<String,dynamic>> delete(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('DELETE',path,body:body,auth:auth);
 
   Future<bool> _refreshSession()async{
+    final pending=_refreshInFlight;if(pending!=null)return pending;
+    final operation=_performRefresh();_refreshInFlight=operation;
+    try{return await operation;}finally{if(identical(_refreshInFlight,operation))_refreshInFlight=null;}
+  }
+  Future<bool> _performRefresh()async{
     final refresh=await readRefreshToken();if(refresh==null||refresh.isEmpty)return false;
     try{
       final request=http.Request('POST',ApiConfig.endpoint('/api/v1/auth/refresh'))
