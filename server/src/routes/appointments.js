@@ -125,9 +125,11 @@ router.post('/doctor/queues/next',requireRole('doctor'),async(req,res,next)=>{
 });
 router.patch('/appointments/:id/cancel',requireRole('patient'),async(req,res,next)=>{
  try{
-  const r=await query(`UPDATE sehati.appointments SET status='cancelled'
-   WHERE id=$1 AND patient_id=$2 AND status IN ('pending','confirmed')
-   RETURNING id,doctor_id AS "doctorId",appointment_date AS date`,[req.params.id,req.user.id]);
+  const r=await query(`UPDATE sehati.appointments a SET status='cancelled'
+   WHERE a.id=$1 AND a.patient_id=$2 AND a.status IN ('pending','confirmed')
+    AND (a.status='pending' OR EXISTS(SELECT 1 FROM sehati.daily_queues q
+      WHERE q.doctor_id=a.doctor_id AND q.queue_date=a.appointment_date AND a.queue_number>q.current_number))
+   RETURNING a.id,a.doctor_id AS "doctorId",a.appointment_date AS date`,[req.params.id,req.user.id]);
   if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND_OR_INVALID_TRANSITION',message:'الموعد غير موجود أو لا يمكن إلغاؤه.'});
   await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
    VALUES($1,'إلغاء موعد','قام المريض بإلغاء طلب الموعد',jsonb_build_object('type','appointment','appointmentId',$2::text,'status','cancelled'))`,[r.rows[0].doctorId,r.rows[0].id]);
