@@ -50,6 +50,42 @@ router.post('/medical-files/:id/complete',requireRole('patient'),async(req,res,n
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
  }catch(e){next(e);}
 });
+router.get('/medical-files/eligible-doctors',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const r=await query(`SELECT DISTINCT u.id AS "doctorId",u.full_name AS name,s.name_ar AS specialty
+   FROM sehati.appointments a JOIN sehati.users u ON u.id=a.doctor_id
+   JOIN sehati.doctor_profiles dp ON dp.user_id=u.id LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+   WHERE a.patient_id=$1 AND a.status IN ('confirmed','done') AND dp.approved=true
+    AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
+     AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))
+   ORDER BY u.full_name`,[req.user.id]);res.json({items:r.rows});
+ }catch(e){next(e);}
+});
+router.post('/medical-files/:id/share/:doctorId',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const file=await query('SELECT 1 FROM sehati.medical_files WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);
+  if(!file.rowCount)return res.status(404).json({error:'FILE_NOT_FOUND',message:'الملف غير موجود.'});
+  const eligible=await query(`SELECT 1 FROM sehati.appointments a JOIN sehati.doctor_profiles dp ON dp.user_id=a.doctor_id
+   WHERE a.patient_id=$1 AND a.doctor_id=$2 AND a.status IN ('confirmed','done') AND dp.approved=true
+    AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=$2 AND sub.status='active'
+     AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))`,[req.user.id,req.params.doctorId]);
+  if(!eligible.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ELIGIBLE',message:'لا يمكن مشاركة الملف مع طبيب لا يوجد معه موعد مؤهل.'});
+  await query(`INSERT INTO sehati.medical_file_shares(file_id,patient_id,doctor_id,expires_at)
+   VALUES($1,$2,$3,now()+interval '30 days')
+   ON CONFLICT(file_id,doctor_id) DO UPDATE SET patient_id=EXCLUDED.patient_id,granted_at=now(),expires_at=EXCLUDED.expires_at,revoked_at=NULL`,
+   [req.params.id,req.user.id,req.params.doctorId]);
+  res.status(201).json({success:true,expiresInDays:30});
+ }catch(e){next(e);}
+});
+router.delete('/medical-files/:id/share/:doctorId',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const r=await query(`UPDATE sehati.medical_file_shares s SET revoked_at=now()
+   FROM sehati.medical_files f WHERE s.file_id=f.id AND s.file_id=$1 AND s.doctor_id=$2
+    AND s.patient_id=$3 AND f.owner_user_id=$3 AND s.revoked_at IS NULL`,
+   [req.params.id,req.params.doctorId,req.user.id]);
+  res.json({success:true,revoked:r.rowCount>0});
+ }catch(e){next(e);}
+});
 router.get('/medical-files',requireRole('patient'),async(req,res,next)=>{
  try{const r=await query(`SELECT id,original_name AS "fileName",mime_type AS "mimeType",size_bytes AS "sizeBytes",category,created_at AS "createdAt"
   FROM sehati.medical_files WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 200`,[req.user.id]);res.json({items:r.rows});}
@@ -70,7 +106,10 @@ router.get('/doctor/patients/:patientId/medical-files',requireRole('doctor'),asy
    AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.doctor_id=$1 AND a.patient_id=$2 AND a.status IN ('confirmed','done'))`,[req.user.id,req.params.patientId]);
   if(!access.rowCount)return res.status(403).json({error:'PATIENT_ACCESS_DENIED',message:'لا يوجد موعد مؤهل يتيح الوصول إلى ملفات هذا المريض.'});
   const r=await query(`SELECT id,original_name AS "fileName",mime_type AS "mimeType",size_bytes AS "sizeBytes",category,created_at AS "createdAt"
-   FROM sehati.medical_files WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 200`,[req.params.patientId]);res.json({items:r.rows});
+   FROM sehati.medical_files mf WHERE mf.owner_user_id=$1 AND EXISTS(
+    SELECT 1 FROM sehati.medical_file_shares sh WHERE sh.file_id=mf.id AND sh.patient_id=$1 AND sh.doctor_id=$2
+     AND sh.revoked_at IS NULL AND sh.expires_at>now())
+   ORDER BY mf.created_at DESC LIMIT 200`,[req.params.patientId,req.user.id]);res.json({items:r.rows});
  }catch(e){next(e);}
 });
 router.get('/doctor/medical-files/:id/download',requireRole('doctor'),async(req,res,next)=>{
@@ -78,9 +117,8 @@ router.get('/doctor/medical-files/:id/download',requireRole('doctor'),async(req,
   if(!storageReady())return unavailable(res);
   const r=await query(`SELECT mf.storage_key,mf.original_name AS "fileName",mf.mime_type AS "mimeType"
    FROM sehati.medical_files mf WHERE mf.id=$1 AND EXISTS(
-    SELECT 1 FROM sehati.appointments a JOIN sehati.doctor_profiles dp ON dp.user_id=a.doctor_id
-    WHERE a.patient_id=mf.owner_user_id AND a.doctor_id=$2 AND a.status IN ('confirmed','done') AND dp.approved=true
-     AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$2 AND s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now())))`,[req.params.id,req.user.id]);
+    SELECT 1 FROM sehati.medical_file_shares sh WHERE sh.file_id=mf.id AND sh.patient_id=mf.owner_user_id
+     AND sh.doctor_id=$2 AND sh.revoked_at IS NULL AND sh.expires_at>now())`,[req.params.id,req.user.id]);
   if(!r.rowCount)return res.status(403).json({error:'FILE_ACCESS_DENIED',message:'لا تملك صلاحية الوصول إلى هذا الملف.'});
   res.json({url:await createDownloadUrl(r.rows[0].storage_key),fileName:r.rows[0].fileName,mimeType:r.rows[0].mimeType,expiresInSeconds:120});
  }catch(e){next(e);}
