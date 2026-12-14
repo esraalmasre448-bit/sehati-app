@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/sehati_data.dart';
+import 'appointment_booking_page.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key});
@@ -37,7 +38,8 @@ class DoctorDetailPage extends StatelessWidget {
   ListTile(title:Text(doctor['name']??''),subtitle:Text('${doctor['specialty']??''} • ${doctor['city']??''}')),
   if(doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(doctor['clinicName'])),
   if(doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(doctor['address'])),
-  const Text('الحجز غير مفعّل بعد: قواعد Firestore الحالية تشترط إنشاء الموعد عبر نقطة الحجز الموثوقة sehatiApi.'),
+  const SizedBox(height: 16),
+  FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentBookingPage(doctor: doctor))), icon: const Icon(Icons.calendar_month), label: const Text('احجز موعداً')),
  ]));
 }
 class PatientHealthPage extends StatefulWidget {
