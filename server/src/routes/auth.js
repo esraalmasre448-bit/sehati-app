@@ -1,61 +1,108 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { query } from '../db.js';
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { pool, query } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
-const router = Router();
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function publicUser(row) {
-  return { id: row.id, uid: row.id, name: row.full_name, fullName: row.full_name,
-    email: row.email, phone: row.phone, role: row.role, accountType: row.role };
+import { sendPasswordResetCode } from '../services/email.js';
+
+const router=Router();
+const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const sha256=(value)=>createHash('sha256').update(value).digest('hex');
+function publicUser(row){return{id:row.id,uid:row.id,name:row.full_name,fullName:row.full_name,email:row.email,phone:row.phone,role:row.role,accountType:row.role};}
+function issueAccessToken(user){return jwt.sign({role:user.role},process.env.JWT_ACCESS_SECRET,{subject:user.id,expiresIn:process.env.JWT_ACCESS_TTL||'15m',algorithm:'HS256'});}
+function refreshExpiry(){const days=Math.min(90,Math.max(1,Number(process.env.JWT_REFRESH_DAYS||30)));return new Date(Date.now()+days*86400000);}
+async function createSession(user){
+ const refreshToken=randomBytes(48).toString('base64url'),familyId=randomUUID(),expiresAt=refreshExpiry();
+ await query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[user.id,sha256(refreshToken),familyId,expiresAt]);
+ return{accessToken:issueAccessToken(user),refreshToken,refreshExpiresAt:expiresAt.toISOString(),user:publicUser(user)};
 }
-function issueAccessToken(user) {
-  return jwt.sign({ role: user.role }, process.env.JWT_ACCESS_SECRET,
-    { subject: user.id, expiresIn: process.env.JWT_ACCESS_TTL || '15m', algorithm: 'HS256' });
-}
-router.post('/register', async (req, res, next) => {
-  try {
-    const name = String(req.body?.name || '').trim().slice(0,160);
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const phone = String(req.body?.phone || '').trim().slice(0,32) || null;
-    const password = String(req.body?.password || '');
-    const requestedRole = String(req.body?.accountType || 'patient').toLowerCase();
-    const role = requestedRole === 'clinic' ? 'doctor' : requestedRole;
-    if (name.length < 2 || !emailPattern.test(email) || password.length < 10 || !['patient','doctor'].includes(role)) {
-      return res.status(400).json({ error:'VALIDATION_ERROR', message:'تحقق من الاسم والبريد وكلمة المرور ونوع الحساب. كلمة المرور 10 أحرف على الأقل.' });
-    }
-    const passwordHash = await bcrypt.hash(password, 12);
-    const created = await query(
-      'INSERT INTO sehati.users(email,phone,password_hash,full_name,role) VALUES($1,$2,$3,$4,$5) RETURNING id,full_name,email,phone,role',
-      [email,phone,passwordHash,name,role]
-    );
-    const user = created.rows[0];
-    if (role === 'patient') await query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
-    if (role === 'doctor') await query(
-      "INSERT INTO sehati.doctor_profiles(user_id,approval_status,approved) VALUES($1,'pending',false)",[user.id]);
-    return res.status(201).json({ accessToken: issueAccessToken(user), user: publicUser(user) });
-  } catch (error) {
-    if (error.code === '23505') return res.status(409).json({ error:'ACCOUNT_EXISTS', message:'البريد أو رقم الهاتف مستخدم مسبقاً.' });
-    next(error);
+router.post('/register',async(req,res,next)=>{
+ const client=await pool.connect();
+ try{
+  const name=String(req.body?.name||'').trim().slice(0,160),email=String(req.body?.email||'').trim().toLowerCase(),phone=String(req.body?.phone||'').trim().slice(0,32)||null,password=String(req.body?.password||''),requested=String(req.body?.accountType||'patient').toLowerCase(),role=requested==='clinic'?'doctor':requested;
+  if(name.length<2||!emailPattern.test(email)||password.length<10||!['patient','doctor'].includes(role))return res.status(400).json({error:'VALIDATION_ERROR',message:'تحقق من الاسم والبريد وكلمة المرور ونوع الحساب. كلمة المرور 10 أحرف على الأقل.'});
+  const passwordHash=await bcrypt.hash(password,12);
+  await client.query('BEGIN');
+  const created=await client.query('INSERT INTO sehati.users(email,phone,password_hash,full_name,role) VALUES($1,$2,$3,$4,$5) RETURNING id,full_name,email,phone,role',[email,phone,passwordHash,name,role]);
+  const user=created.rows[0];
+  if(role==='patient')await client.query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
+  if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,approval_status,approved) VALUES($1,'pending',false)",[user.id]);
+  await client.query('COMMIT');
+  return res.status(201).json(await createSession(user));
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return res.status(409).json({error:'ACCOUNT_EXISTS',message:'البريد أو رقم الهاتف مستخدم مسبقاً.'});next(e);}
+ finally{client.release();}
+});
+router.post('/login',async(req,res,next)=>{
+ try{
+  const email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'');
+  const r=await query('SELECT id,full_name,email,phone,role,password_hash,is_active FROM sehati.users WHERE email=$1',[email]),user=r.rows[0];
+  if(!user||!user.is_active||!(await bcrypt.compare(password,user.password_hash)))return res.status(401).json({error:'INVALID_CREDENTIALS',message:'البريد الإلكتروني أو كلمة المرور غير صحيحة.'});
+  await query('UPDATE sehati.users SET last_login_at=now() WHERE id=$1',[user.id]);
+  return res.json(await createSession(user));
+ }catch(e){next(e);}
+});
+router.post('/refresh',async(req,res,next)=>{
+ const token=String(req.body?.refreshToken||'');if(token.length<40||token.length>256)return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة انتهت. سجّل الدخول مجدداً.'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query(`SELECT rt.id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.id,u.full_name,u.email,u.phone,u.role,u.is_active
+   FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
+  const row=found.rows[0];
+  if(row.revoked_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=$1',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_REUSE_DETECTED',message:'تم إنهاء الجلسة لأسباب أمنية. سجّل الدخول مجدداً.'});}
+  if(new Date(row.expires_at)<=new Date()||!row.is_active){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
+  await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE id=$1',[row.id]);
+  const refreshToken=randomBytes(48).toString('base64url'),expiresAt=refreshExpiry();
+  await client.query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[row.user_id,sha256(refreshToken),row.family_id,expiresAt]);
+  await client.query('COMMIT');
+  const user={id:row.user_id,full_name:row.full_name,email:row.email,phone:row.phone,role:row.role};
+  res.json({accessToken:issueAccessToken(user),refreshToken,refreshExpiresAt:expiresAt.toISOString(),user:publicUser(user)});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
+ finally{client.release();}
+});
+router.get('/me',requireAuth,async(req,res)=>res.json({user:publicUser(req.user)}));
+router.post('/logout',requireAuth,async(req,res,next)=>{
+ try{const token=String(req.body?.refreshToken||'');if(token)await query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE user_id=$1 AND token_hash=$2',[req.user.id,sha256(token)]);else await query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL',[req.user.id]);res.json({success:true});}
+ catch(e){next(e);}
+});
+router.post('/forgot-password',async(req,res,next)=>{
+ try{
+  if(!process.env.SMTP_HOST||!process.env.SMTP_USER||!process.env.SMTP_PASS||!process.env.SMTP_FROM)return res.status(503).json({error:'EMAIL_PROVIDER_NOT_CONFIGURED',message:'خدمة البريد غير مهيأة على السيرفر حالياً.'});
+  const email=String(req.body?.email||'').trim().toLowerCase();if(!emailPattern.test(email))return res.status(400).json({error:'INVALID_EMAIL',message:'أدخل بريداً إلكترونياً صحيحاً.'});
+  const found=await query("SELECT id,email FROM sehati.users WHERE email=$1 AND is_active=true",[email]);
+  if(found.rowCount){
+   const code=String(randomInt(100000,1000000)),hash=sha256(code);
+   await query('UPDATE sehati.password_reset_codes SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[found.rows[0].id]);
+   await query('INSERT INTO sehati.password_reset_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval \'15 minutes\')',[found.rows[0].id,hash]);
+   await sendPasswordResetCode(email,code);
   }
+  res.json({success:true,message:'إذا كان البريد مسجلاً، فستصلك رسالة برمز الاستعادة.'});
+ }catch(e){if(e.message==='EMAIL_PROVIDER_NOT_CONFIGURED')return res.status(503).json({error:'EMAIL_PROVIDER_NOT_CONFIGURED',message:'خدمة البريد غير مهيأة على السيرفر حالياً.'});next(e);}
 });
-router.post('/login', async (req,res,next) => {
-  try {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-    const result = await query('SELECT id,full_name,email,phone,role,password_hash,is_active FROM sehati.users WHERE email=$1',[email]);
-    const user = result.rows[0];
-    if (!user || !user.is_active || !(await bcrypt.compare(password,user.password_hash))) {
-      return res.status(401).json({ error:'INVALID_CREDENTIALS', message:'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
-    }
-    await query('UPDATE sehati.users SET last_login_at=now() WHERE id=$1',[user.id]);
-    return res.json({ accessToken: issueAccessToken(user), user: publicUser(user) });
-  } catch(error) { next(error); }
+router.post('/reset-password',async(req,res,next)=>{
+ const email=String(req.body?.email||'').trim().toLowerCase(),code=String(req.body?.code||'').trim(),password=String(req.body?.newPassword||'');
+ if(!emailPattern.test(email)||!/^\d{6}$/.test(code)||password.length<10)return res.status(400).json({error:'VALIDATION_ERROR',message:'تحقق من البريد ورمز الاستعادة. كلمة المرور الجديدة يجب ألا تقل عن 10 أحرف.'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query(`SELECT pr.id,pr.user_id,pr.code_hash,pr.expires_at,pr.attempts,u.email
+   FROM sehati.password_reset_codes pr JOIN sehati.users u ON u.id=pr.user_id
+   WHERE u.email=$1 AND pr.used_at IS NULL AND pr.expires_at>now() AND pr.attempts<5
+   ORDER BY pr.created_at DESC LIMIT 1 FOR UPDATE OF pr`,[email]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'INVALID_OR_EXPIRED_CODE',message:'رمز الاستعادة غير صحيح أو منتهي الصلاحية.'});}
+  const row=found.rows[0],expected=Buffer.from(sha256(code)),actual=Buffer.from(row.code_hash);
+  if(actual.length!==expected.length||!timingSafeEqual(actual,expected)){
+   await client.query('UPDATE sehati.password_reset_codes SET attempts=attempts+1 WHERE id=$1',[row.id]);await client.query('COMMIT');
+   return res.status(400).json({error:'INVALID_OR_EXPIRED_CODE',message:'رمز الاستعادة غير صحيح أو منتهي الصلاحية.'});
+  }
+  const hash=await bcrypt.hash(password,12);
+  await client.query('UPDATE sehati.users SET password_hash=$2,updated_at=now() WHERE id=$1',[row.user_id,hash]);
+  await client.query('UPDATE sehati.password_reset_codes SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',[row.user_id]);
+  await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL',[row.user_id]);
+  await client.query('COMMIT');res.json({success:true,message:'تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.'});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
+ finally{client.release();}
 });
-router.get('/me', requireAuth, async (req,res) => res.json({ user: publicUser(req.user) }));
-router.post('/logout', requireAuth, async (_req,res) => res.json({ success:true }));
-router.post('/forgot-password', (_req,res) => res.status(501).json({
-  error:'PASSWORD_RESET_NOT_CONFIGURED',
-  message:'خدمة استعادة كلمة المرور تحتاج إعداد مزود بريد ورموز تحقق على السيرفر.'
-}));
 export default router;
