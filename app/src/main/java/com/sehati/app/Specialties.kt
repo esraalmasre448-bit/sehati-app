@@ -115,27 +115,78 @@ fun AllSpecialtiesScreen(onBack: () -> Unit, onPick: (String) -> Unit) {
     val shown = if (nq.isEmpty()) SPECIALTIES
         else SPECIALTIES.filter { norm(it.name).contains(nq) || it.aliases.any { a -> norm(a).contains(nq) } }
 
-    Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
-        Text("التخصصات الطبية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
-        Text("${SPECIALTIES.size} تخصصاً — اختر تخصصك أو ابحث عنه", color = Color(0xFF45CFFF), fontSize = 13.sp)
-        Spacer(Modifier.height(8.dp))
-        Field(q, { q = it }, "ابحث عن تخصص... (مثل: عيون، قلب، أسنان)")
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF050B18), Color(0xFF08152A), Color(0xFF050B18))))
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = onBack) { Text("رجوع", color = Color(0xFF53C8FF), fontWeight = FontWeight.SemiBold) }
+            Text("SEHATI  •  صحتي", color = Color(0xFF79DFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            "التخصصات الطبية",
+            fontSize = 25.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFFF4F8FF),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End
+        )
+        Text(
+            if (nq.isEmpty()) "اكتشف التخصص المناسب إلك" else "${shown.size} نتيجة بحث",
+            color = Color(0xFF35C9FF),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(listOf(Color(0xFF10243E), Color(0xFF0B1A31), Color(0xFF10243E))),
+                    RoundedCornerShape(24.dp)
+                )
+                .border(1.dp, Brush.horizontalGradient(listOf(Color(0xFF2868A7), Color(0xFF6D63D9), Color(0xFF2868A7))), RoundedCornerShape(24.dp))
+                .padding(horizontal = 5.dp, vertical = 2.dp)
+        ) {
+            Field(q, { q = it }, "ابحث عن تخصص طبي...")
+        }
         Spacer(Modifier.height(8.dp))
         if (shown.isEmpty()) {
-            Text("ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية", color = BMuted)
+            Text(
+                "ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية",
+                color = Color(0xFFB8C7DA),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                textAlign = TextAlign.Center
+            )
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            contentPadding = PaddingValues(bottom = 22.dp)
+        ) {
             val groups = if (nq.isEmpty()) SPEC_GROUPS else listOf("")
             groups.forEach { g ->
                 val list = if (nq.isEmpty()) shown.filter { it.group == g } else shown
                 if (list.isNotEmpty()) {
-                    if (g.isNotEmpty()) item {
-                        Text(g, color = BRed, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                            modifier = Modifier.padding(top = 8.dp))
+                    if (g.isNotEmpty()) item(key = "group_$g") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF268DFF), Color(0xFF9A5CFF)))))
+                            Text(g, color = Color(0xFFF2F7FF), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Box(Modifier.width(24.dp).height(3.dp).background(Color(0xFF37C7FF), RoundedCornerShape(4.dp)))
+                        }
                     }
                     items(list.chunked(3)) { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             row.forEach { s -> SpecTile(s, Modifier.weight(1f)) { onPick(s.name) } }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -149,38 +200,61 @@ fun AllSpecialtiesScreen(onBack: () -> Unit, onPick: (String) -> Unit) {
 @Composable
 fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clickable { onClick() }.padding(horizontal = 2.dp, vertical = 5.dp),
+        modifier
+            .padding(vertical = 3.dp)
+            .clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Box(
-            Modifier.size(88.dp)
+            Modifier.fillMaxWidth()
+                .height(94.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF164C91), Color(0xFF071A3D))),
-                    CircleShape
+                    Brush.linearGradient(listOf(Color(0xFF142E50), Color(0xFF07152B), Color(0xFF101A3A))),
+                    RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = 13.dp, bottomEnd = 13.dp)
                 )
                 .border(
-                    1.8.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), Color(0xFF168BFF), Color(0xFF7CEBFF))),
-                    CircleShape
+                    1.2.dp,
+                    Brush.sweepGradient(listOf(Color(0xFF65DFFF), Color(0xFF287EFF), Color(0xFF9B63FF), Color(0xFF65DFFF))),
+                    RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = 13.dp, bottomEnd = 13.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            SpecImage(s, 66.dp)
+            Box(
+                Modifier.fillMaxSize()
+                    .padding(5.dp)
+                    .background(
+                        Brush.radialGradient(listOf(Color(0x332D9FFF), Color.Transparent)),
+                        RoundedCornerShape(18.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                SpecImage(s, 70.dp)
+            }
         }
         Box(
             Modifier.fillMaxWidth()
+                .offset(y = (-1).dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF071A3D), Color(0xFF123B78), Color(0xFF071A3D))),
-                    RoundedCornerShape(50)
+                    Brush.horizontalGradient(listOf(Color(0xFF07152B), Color(0xFF12345B), Color(0xFF07152B))),
+                    RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp, topStart = 9.dp, topEnd = 9.dp)
                 )
-                .border(1.dp, Color(0xFF168BFF), RoundedCornerShape(50))
-                .padding(horizontal = 5.dp, vertical = 6.dp),
+                .border(
+                    1.dp,
+                    Brush.horizontalGradient(listOf(Color(0xFF2877C8), Color(0xFF5C9FFF), Color(0xFF2877C8))),
+                    RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp, topStart = 9.dp, topEnd = 9.dp)
+                )
+                .padding(horizontal = 3.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                s.name, color = BText, fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2
+                s.name,
+                color = Color(0xFFF4F8FF),
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2
             )
         }
     }
