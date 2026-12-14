@@ -48,3 +48,32 @@ class _NotificationsPageState extends State<NotificationsPage>{
   return ListView(children:s.data!.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList());
  }));
 }
+
+class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
+class _FavoritesPageState extends State<FavoritesPage>{
+ late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=SehatiData.favorites();}
+ void reload()=>setState(()=>future=SehatiData.favorites());
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('أطبائي المفضلون'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
+  if(s.hasError)return const Center(child:Text('تعذر تحميل المفضلة.'));
+  if(!s.hasData)return const Center(child:CircularProgressIndicator());
+  if(s.data!.isEmpty)return const Center(child:Text('لم تضف أطباء إلى المفضلة بعد.'));
+  return ListView(children:s.data!.map((d){final id=(d['doctorId']??'').toString();return ListTile(leading:const CircleAvatar(child:Icon(Icons.medical_services)),title:Text((d['name']??'طبيب').toString()),subtitle:Text('${d['specialty']??''} • ${d['city']??''}'),trailing:IconButton(icon:const Icon(Icons.favorite,color:Colors.red),onPressed:()async{await SehatiData.removeFavorite(id);reload();}));}).toList());
+ }));
+}
+class VisitSummariesPage extends StatefulWidget {const VisitSummariesPage({super.key});@override State<VisitSummariesPage> createState()=>_VisitSummariesPageState();}
+class _VisitSummariesPageState extends State<VisitSummariesPage>{
+ late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=SehatiData.visitSummaries();}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('ملخصات الزيارات')),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
+  if(s.hasError)return const Center(child:Text('تعذر تحميل ملخصات الزيارات.'));
+  if(!s.hasData)return const Center(child:CircularProgressIndicator());
+  if(s.data!.isEmpty)return const Center(child:Text('لا توجد ملخصات زيارات بعد.'));
+  return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((v)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   if((v['diagnosis']??'').toString().isNotEmpty)Text('التشخيص: ${v['diagnosis']}'),
+   if((v['summary']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('الملخص: ${v['summary']}')),
+   if((v['recommendations']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('التوصيات: ${v['recommendations']}')),
+   Padding(padding:const EdgeInsets.only(top:8),child:Text((v['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall))
+  ])))).toList());
+ }));
+}
