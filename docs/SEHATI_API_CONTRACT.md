@@ -83,3 +83,28 @@ The Flutter screens currently still call Firebase. This document and shared API 
 - `PATCH /api/v1/admin/doctors/:id/approval` — admin-only approval state transition.
 - `POST /api/v1/admin/doctors/:id/subscription` — admin-only subscription activation.
 - Admin accounts are not self-registerable and must be provisioned securely by an operator.
+
+
+## Sessions and account recovery
+- `POST /api/v1/auth/refresh` rotates a single-use refresh token and issues a new short-lived access token.
+- `POST /api/v1/auth/forgot-password` emails a one-time code when SMTP is configured.
+- `POST /api/v1/auth/reset-password` validates the code, changes the password, and revokes existing sessions.
+
+## Patient and doctor communication
+- `GET/POST /api/v1/conversations`, `GET/POST /api/v1/conversations/:id/messages` are participant-scoped.
+- `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read` are user-scoped.
+- Appointment creation/status changes, messages, and prescriptions create in-app notification records.
+- `GET/POST/DELETE /api/v1/favorites` is patient-only.
+- `GET /api/v1/visit-summaries` and `POST /api/v1/doctor/appointments/:id/summary` are participant/doctor scoped.
+- `PATCH /api/v1/appointments/:id/cancel` lets a patient cancel their pending or confirmed appointment.
+
+## Family, branches, and medical files
+- `GET/PUT /api/v1/family-members/:id/health-profile` stores a health profile for a family member owned by the authenticated patient.
+- Medication plans may be assigned to an owned family member and require a 24-hour `HH:mm` reminder time.
+- `GET/POST/PUT/DELETE /api/v1/doctor/branches` manages a doctor's clinic locations; the API enforces a single primary branch.
+- Medical files use private S3-compatible signed uploads/downloads. The API verifies MIME type and size before finalizing file metadata; doctor access requires an approved doctor, active subscription, and an eligible appointment.
+
+## Release and provider dependencies
+- SMTP is required for password recovery.
+- Private S3-compatible object storage is required for medical files.
+- Push delivery and payment processing are intentionally not simulated: they require a chosen provider and credentials.
