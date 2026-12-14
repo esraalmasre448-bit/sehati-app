@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
@@ -286,11 +288,25 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
             Box(
                 Modifier.fillMaxSize().padding(3.dp)
                     .background(
-                        Brush.radialGradient(listOf(Color(0x4438BFFF), Color(0x112A6DFF), Color.Transparent)),
+                        Brush.radialGradient(listOf(Color(0x6638BFFF), Color(0x222A6DFF), Color.Transparent)),
                         RoundedCornerShape(16.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawOval(
+                        Color(0xAA24CFFF),
+                        topLeft = Offset(size.width * 0.08f, size.height * 0.34f),
+                        size = Size(size.width * 0.84f, size.height * 0.34f),
+                        style = Stroke(width = 1.8.dp.toPx())
+                    )
+                    drawOval(
+                        Color(0x995C65FF),
+                        topLeft = Offset(size.width * 0.13f, size.height * 0.27f),
+                        size = Size(size.width * 0.74f, size.height * 0.46f),
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                }
                 SpecImage(s, 70.dp)
             }
         }
