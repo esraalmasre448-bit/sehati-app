@@ -19,10 +19,11 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
 router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   try{
     const b=req.body||{};
-    const workDays=Array.isArray(b.workDays)?b.workDays.map(Number).filter(x=>Number.isInteger(x)&&x>=1&&x<=7):[];
+    const workDays=Array.isArray(b.workDays)?[...new Set(b.workDays.map(Number).filter(x=>Number.isInteger(x)&&x>=1&&x<=7))]:[];
     const start=Number.isInteger(b.startHour)?b.startHour:null,end=Number.isInteger(b.endHour)?b.endHour:null;
     const slot=Number.isInteger(b.slotMinutes)?b.slotMinutes:null,capacity=Number.isInteger(b.dailyCapacity)?b.dailyCapacity:null;
-    if((start!==null&&(start<0||start>23))||(end!==null&&(end<1||end>24))||(start!==null&&end!==null&&end<=start)||(slot!==null&&(slot<10||slot>180))||(capacity!==null&&(capacity<1||capacity>500)))
+    const fee=b.consultationFee==null?null:Number(b.consultationFee);
+    if((start!==null&&(start<0||start>23))||(end!==null&&(end<1||end>24))||(start!==null&&end!==null&&end<=start)||(slot!==null&&(slot<10||slot>180))||(capacity!==null&&(capacity<1||capacity>500))||(fee!==null&&(!Number.isFinite(fee)||fee<0||fee>100000000))||(b.yearsExperience!=null&&(!Number.isInteger(b.yearsExperience)||b.yearsExperience<0||b.yearsExperience>80)))
       return res.status(400).json({error:'VALIDATION_ERROR',message:'أوقات العمل أو سعة الحجوزات غير صحيحة.'});
     if(b.specialtyId){
       const specialty=await query('SELECT 1 FROM sehati.specialties WHERE id=$1 AND is_active=true',[b.specialtyId]);
@@ -41,7 +42,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
         Number.isInteger(b.yearsExperience)?b.yearsExperience:null,
         b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),
         b.clinicName==null?null:String(b.clinicName).slice(0,160),
-        b.consultationFee==null?null:Number(b.consultationFee),start,end,slot,capacity,
+        fee,start,end,slot,capacity,
         Array.isArray(b.workDays),workDays]);
     res.json({success:true,approvalStatus:'pending_or_existing'});
   }catch(e){next(e);}
