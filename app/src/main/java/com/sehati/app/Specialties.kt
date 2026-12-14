@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,8 @@ val SPECIALTIES: List<Spec> = listOf(
     Spec("أسنان أطفال", "tooth_kid", "الأسنان", listOf("طب أسنان الأطفال", "اسنان اطفال", "أسنان الأطفال")),
     Spec("لثة وأنسجة داعمة", "gums", "الأسنان", listOf("أمراض اللثة", "لثة", "معالجة لثة")),
     Spec("معالجة لبية", "rootcanal", "الأسنان", listOf("لبية", "حشوات وعصب", "علاج العصب", "ترميمية أسنان")),
+    Spec("جراحة الأسنان", "dental_surgery", "الأسنان", listOf("جراحة سنية", "جراحة سن", "جراحة الأسنان")),
+    Spec("طب الفم واللثة", "oral_medicine", "الأسنان", listOf("طب الفم", "أمراض الفم", "طب الفم واللثة")),
     Spec("جراحة فم وفكين", "jaw", "الأسنان", listOf("جراحة الفم والفكين", "جراحة فكين", "جراحة وجه وفكين", "جراحة وجه وتجميل أسنان")),
     Spec("طب الأطفال", "child", "الأطفال والنساء", listOf("أطفال", "اطفال", "طب اطفال", "الأطفال", "طبيب أطفال")),
     Spec("حديثي الولادة", "newborn", "الأطفال والنساء", listOf("خدج", "حاضنات", "طب الوليد", "ولدان")),
@@ -305,27 +308,35 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.fillMaxWidth()
-                .height(96.dp)
+                .aspectRatio(1.32f)
+                .shadow(
+                    elevation = 11.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    ambientColor = Color(0xFF168EFF),
+                    spotColor = Color(0xFF8A4DFF)
+                )
                 .background(
                     Brush.linearGradient(listOf(Color(0xFF102B4A), Color(0xFF061329), Color(0xFF101A3B))),
-                    RoundedCornerShape(19.dp)
+                    RoundedCornerShape(20.dp)
                 )
                 .border(
-                    1.3.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF5ADFFF), Color(0xFF267EFF), Color(0xFFB45DFF), Color(0xFF5ADFFF))),
-                    RoundedCornerShape(19.dp)
+                    1.5.dp,
+                    Brush.sweepGradient(listOf(Color(0xFF66E8FF), Color(0xFF267EFF), Color(0xFFB45DFF), Color(0xFF66E8FF))),
+                    RoundedCornerShape(20.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 Modifier.fillMaxSize().padding(2.dp)
                     .background(
-                        Brush.radialGradient(listOf(Color(0x552D9EFF), Color(0x22152D58), Color.Transparent)),
-                        RoundedCornerShape(16.dp)
+                        Brush.radialGradient(
+                            listOf(Color(0x7742BFFF), Color(0x332D4D91), Color(0x00152D58))
+                        ),
+                        RoundedCornerShape(17.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                SpecImage(s, 92.dp)
+                SpecImage(s, 88.dp)
             }
         }
         Box(
