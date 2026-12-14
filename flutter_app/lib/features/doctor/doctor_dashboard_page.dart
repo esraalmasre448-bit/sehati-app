@@ -14,9 +14,13 @@ class DoctorDashboardPage extends StatefulWidget {
 class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
   final ApiClient api=ApiClient();
   late Future<List<Map<String,dynamic>>> appointments;
-  @override void initState(){super.initState();appointments=_load();}
+  late Future<Map<String,dynamic>> queue;
+  String get _today {final d=DateTime.now();return '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';}
+  @override void initState(){super.initState();appointments=_load();queue=_loadQueue();}
+  Future<Map<String,dynamic>> _loadQueue()async{final r=await api.get('/api/v1/doctor/queues',query:{'date':_today});return r['queue'] is Map<String,dynamic>?Map<String,dynamic>.from(r['queue']):<String,dynamic>{'currentNumber':0,'lastNumber':0,'items':[]};}
+  Future<void> _advanceQueue()async{try{final r=await api.post('/api/v1/doctor/queues/next',body:{'date':_today});final item=r['item'];if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(item is Map?'تم استدعاء ${item['patientName']??'المريض'} — الدور ${item['number']}':(r['message']??'لا يوجد مريض تالٍ').toString())));_refresh();}}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث الطابور.')));}}
   Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctor/appointments');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
-  void _refresh()=>setState(()=>appointments=_load());
+  void _refresh()=>setState((){appointments=_load();queue=_loadQueue();});
   Future<void> _change(String id,String status)async{
     try{await api.patch('/api/v1/doctor/appointments/$id/status',body:{'status':status});if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث حالة الموعد.')));_refresh();}}
     on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
@@ -32,6 +36,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
       return RefreshIndicator(onRefresh:()async=>_refresh(),child:ListView(padding:const EdgeInsets.all(16),children:[
         Text('إدارة مواعيد المرضى',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),
         Row(children:[Expanded(child:_metric('بانتظار الموافقة',pending.toString())),const SizedBox(width:8),Expanded(child:_metric('مؤكدة',confirmed.toString())),const SizedBox(width:8),Expanded(child:_metric('الإجمالي',docs.length.toString()))]),
+        const SizedBox(height:12),
+        FutureBuilder<Map<String,dynamic>>(future:queue,builder:(context,q){final current=(q.data?['currentNumber'] as num?)?.toInt()??0;final total=(q.data?['lastNumber'] as num?)?.toInt()??0;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.queue)),title:const Text('طابور اليوم'),subtitle:Text('الدور الحالي: $current من $total'),trailing:FilledButton.tonal(onPressed:q.connectionState==ConnectionState.waiting?null:_advanceQueue,child:const Text('استدعاء التالي'))));}),
         const SizedBox(height:18),if(docs.isEmpty)const Text('لا توجد مواعيد حالياً.'),
         ...docs.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text((a['patientName']??'مريض').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
