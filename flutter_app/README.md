@@ -1,18 +1,17 @@
-# صحتي — Flutter foundation
+# صحتي — Flutter Android/iOS client foundation
 
-This directory is an isolated Flutter application foundation for the planned shared Android/iOS client.
+This is an isolated migration branch. It is not merged into the Kotlin Android production baseline and is not a release build.
 
-## Current status
+## Implemented in this branch
+- Arabic-first RTL Material 3 client.
+- API authentication and secure access-token storage.
+- PostgreSQL API integration for doctor directory, patient health profile, family members, medication plans, appointments, doctor appointment management, and prescription viewing.
+- Firebase SDK dependencies removed from this Flutter client; the legacy Kotlin application and Firebase project remain untouched.
+- API URL is injected at build time through `SEHATI_API_BASE_URL`.
 
-- Arabic-first RTL Material 3 starter screen.
-- Shared Flutter package and widget test.
-- No Firebase SDK initialization or credentials are included yet.
-- No authentication, patient records, booking, messaging, reminders, or production API calls are connected.
-- Existing Kotlin Android app, Firebase backend, Firestore rules, Cloudflare worker, and current releases remain unchanged.
+## Local checks
 
-## Local / cloud setup
-
-Install Flutter stable, then from this directory run:
+From this directory:
 
 ```sh
 flutter pub get
@@ -20,19 +19,27 @@ flutter analyze
 flutter test
 ```
 
-Generate platform runner folders when needed:
+For a local Android emulator development server:
 
 ```sh
-flutter create --platforms=android,ios --org com.sehati .
+flutter run --dart-define=SEHATI_API_BASE_URL=http://10.0.2.2:8080
 ```
 
-An iOS build must run on macOS with Xcode. App Store distribution additionally requires Apple Developer enrollment and signing setup. A simulator/device build is not yet a release-ready app.
+For a release build, use an HTTPS endpoint:
 
-## Next migration stages
+```sh
+flutter build apk --release --dart-define=SEHATI_API_BASE_URL=https://YOUR_API_HOST
+```
 
-1. Reconcile all current Kotlin screens and workflows into a feature parity checklist.
-2. Port authentication and user roles.
-3. Integrate Firebase using platform-specific configuration supplied securely by the project owner.
-4. Port patient/doctor profiles, specialties, appointments, queues, prescriptions, chat, notifications, and account features.
-5. Implement and test iOS equivalents for Android-only background location, medication reminders, biometrics, and push behavior.
-6. Run privacy/security review and end-to-end tests before any store release.
+Do not put database credentials, JWT secrets, or signing keys in Flutter build arguments.
+
+## Still incomplete — do not ship
+- Messaging, notifications/push, file uploads, visit summaries, complete doctor onboarding and branch management.
+- Password reset and email verification provider integration; password reset currently returns a clear not-configured response.
+- Refresh-token rotation and session revocation.
+- Full admin UI, payment workflows, and subscription management UI.
+- Complete feature parity with the original Kotlin application.
+- PostgreSQL integration tests, security review, migration/import validation, and end-to-end testing.
+- Android signing/release validation and iOS runner/signing on macOS with an Apple Developer account.
+
+The legacy Kotlin Android app and its Firebase configuration remain intact. Do not merge this branch or remove legacy services until parity, data migration, and release checks pass.
