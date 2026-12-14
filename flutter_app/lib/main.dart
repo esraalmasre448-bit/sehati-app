@@ -164,6 +164,8 @@ class _Dashboard extends StatelessWidget {
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.favorite_border)), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.assignment_outlined)), title: const Text('ملخصات الزيارات'), subtitle: const Text('راجع ملخصات الطبيب وتوصياته'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummariesPage())))),
       const SizedBox(height: 12),
       const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
