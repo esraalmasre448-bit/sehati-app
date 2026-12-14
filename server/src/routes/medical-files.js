@@ -118,7 +118,11 @@ router.get('/doctor/medical-files/:id/download',requireRole('doctor'),async(req,
   const r=await query(`SELECT mf.storage_key,mf.original_name AS "fileName",mf.mime_type AS "mimeType"
    FROM sehati.medical_files mf WHERE mf.id=$1 AND EXISTS(
     SELECT 1 FROM sehati.medical_file_shares sh WHERE sh.file_id=mf.id AND sh.patient_id=mf.owner_user_id
-     AND sh.doctor_id=$2 AND sh.revoked_at IS NULL AND sh.expires_at>now())`,[req.params.id,req.user.id]);
+     AND sh.doctor_id=$2 AND sh.revoked_at IS NULL AND sh.expires_at>now()
+     AND EXISTS(SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$2 AND dp.approved=true)
+     AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=$2 AND sub.status='active'
+       AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))
+     AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.patient_id=mf.owner_user_id AND a.doctor_id=$2 AND a.status IN ('confirmed','done')))`,[req.params.id,req.user.id]);
   if(!r.rowCount)return res.status(403).json({error:'FILE_ACCESS_DENIED',message:'لا تملك صلاحية الوصول إلى هذا الملف.'});
   res.json({url:await createDownloadUrl(r.rows[0].storage_key),fileName:r.rows[0].fileName,mimeType:r.rows[0].mimeType,expiresInSeconds:120});
  }catch(e){next(e);}
