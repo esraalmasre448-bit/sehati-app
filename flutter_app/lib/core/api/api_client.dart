@@ -22,6 +22,18 @@ class ApiClient {
   Future<Map<String,dynamic>> put(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PUT',path,body:body,auth:auth);
   Future<Map<String,dynamic>> patch(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PATCH',path,body:body,auth:auth);
   Future<Map<String,dynamic>> delete(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('DELETE',path,body:body,auth:auth);
+  Future<void> putBytes(String url,List<int> bytes,String mimeType)async{
+    final uri=Uri.tryParse(url);
+    if(uri==null||uri.scheme!='https'||uri.host.isEmpty)throw const ApiException(400,'INVALID_UPLOAD_URL','رابط رفع الملف غير آمن.');
+    try{
+      final request=http.Request('PUT',uri)..headers['Content-Type']=mimeType..bodyBytes=bytes;
+      final streamed=await _client.send(request).timeout(const Duration(seconds:60));
+      final response=await http.Response.fromStream(streamed);
+      if(response.statusCode<200||response.statusCode>=300)throw ApiException(response.statusCode,'UPLOAD_FAILED','فشل رفع الملف إلى التخزين الآمن.');
+    }on TimeoutException{throw const ApiException(0,'UPLOAD_TIMEOUT','انتهت مهلة رفع الملف.');}
+    on ApiException{rethrow;}
+    catch(_){throw const ApiException(0,'UPLOAD_NETWORK_ERROR','تعذر رفع الملف.');}
+  }
 
   Future<bool> _refreshSession()async{
     final pending=_refreshInFlight;if(pending!=null)return pending;
