@@ -59,8 +59,12 @@ router.get('/patients/me/profile', requireRole('patient'), async (req,res,next) 
 router.put('/patients/me/profile', requireRole('patient'), async (req,res,next) => {
   try {
     const b=req.body||{};
+    const birthDate=String(b.birthDate||'').trim();
+    if(birthDate){const parsed=new Date(birthDate+'T00:00:00Z');if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==birthDate||birthDate>new Date().toISOString().slice(0,10))return res.status(400).json({error:'INVALID_BIRTH_DATE',message:'تاريخ الميلاد غير صالح.'});}
+    const gender=String(b.gender||'').trim().toLowerCase();
+    if(gender&&!['male','female','other'].includes(gender))return res.status(400).json({error:'INVALID_GENDER',message:'قيمة الجنس غير صالحة.'});
     await query(`UPDATE sehati.patient_profiles SET birth_date=$2,gender=$3,blood_type=$4,city=$5,address=$6,emergency_phone=$7,updated_at=now() WHERE user_id=$1`,
-      [req.user.id,b.birthDate||null,b.gender||null,b.bloodType||null,String(b.city||'').slice(0,100)||null,String(b.address||'').slice(0,1000)||null,String(b.emergencyPhone||'').slice(0,32)||null]);
+      [req.user.id,birthDate||null,gender||null,String(b.bloodType||'').slice(0,8)||null,String(b.city||'').slice(0,100)||null,String(b.address||'').slice(0,1000)||null,String(b.emergencyPhone||'').slice(0,32)||null]);
     res.json({success:true});
   } catch(e){next(e);}
 });
