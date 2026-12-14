@@ -38,7 +38,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       await client.query('ROLLBACK');
       return res.status(409).json({status:'DOCTOR_UNAVAILABLE',message:'الطبيب غير متاح للحجز حالياً.'});
     }
-    const day=parsed.getUTCDay()+1;
+    const day=((parsed.getUTCDay()+6)%7)+1; // ISO weekday: Monday=1, Sunday=7
     if(doctor.work_days.length&&!doctor.work_days.map(Number).includes(day)){
       await client.query('ROLLBACK');return res.status(200).json({status:'DAY_OFF'});
     }
