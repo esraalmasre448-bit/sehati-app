@@ -239,6 +239,8 @@ fun App() {
         )
         screen == "specs" -> AllSpecialtiesScreen(
             onBack = { screen = "main" },
+            onAppointments = { screen = "myappts" },
+            onProfile = { screen = "profile" },
             onPick = { initialQuery = it; screen = "search" }
         )
         screen == "visit_preparation" -> PatientVisitPreparationScreen(onBack = { screen = "main" })
