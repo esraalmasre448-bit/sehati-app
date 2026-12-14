@@ -34,13 +34,13 @@ router.get('/health-profile', requireRole('patient'), async(req,res,next)=>{
 router.put('/health-profile', requireRole('patient'), async(req,res,next)=>{
   try {
     const b=req.body||{};
-    const r=await query(`INSERT INTO sehati.health_profiles(owner_user_id,blood_type,allergies,chronic_conditions,medical_history,surgeries,notes,data)
+    await query(`INSERT INTO sehati.health_profiles(owner_user_id,blood_type,allergies,chronic_conditions,medical_history,surgeries,notes,data)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
-      ON CONFLICT DO NOTHING RETURNING id`,[req.user.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
-    if(!r.rowCount){
-      await query(`UPDATE sehati.health_profiles SET blood_type=$2,allergies=$3,chronic_conditions=$4,medical_history=$5,surgeries=$6,notes=$7,data=$8::jsonb,updated_at=now()
-        WHERE owner_user_id=$1 AND family_member_id IS NULL`,[req.user.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
-    }
+      ON CONFLICT (owner_user_id) WHERE family_member_id IS NULL
+      DO UPDATE SET blood_type=EXCLUDED.blood_type,allergies=EXCLUDED.allergies,
+        chronic_conditions=EXCLUDED.chronic_conditions,medical_history=EXCLUDED.medical_history,
+        surgeries=EXCLUDED.surgeries,notes=EXCLUDED.notes,data=EXCLUDED.data,updated_at=now()`,
+      [req.user.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
     res.json({success:true});
   } catch(e){next(e);}
 });
