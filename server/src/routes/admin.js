@@ -27,7 +27,7 @@ router.patch('/admin/doctors/:id/approval',async(req,res,next)=>{
       if(!p||!p.license_number||!p.specialty_id||!p.city||!p.address||!p.clinic_name)
         return res.status(409).json({error:'PROFILE_INCOMPLETE',message:'لا يمكن اعتماد الطبيب قبل إكمال الترخيص والتخصص والمدينة والعنوان واسم العيادة.'});
     }
-    const r=await query(`UPDATE sehati.doctor_profiles SET approval_status=$2,approved=($2='approved'),updated_at=now()
+    const r=await query(`UPDATE sehati.doctor_profiles SET approval_status=$2::varchar,approved=($2::text='approved'),updated_at=now()
       WHERE user_id=$1 RETURNING user_id AS id,approval_status AS status,approved`,[req.params.id,status]);
     if(!r.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'حساب الطبيب غير موجود.'});
     await query(`INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata)
