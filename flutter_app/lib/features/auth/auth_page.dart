@@ -47,7 +47,7 @@ class _AuthPageState extends State<AuthPage> {
     setState(() { busy = true; message = ''; });
     try {
       if (signup) {
-        final user = await auth.register(
+        await auth.register(
           name: name.text,
           email: email.text,
           phone: phone.text,
@@ -55,8 +55,7 @@ class _AuthPageState extends State<AuthPage> {
           accountType: role,
         );
         if (!mounted) return;
-        setState(() => message = user['message']?.toString() ??
-            'تم إرسال طلب إنشاء الحساب. اتبع تعليمات التحقق التي يعرضها الخادم.');
+        widget.onAuthenticated();
       } else {
         await auth.login(email: email.text, password: pass.text);
         if (!mounted) return;
