@@ -8,6 +8,7 @@ import 'features/patient/family_medication_page.dart';
 import 'features/doctor/doctor_dashboard_page.dart';
 import 'features/patient/communication_pages.dart';
 import 'features/admin/admin_dashboard_page.dart';
+import 'features/patient/medical_files_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -168,6 +169,7 @@ class _Dashboard extends StatelessWidget {
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person_outline)), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientProfilePage())))),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.folder_copy_outlined)), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.favorite_border)), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.assignment_outlined)), title: const Text('ملخصات الزيارات'), subtitle: const Text('راجع ملخصات الطبيب وتوصياته'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummariesPage())))),
