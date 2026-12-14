@@ -109,7 +109,9 @@ router.put('/family-members/:id/health-profile',requireRole('patient'),async(req
  }catch(e){next(e);}
 });
 router.get('/medication-plans', requireRole('patient'), async(req,res,next)=>{
-  try {const r=await query('SELECT id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,active,archived,created_at AS "createdAt",updated_at AS "updatedAt" FROM sehati.medication_plans WHERE owner_user_id=$1 ORDER BY created_at DESC',[req.user.id]);res.json({items:r.rows});}
+  try {const r=await query(`SELECT mp.id,mp.family_member_id AS "familyMemberId",fm.full_name AS "familyMemberName",mp.medicine,mp.dose,mp.time_label AS time,mp.active,mp.archived,mp.created_at AS "createdAt",mp.updated_at AS "updatedAt"
+    FROM sehati.medication_plans mp LEFT JOIN sehati.family_members fm ON fm.id=mp.family_member_id
+    WHERE mp.owner_user_id=$1 ORDER BY mp.created_at DESC`,[req.user.id]);res.json({items:r.rows});}
   catch(e){next(e);}
 });
 router.post('/medication-plans', requireRole('patient'), async(req,res,next)=>{
