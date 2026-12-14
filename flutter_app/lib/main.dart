@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/api/api_client.dart';
-import 'core/api/api_config.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
