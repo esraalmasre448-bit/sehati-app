@@ -1,16 +1,12 @@
 name: Validate Chat Push Worker
 on:
   pull_request:
-    paths:
-      - "cloudflare-push/**"
-      - ".github/workflows/test-push-worker.yml"
+    branches:
+      - main
   push:
     branches:
       - main
-    paths:
-      - "cloudflare-push/**"
-      - ".github/workflows/test-push-worker.yml"
-
+  workflow_dispatch:
 jobs:
   syntax:
     runs-on: ubuntu-latest
