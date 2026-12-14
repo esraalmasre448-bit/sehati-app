@@ -71,7 +71,7 @@ class _PatientHealthPageState extends State<PatientHealthPage> {
    FilledButton(onPressed:busy?null:()async{
     setState(()=>busy=true);
     try{await SehatiData.saveHealth({'bloodType':fields[0].text.trim(),'allergies':fields[1].text.trim(),'conditions':fields[2].text.trim(),'emergencyContact':fields[3].text.trim(),'notes':fields[4].text.trim()});msg='تم الحفظ.';}
-    catch(_){msg='فشل الحفظ؛ تحقق من صلاحيات Firestore.';}
+    catch(_){msg='فشل الحفظ؛ تحقق من اتصال خادم صحتي.';}
     finally{if(mounted)setState(()=>busy=false);}
    },child:Text(busy?'جارٍ الحفظ':'حفظ الملف الصحي')),
   ]);
