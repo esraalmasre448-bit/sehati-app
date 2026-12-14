@@ -56,7 +56,7 @@ class ApiClient {
       Map<String,dynamic> data={};
       if(response.body.trim().isNotEmpty){final decoded=jsonDecode(response.body);if(decoded is Map<String,dynamic>)data=decoded;else data={'data':decoded};}
       if(response.statusCode==401&&auth&&allowRefresh&&!path.endsWith('/auth/refresh')){
-        if(await _refreshSession())return _send(method,path,query:query,body:body,auth:auth,allowRefresh:false);
+        if(await _refreshSession()){return await _send(method,path,query:query,body:body,auth:auth,allowRefresh:false);}
       }
       if(response.statusCode<200||response.statusCode>=300)throw ApiException(response.statusCode,data['error']?.toString()??'HTTP_ERROR',data['message']?.toString()??'تعذر تنفيذ الطلب.');
       return data;
