@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +111,12 @@ fun specVariants(s: Spec): List<String> =
     (listOf(s.name) + s.aliases).distinct().take(30)
 
 @Composable
-fun AllSpecialtiesScreen(onBack: () -> Unit, onPick: (String) -> Unit) {
+fun AllSpecialtiesScreen(
+    onBack: () -> Unit,
+    onAppointments: () -> Unit,
+    onProfile: () -> Unit,
+    onPick: (String) -> Unit
+) {
     var q by remember { mutableStateOf("") }
     val nq = norm(q)
     val shown = if (nq.isEmpty()) SPECIALTIES
@@ -117,142 +124,206 @@ fun AllSpecialtiesScreen(onBack: () -> Unit, onPick: (String) -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF050B18), Color(0xFF08152A), Color(0xFF050B18))))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF020817), Color(0xFF06142A), Color(0xFF020817))))
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TextButton(onClick = onBack) { Text("رجوع", color = Color(0xFF53C8FF), fontWeight = FontWeight.SemiBold) }
-            Text("SEHATI  •  صحتي", color = Color(0xFF79DFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(
-            "التخصصات الطبية",
-            fontSize = 25.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFFF4F8FF),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.End
-        )
-        Text(
-            if (nq.isEmpty()) "اكتشف التخصص المناسب إلك" else "${shown.size} نتيجة بحث",
-            color = Color(0xFF35C9FF),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.End
-        )
-        Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier.fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF10243E), Color(0xFF0B1A31), Color(0xFF10243E))),
-                    RoundedCornerShape(24.dp)
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = onBack) {
+                    Text("رجوع", color = Color(0xFF54CFFF), fontWeight = FontWeight.Bold)
+                }
+                Text("SEHATI", color = Color(0xFF79DFFF), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.spec_heart),
+                    contentDescription = "شعار التخصصات الطبية",
+                    modifier = Modifier.width(124.dp).height(112.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit
                 )
-                .border(1.dp, Brush.horizontalGradient(listOf(Color(0xFF2868A7), Color(0xFF6D63D9), Color(0xFF2868A7))), RoundedCornerShape(24.dp))
-                .padding(horizontal = 5.dp, vertical = 2.dp)
-        ) {
-            Field(q, { q = it }, "ابحث عن تخصص طبي...")
-        }
-        Spacer(Modifier.height(8.dp))
-        if (shown.isEmpty()) {
-            Text(
-                "ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية",
-                color = Color(0xFFB8C7DA),
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                textAlign = TextAlign.Center
-            )
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            contentPadding = PaddingValues(bottom = 22.dp)
-        ) {
-            val groups = if (nq.isEmpty()) SPEC_GROUPS else listOf("")
-            groups.forEach { g ->
-                val list = if (nq.isEmpty()) shown.filter { it.group == g } else shown
-                if (list.isNotEmpty()) {
-                    if (g.isNotEmpty()) item(key = "group_$g") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF268DFF), Color(0xFF9A5CFF)))))
-                            Text(g, color = Color(0xFFF2F7FF), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Box(Modifier.width(24.dp).height(3.dp).background(Color(0xFF37C7FF), RoundedCornerShape(4.dp)))
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text(
+                        "التخصصات الطبية",
+                        color = Color(0xFFF7FAFF),
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.End
+                    )
+                    Text(
+                        if (nq.isEmpty()) "اكتشف التخصص المناسب لك" else "${shown.size} نتيجة بحث",
+                        color = Color(0xFF32C9FF),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth()
+                    .height(50.dp)
+                    .background(
+                        Brush.horizontalGradient(listOf(Color(0xFF061329), Color(0xFF10294A), Color(0xFF061329))),
+                        RoundedCornerShape(28.dp)
+                    )
+                    .border(
+                        1.4.dp,
+                        Brush.horizontalGradient(listOf(Color(0xFF246FC0), Color(0xFF72DFFF), Color(0xFF7658D9))),
+                        RoundedCornerShape(28.dp)
+                    )
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFFB8D9FF), modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    Field(q, { q = it }, "ابحث عن تخصص طبي...")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (shown.isEmpty()) {
+                Text(
+                    "ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية",
+                    color = Color(0xFFB8C7DA),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                contentPadding = PaddingValues(top = 2.dp, bottom = 14.dp)
+            ) {
+                val groups = if (nq.isEmpty()) SPEC_GROUPS else listOf("")
+                groups.forEach { g ->
+                    val list = if (nq.isEmpty()) shown.filter { it.group == g } else shown
+                    if (list.isNotEmpty()) {
+                        if (g.isNotEmpty()) item(key = "group_$g") {
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Box(Modifier.weight(1f).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF4A6DFF), Color(0xFFB44BFF)))))
+                                Text(g, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                                Box(Modifier.width(24.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color(0xFF24CFFF), Color(0xFF8A5CFF))), RoundedCornerShape(4.dp)))
+                            }
                         }
-                    }
-                    items(list.chunked(3)) { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            row.forEach { s -> SpecTile(s, Modifier.weight(1f)) { onPick(s.name) } }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        items(list.chunked(3)) { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { s -> SpecTile(s, Modifier.weight(1f)) { onPick(s.name) } }
+                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
             }
         }
+        Row(
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(listOf(Color(0xFF0B1C35), Color(0xFF061225))),
+                    RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp)
+                )
+                .border(1.dp, Color(0xFF183D66), RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp))
+                .navigationBarsPadding()
+                .padding(horizontal = 7.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, onProfile)
+            SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, onAppointments)
+            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, onBack)
+            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", true) { }
+        }
+    }
+}
+
+@Composable
+private fun SpecialtyNavItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (selected) Color(0xFF34CFFF) else Color(0xFFB6C7DB),
+            modifier = Modifier.size(27.dp)
+        )
+        Text(
+            label,
+            color = if (selected) Color(0xFF35CFFF) else Color(0xFFD4DFEF),
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+        )
     }
 }
 
 @Composable
 fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier
-            .padding(vertical = 3.dp)
-            .clickable { onClick() },
+        modifier.padding(vertical = 3.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Box(
             Modifier.fillMaxWidth()
-                .height(94.dp)
+                .height(91.dp)
                 .background(
-                    Brush.linearGradient(listOf(Color(0xFF142E50), Color(0xFF07152B), Color(0xFF101A3A))),
-                    RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = 13.dp, bottomEnd = 13.dp)
+                    Brush.linearGradient(listOf(Color(0xFF102B4A), Color(0xFF061329), Color(0xFF101A3B))),
+                    RoundedCornerShape(19.dp)
                 )
                 .border(
-                    1.2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF65DFFF), Color(0xFF287EFF), Color(0xFF9B63FF), Color(0xFF65DFFF))),
-                    RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = 13.dp, bottomEnd = 13.dp)
+                    1.3.dp,
+                    Brush.sweepGradient(listOf(Color(0xFF5ADFFF), Color(0xFF267EFF), Color(0xFFB45DFF), Color(0xFF5ADFFF))),
+                    RoundedCornerShape(19.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
             Box(
-                Modifier.fillMaxSize()
-                    .padding(5.dp)
+                Modifier.fillMaxSize().padding(3.dp)
                     .background(
-                        Brush.radialGradient(listOf(Color(0x332D9FFF), Color.Transparent)),
-                        RoundedCornerShape(18.dp)
+                        Brush.radialGradient(listOf(Color(0x4438BFFF), Color(0x112A6DFF), Color.Transparent)),
+                        RoundedCornerShape(16.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                SpecImage(s, 70.dp)
+                SpecImage(s, 68.dp)
             }
         }
         Box(
-            Modifier.fillMaxWidth()
-                .offset(y = (-1).dp)
+            Modifier.fillMaxWidth().offset(y = (-1).dp)
                 .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF07152B), Color(0xFF12345B), Color(0xFF07152B))),
-                    RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp, topStart = 9.dp, topEnd = 9.dp)
+                    Brush.horizontalGradient(listOf(Color(0xFF07172D), Color(0xFF15385E), Color(0xFF07172D))),
+                    RoundedCornerShape(bottomStart = 17.dp, bottomEnd = 17.dp, topStart = 9.dp, topEnd = 9.dp)
                 )
                 .border(
                     1.dp,
-                    Brush.horizontalGradient(listOf(Color(0xFF2877C8), Color(0xFF5C9FFF), Color(0xFF2877C8))),
-                    RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp, topStart = 9.dp, topEnd = 9.dp)
+                    Brush.horizontalGradient(listOf(Color(0xFF246DB5), Color(0xFF70CFFF), Color(0xFF246DB5))),
+                    RoundedCornerShape(bottomStart = 17.dp, bottomEnd = 17.dp, topStart = 9.dp, topEnd = 9.dp)
                 )
-                .padding(horizontal = 3.dp, vertical = 8.dp),
+                .padding(horizontal = 2.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 s.name,
-                color = Color(0xFFF4F8FF),
+                color = Color(0xFFF7FAFF),
                 fontSize = 10.sp,
-                lineHeight = 13.sp,
-                fontWeight = FontWeight.Bold,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2
             )
