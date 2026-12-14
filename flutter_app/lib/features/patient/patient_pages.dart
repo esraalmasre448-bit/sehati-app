@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../data/sehati_data.dart';
 import 'appointment_booking_page.dart';
+import 'communication_pages.dart';
+import '../../core/api/api_client.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key});
@@ -32,14 +34,24 @@ class _DoctorsPageState extends State<DoctorsPage> {
   ])
  );
 }
-class DoctorDetailPage extends StatelessWidget {
- const DoctorDetailPage({super.key,required this.doctor}); final Map<String,dynamic> doctor;
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(doctor['name']??'ملف الطبيب')),body:ListView(padding:const EdgeInsets.all(16),children:[
-  ListTile(title:Text(doctor['name']??''),subtitle:Text('${doctor['specialty']??''} • ${doctor['city']??''}')),
-  if(doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(doctor['clinicName'])),
-  if(doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(doctor['address'])),
-  const SizedBox(height: 16),
-  FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentBookingPage(doctor: doctor))), icon: const Icon(Icons.calendar_month), label: const Text('احجز موعداً')),
+class DoctorDetailPage extends StatefulWidget {
+ const DoctorDetailPage({super.key,required this.doctor});final Map<String,dynamic> doctor;
+ @override State<DoctorDetailPage> createState()=>_DoctorDetailPageState();
+}
+class _DoctorDetailPageState extends State<DoctorDetailPage>{
+ bool favorite=false,busy=false;
+ @override void initState(){super.initState();_loadFavorite();}
+ Future<void> _loadFavorite()async{try{final list=await SehatiData.favorites();if(mounted)setState(()=>favorite=list.any((d)=>(d['doctorId']??'').toString()==(widget.doctor['uid']??'').toString()));}catch(_){}}
+ Future<void> _toggleFavorite()async{if(busy)return;setState(()=>busy=true);try{final id=(widget.doctor['uid']??'').toString();if(favorite){await SehatiData.removeFavorite(id);}else{await SehatiData.addFavorite(id);}if(mounted)setState(()=>favorite=!favorite);}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث المفضلة.')));}finally{if(mounted)setState(()=>busy=false);}}
+ Future<void> _messageDoctor()async{try{final id=(widget.doctor['uid']??'').toString();final conversation=await SehatiData.createConversation(doctorId:id);final user=await SehatiData.currentUser();if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationPage(conversationId:conversation['id'].toString(),userId:(user['id']??'').toString(),title:(widget.doctor['name']??'الطبيب').toString())));}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر بدء المحادثة.')));}}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text((widget.doctor['name']??'ملف الطبيب').toString()),actions:[IconButton(onPressed:busy?null:_toggleFavorite,icon:Icon(favorite?Icons.favorite:Icons.favorite_border),tooltip:'المفضلة')]),body:ListView(padding:const EdgeInsets.all(16),children:[
+  ListTile(title:Text((widget.doctor['name']??'').toString()),subtitle:Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}')),
+  if(widget.doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(widget.doctor['clinicName'].toString())),
+  if(widget.doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(widget.doctor['address'].toString())),
+  const SizedBox(height:16),
+  FilledButton.icon(onPressed:_messageDoctor,icon:const Icon(Icons.chat),label:const Text('مراسلة الطبيب')),
+  const SizedBox(height:8),
+  OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AppointmentBookingPage(doctor:widget.doctor))),icon:const Icon(Icons.calendar_month),label:const Text('احجز موعداً')),
  ]));
 }
 class PatientHealthPage extends StatefulWidget {
