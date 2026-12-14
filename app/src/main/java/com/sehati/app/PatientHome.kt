@@ -67,7 +67,7 @@ fun PatientHome(
             }
             Spacer(Modifier.weight(1f))
             Column(Modifier.weight(2f)) {
-                Text("الطريق إلى صحتي", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
+                Text("طريق صحتي", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
                 Text("لأن صحتك أولويتنا، نحن معك.", fontSize = 12.sp, color = BMuted)
             }
             Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(48.dp))
@@ -75,7 +75,7 @@ fun PatientHome(
 
         SehatiHero(
             eyebrow = "رعايتك أقرب مما تتخيل",
-            title = if (name.isBlank()) "أهلاً بك في الطريق إلى صحتي" else "أهلاً، $name",
+            title = if (name.isBlank()) "أهلاً بك في طريق صحتي" else "أهلاً، $name",
             subtitle = "ابحث عن الطبيب المناسب، وتابع مواعيدك واهتم بصحتك بسهولة.",
             icon = Icons.Filled.Favorite
         )
