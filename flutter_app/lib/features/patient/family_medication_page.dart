@@ -42,8 +42,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     setState(() { busy = true; message = ''; });
     try {
       await family.add({
-        'name': name.text.trim().substring(0, name.text.trim().length.clamp(1, 100)),
-        'relation': relation.text.trim().substring(0, relation.text.trim().length.clamp(1, 40)),
+        'name': name.text.trim().substring(0, name.text.trim().length > 100 ? 100 : name.text.trim().length),
+        'relation': relation.text.trim().substring(0, relation.text.trim().length > 40 ? 40 : relation.text.trim().length),
         'createdAt': FieldValue.serverTimestamp(),
       });
       name.clear(); relation.clear();
@@ -62,9 +62,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     setState(() { busy = true; message = ''; });
     try {
       await medications.add({
-        'medicine': m.substring(0, m.length.clamp(1, 100)),
-        'dose': d.substring(0, d.length.clamp(1, 80)),
-        'time': t.substring(0, t.length.clamp(1, 40)),
+        'medicine': m.substring(0, m.length > 100 ? 100 : m.length),
+        'dose': d.substring(0, d.length > 80 ? 80 : d.length),
+        'time': t.substring(0, t.length > 40 ? 40 : t.length),
         'active': true,
         'archived': false,
         'createdAt': FieldValue.serverTimestamp(),
