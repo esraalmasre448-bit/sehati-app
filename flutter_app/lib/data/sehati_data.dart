@@ -1,13 +1,21 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../core/api/api_client.dart';
+
+/// REST-backed data boundary. Firebase is intentionally not used here.
 class SehatiData {
- static final auth=FirebaseAuth.instance, db=FirebaseFirestore.instance;
- static String get uid=>auth.currentUser?.uid??'';
- static Stream<List<Map<String,dynamic>>> doctors({String query='',String specialty=''})=>db.collection('doctors').where('approved',isEqualTo:true).snapshots().map((s)=>s.docs.map((d)=>{'uid':d.id,...d.data()}).where((d){final q=query.toLowerCase();return (q.isEmpty||['name','city','specialty'].any((k)=>(d[k]??'').toString().toLowerCase().contains(q)))&&(specialty.isEmpty||d['specialty']==specialty);}).toList());
- static Stream<Map<String,dynamic>?> health()=>db.collection('healthProfiles').doc(uid).snapshots().map((d)=>d.data());
- static Future<void> saveHealth(Map<String,dynamic> v)=>db.collection('healthProfiles').doc(uid).set({...v,'uid':uid,'updatedAt':FieldValue.serverTimestamp()});
- static Stream<List<Map<String,dynamic>>> patientAppointments()=>db.collection('appointments').where('patientId',isEqualTo:uid).snapshots().map((s)=>s.docs.map((d)=>{'id':d.id,...d.data()}).toList());
- static Stream<List<Map<String,dynamic>>> prescriptions()=>db.collection('prescriptions').where('patientId',isEqualTo:uid).snapshots().map((s)=>s.docs.map((d)=>{'id':d.id,...d.data()}).toList());
- static Stream<List<Map<String,dynamic>>> medications()=>db.collection('medicationReminders').doc(uid).collection('items').snapshots().map((s)=>s.docs.map((d)=>{'id':d.id,...d.data()}).toList());
- static Stream<List<Map<String,dynamic>>> conversations()=>db.collection('conversations').where('participants',arrayContains:uid).snapshots().map((s)=>s.docs.map((d)=>{'id':d.id,...d.data()}).toList());
+  static final ApiClient _api = ApiClient();
+  static Stream<List<Map<String,dynamic>>> doctors({String query='',String specialty=''}) async* {
+    final result=await _api.get('/api/v1/doctors',query:{if(query.trim().isNotEmpty)'query':query.trim(),if(specialty.trim().isNotEmpty)'specialty':specialty.trim()});
+    yield _items(result);
+  }
+  static Stream<Map<String,dynamic>?> health() async* {
+    final result=await _api.get('/api/v1/health-profile');
+    final profile=result['profile'];
+    if(profile is Map<String,dynamic>){final data=profile['data'] is Map?Map<String,dynamic>.from(profile['data']):<String,dynamic>{};yield {...profile,'emergencyContact':data['emergencyContact']??''};}else{yield null;}
+  }
+  static Future<void> saveHealth(Map<String,dynamic> value) async {await _api.put('/api/v1/health-profile',body:value);}
+  static Stream<List<Map<String,dynamic>>> patientAppointments() async* {yield _items(await _api.get('/api/v1/appointments'));}
+  static Stream<List<Map<String,dynamic>>> prescriptions() async* {yield _items(await _api.get('/api/v1/prescriptions'));}
+  static Stream<List<Map<String,dynamic>>> medications() async* {yield _items(await _api.get('/api/v1/medication-plans'));}
+  static Stream<List<Map<String,dynamic>>> conversations() async* {yield const <Map<String,dynamic>>[];}
+  static List<Map<String,dynamic>> _items(Map<String,dynamic> result){final value=result['items'];if(value is! List)return const [];return value.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();}
 }
