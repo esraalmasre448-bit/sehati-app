@@ -238,7 +238,16 @@ fun AllSpecialtiesScreen(
                 }
             }
         }
-        Row(
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth().height(2.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color(0xFF247CFF), Color(0xFF39DFFF), Color(0xFF8A58FF), Color.Transparent)
+                        )
+                    )
+            )
+            Row(
             Modifier.fillMaxWidth()
                 .background(
                     Brush.verticalGradient(listOf(Color(0xFF0B1C35), Color(0xFF061225))),
@@ -254,6 +263,7 @@ fun AllSpecialtiesScreen(
             SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", true, Modifier.weight(1f), onBack)
             SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
             SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
+            }
         }
     }
 }
