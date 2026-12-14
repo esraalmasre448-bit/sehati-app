@@ -1,0 +1,67 @@
+# Sehati API contract
+
+Server host is intentionally unset until the Sham Cloud instance is created.
+Configure builds with --dart-define=SEHATI_API_BASE_URL=https://YOUR_HOST.
+All routes are prefixed with /api/v1 and use UTF-8 JSON.
+Authenticated requests use Authorization: Bearer <access-token>.
+Errors: {"error":"CODE","message":"Arabic message","details":{}}.
+Dates are ISO-8601 UTC. Server-side authorization is authoritative.
+
+## Authentication
+- POST /auth/register
+- POST /auth/login
+- POST /auth/logout
+- POST /auth/refresh
+- POST /auth/forgot-password
+- GET /auth/me
+
+## Patient
+- GET/PUT /patients/me/profile
+- GET/POST /family-members
+- GET/PUT/DELETE /family-members/{id}
+- GET/POST /health-profiles
+- GET/PUT /health-profiles/me
+- GET /doctors?query=&specialty=&city=&page=
+- GET /doctors/{id}
+- GET /specialties
+- GET/POST /appointments
+- GET /appointments/{id}
+- POST /appointments/{id}/cancel
+- GET /prescriptions
+- GET /prescriptions/{id}
+- GET/POST /medication-plans
+- PATCH/DELETE /medication-plans/{id}
+
+## Doctor and clinic
+- GET /doctor/dashboard
+- GET /doctor/appointments
+- PATCH /doctor/appointments/{id}/status
+- GET/PUT /doctor/profile
+- GET/POST/PUT/DELETE /doctor/branches
+- GET /doctor/analytics
+- GET /doctor/subscription
+
+## Messaging and notifications
+- GET/POST /conversations
+- GET/POST /conversations/{id}/messages
+- POST /devices/push-tokens
+- GET /notifications
+- PATCH /notifications/{id}/read
+
+## Administration and files
+- GET /admin/dashboard
+- GET/POST/PATCH /admin/doctors
+- GET/POST/PATCH /admin/subscriptions
+- GET/POST /admin/payments
+- POST /uploads/presign
+- DELETE /account
+
+## Mandatory server protections
+- Role-based access for patient, doctor, clinic, and admin.
+- Enforce doctor approval and active subscription on every protected API call.
+- Transactional and idempotent appointment/queue operations.
+- Password hashing, refresh-token rotation, rate limits, validation, audit logs, TLS, backups.
+- Never expose one patient's records to another account without explicit authorization.
+
+## Migration status
+The Flutter screens currently still call Firebase. This document and shared API client are foundation work only; feature repositories and screens must be migrated and tested before Firebase dependencies are removed.
