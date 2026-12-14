@@ -116,7 +116,7 @@ router.get('/medication-plans', requireRole('patient'), async(req,res,next)=>{
 });
 router.post('/medication-plans', requireRole('patient'), async(req,res,next)=>{
   try {const b=req.body||{},medicine=String(b.medicine||'').trim().slice(0,100),dose=String(b.dose||'').trim().slice(0,80),time=String(b.time||'').trim().slice(0,40),familyId=b.familyMemberId||null;
-    if(!medicine||!dose||!time)return res.status(400).json({error:'VALIDATION_ERROR',message:'اسم الدواء والجرعة والوقت مطلوبة.'});
+    if(!medicine||!dose||!time||! /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time))return res.status(400).json({error:'VALIDATION_ERROR',message:'أدخل اسم الدواء والجرعة والوقت بصيغة HH:mm.'});
     if(familyId){const member=await query('SELECT 1 FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[familyId,req.user.id]);if(!member.rowCount)return res.status(404).json({error:'FAMILY_MEMBER_NOT_FOUND',message:'فرد العائلة غير موجود.'});}
     const r=await query('INSERT INTO sehati.medication_plans(owner_user_id,family_member_id,medicine,dose,time_label) VALUES($1,$2,$3,$4,$5) RETURNING id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,active,archived',[req.user.id,familyId,medicine,dose,time]);res.status(201).json({item:r.rows[0]});}
   catch(e){next(e);}
