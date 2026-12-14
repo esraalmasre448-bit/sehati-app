@@ -63,7 +63,7 @@ class _AuthPageState extends State<AuthPage> {
     if(signup)...[
      TextFormField(controller:name,decoration:const InputDecoration(labelText:'الاسم الكامل'),validator:(v)=>v==null||v.trim().isEmpty?'مطلوب':null),
      TextFormField(controller:phone,decoration:const InputDecoration(labelText:'رقم الهاتف'),keyboardType:TextInputType.phone),
-     DropdownButtonFormField<String>(initialValue:role,decoration:const InputDecoration(labelText:'نوع الحساب'),items:const [DropdownMenuItem(value:'patient',child:Text('مريض')),DropdownMenuItem(value:'doctor',child:Text('طبيب'))],onChanged:(v)=>setState(()=>role=v??'patient')),
+     DropdownButtonFormField<String>(initialValue:role,decoration:const InputDecoration(labelText:'نوع الحساب'),items:const [DropdownMenuItem(value:'patient',child:Text('مريض')),DropdownMenuItem(value:'doctor',child:Text('طبيب')),DropdownMenuItem(value:'clinic',child:Text('عيادة'))],onChanged:(v)=>setState(()=>role=v??'patient')),
     ],
     TextFormField(controller:email,decoration:const InputDecoration(labelText:'البريد الإلكتروني'),validator:(v)=>v==null||!v.contains('@')?'أدخل بريداً صحيحاً':null),
     TextFormField(controller:pass,obscureText:!visible,decoration:InputDecoration(labelText:'كلمة السر',suffixIcon:IconButton(onPressed:()=>setState(()=>visible=!visible),icon:Icon(visible?Icons.visibility_off:Icons.visibility))),validator:(v)=>v==null||v.length<6?'6 أحرف على الأقل':null),
