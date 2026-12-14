@@ -1,0 +1,27 @@
+import 'package:flutter/material.dart';
+import '../../core/api/api_client.dart';
+
+class DoctorProfilePage extends StatefulWidget {
+ const DoctorProfilePage({super.key});
+ @override State<DoctorProfilePage> createState()=>_DoctorProfilePageState();
+}
+class _DoctorProfilePageState extends State<DoctorProfilePage>{
+ final api=ApiClient();
+ final bio=TextEditingController(),license=TextEditingController(),city=TextEditingController(),address=TextEditingController(),clinic=TextEditingController(),fee=TextEditingController(),years=TextEditingController();
+ List<Map<String,dynamic>> specialties=[];String? specialtyId;Set<int> days={1,2,3,4,5};int start=9,end=17,slot=30,capacity=30;bool loading=true,saving=false;String message='';
+ @override void initState(){super.initState();_load();}
+ @override void dispose(){for(final c in [bio,license,city,address,clinic,fee,years]){c.dispose();}api.close();super.dispose();}
+ Future<void> _load()async{try{final results=await Future.wait([api.get('/api/v1/doctor/profile'),api.get('/api/v1/specialties')]);final p=results[0]['profile'] as Map<String,dynamic>?;final raw=results[1]['items'];specialties=raw is List?raw.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[];if(p!=null){bio.text=(p['bio']??'').toString();license.text=(p['licenseNumber']??'').toString();city.text=(p['city']??'').toString();address.text=(p['address']??'').toString();clinic.text=(p['clinicName']??'').toString();fee.text=(p['consultationFee']??'').toString();years.text=(p['yearsExperience']??'').toString();specialtyId=p['specialtyId']?.toString();start=(p['startHour'] as num?)?.toInt()??9;end=(p['endHour'] as num?)?.toInt()??17;slot=(p['slotMinutes'] as num?)?.toInt()??30;capacity=(p['dailyCapacity'] as num?)?.toInt()??30;final w=p['workDays'];if(w is List)days=w.map((e)=>(e as num).toInt()).toSet();}}on ApiException catch(e){message=e.message;}catch(_){message='تعذر تحميل بيانات الملف.';}finally{if(mounted)setState(()=>loading=false);}}
+ Future<void> _save()async{setState((){saving=true;message='';});try{await api.put('/api/v1/doctor/profile',body:{'specialtyId':specialtyId,'bio':bio.text.trim(),'licenseNumber':license.text.trim(),'yearsExperience':int.tryParse(years.text),'city':city.text.trim(),'address':address.text.trim(),'clinicName':clinic.text.trim(),'consultationFee':double.tryParse(fee.text),'startHour':start,'endHour':end,'slotMinutes':slot,'dailyCapacity':capacity,'workDays':days.toList()});if(mounted)setState(()=>message='تم حفظ الملف. يبقى الحساب بانتظار مراجعة الإدارة إذا لم يكن معتمداً.');}on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر حفظ الملف.');}finally{if(mounted)setState(()=>saving=false);}}
+ Widget _field(TextEditingController c,String label,{int lines=1,TextInputType? type})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,maxLines:lines,keyboardType:type,decoration:InputDecoration(labelText:label)));
+ @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('ملف الطبيب')),body:ListView(padding:const EdgeInsets.all(16),children:[
+  const Text('أكمل بياناتك المهنية ومواعيد العيادة لإرسالها للمراجعة.',style:TextStyle(height:1.5)),const SizedBox(height:14),
+  DropdownButtonFormField<String>(value:specialties.any((s)=>s['id'].toString()==specialtyId)?specialtyId:null,decoration:const InputDecoration(labelText:'التخصص'),items:specialties.map((s)=>DropdownMenuItem(value:s['id'].toString(),child:Text((s['name']??'').toString()))).toList(),onChanged:(v)=>setState(()=>specialtyId=v)),
+  const SizedBox(height:10),_field(license,'رقم الترخيص'),_field(years,'سنوات الخبرة',type:TextInputType.number),_field(city,'المدينة'),_field(clinic,'اسم العيادة'),_field(address,'عنوان العيادة',lines:2),_field(bio,'نبذة مهنية',lines:4),_field(fee,'أجرة المعاينة',type:TextInputType.number),
+  const Text('أيام العمل'),Wrap(spacing:4,children:[for(final d in const [1,2,3,4,5,6,7])FilterChip(label:Text(['','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d]),selected:days.contains(d),onSelected:(v)=>setState(()=>v?days.add(d):days.remove(d)))]),
+  const SizedBox(height:10),_number('بداية الدوام',start,0,23,(v)=>setState(()=>start=v)),_number('نهاية الدوام',end,1,24,(v)=>setState(()=>end=v)),_number('مدة الموعد بالدقائق',slot,10,180,(v)=>setState(()=>slot=v)),_number('الحد الأقصى للحجوزات يومياً',capacity,1,500,(v)=>setState(()=>capacity=v)),
+  if(message.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(message)),
+  FilledButton(onPressed:saving?null:_save,child:Text(saving?'جارٍ الحفظ...':'حفظ وإرسال للمراجعة'))
+ ]));}
+ Widget _number(String label,int value,int min,int max,ValueChanged<int> onChanged)=>Padding(padding:const EdgeInsets.only(top:10),child:Row(children:[Expanded(child:Text(label)),IconButton(onPressed:value>min?()=>onChanged(value-1):null,icon:const Icon(Icons.remove_circle_outline)),Text('$value'),IconButton(onPressed:value<max?()=>onChanged(value+1):null,icon:const Icon(Icons.add_circle_outline))]));
+}
