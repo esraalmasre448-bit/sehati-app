@@ -136,11 +136,90 @@ class AuthGate extends StatelessWidget {
               );
             }
             final role = profile.data!.data()?['accountType'];
-            if (role == 'doctor' || role == 'clinic') return const DoctorDashboardPage();
+            if (role == 'doctor' || role == 'clinic') {
+              return DoctorAccessGate(uid: user.uid);
+            }
             return const SehatiHomePage();
           },
         );
       },
+    );
+  }
+}
+
+/// A doctor/clinic account must be approved and have an active subscription
+/// before the Flutter dashboard is exposed. Firestore rules remain the
+/// authoritative enforcement layer; this gate is a matching UI safeguard.
+class DoctorAccessGate extends StatelessWidget {
+  const DoctorAccessGate({super.key, required this.uid});
+
+  final String uid;
+
+  Future<bool> _hasAccess() async {
+    final db = FirebaseFirestore.instance;
+    final doctor = await db.collection('doctors').doc(uid).get();
+    if (!doctor.exists || doctor.data()?['approved'] != true) return false;
+
+    final subscription = await db.collection('subscriptions').doc(uid).get();
+    final data = subscription.data();
+    final expiresAt = data?['expiresAt'];
+    if (data?['status'] != 'ACTIVE' || expiresAt is! Timestamp) return false;
+    return expiresAt.toDate().isAfter(DateTime.now());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _hasAccess(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return const _DoctorAccessNotice(
+            message: 'تعذر التحقق من اعتماد الحساب والاشتراك. حاول مجدداً أو تواصل مع الدعم.',
+          );
+        }
+        if (snapshot.data != true) {
+          return const _DoctorAccessNotice(
+            message: 'حساب الطبيب أو العيادة بانتظار الاعتماد أو يحتاج إلى اشتراك فعال. لن تُفتح لوحة الإدارة قبل استيفاء الشروط.',
+          );
+        }
+        return const DoctorDashboardPage();
+      },
+    );
+  }
+}
+
+class _DoctorAccessNotice extends StatelessWidget {
+  const _DoctorAccessNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('حالة حساب الطبيب')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.verified_user_outlined, size: 52),
+              const SizedBox(height: 16),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => FirebaseAuth.instance.signOut(),
+                child: const Text('تسجيل الخروج'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
