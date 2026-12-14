@@ -14,12 +14,12 @@ This checklist is a migration control document, not a claim that features are al
 |---|---|---|---|
 | App shell / Arabic RTL / theme | MainActivity, SehatiTheme, Home | Partial: Material 3 shell, Arabic locale/RTL, patient navigation | RTL layout tests on Android and iOS |
 | Onboarding | Onboarding.kt | Not started | First-run, returning-user, accessibility tests |
-| Sign-in / registration / email verification | AuthScreen.kt, Account.kt | Partial: email/password registration, sign-in, reset, verification email; role stored but role-gated routing incomplete | Firebase Auth integration tests; patient/doctor/clinic roles |
+| Sign-in / registration / email verification | AuthScreen.kt, Account.kt | Partial: email/password registration, sign-in, reset, verification email; patient/doctor/clinic account type is stored and doctor/clinic route to a shared dashboard; approval/entitlement gates are not yet proven | Firebase Auth integration tests; patient/doctor/clinic roles and approval gates |
 | Patient home and services | PatientHome.kt, PatientServicesHub.kt | Not started | Screen and navigation tests |
-| Doctor home and analytics | DoctorHome.kt, DoctorAnalytics.kt | Not started | Role-gated flows and metrics tests |
+| Doctor home and analytics | DoctorHome.kt, DoctorAnalytics.kt | Partial: appointment dashboard with status counts and client-side status updates; Firestore authorization for status changes and role/approval gating are not verified; analytics not migrated | Role-gated flows, trusted status transitions, and metrics tests |
 | Doctor directory / search / specialties | Doctors.kt, DoctorSearchUi.kt, Specialties.kt, SpecIcons.kt | Partial: approved-doctor query, text search, limited specialty chips, detail page | Syria specialty catalogue, search/filter tests |
 | Doctor profile / clinic branches | DoctorProfileUi.kt, ClinicBranches.kt | Not started | Profile, branch, availability tests |
-| Appointment booking | Booking.kt, Booking2.kt, QueueBooking.kt | Not started | Authenticated booking integration tests |
+| Appointment booking | Booking.kt, Booking2.kt, QueueBooking.kt | Partial: patient booking screen calls a hard-coded HTTPS Firebase Functions URL with Firebase ID token; deployed endpoint, payload contract, and live response have not been verified | Authenticated booking integration tests against staging endpoint |
 | Queue status / appointments | MyAppointmentsUi.kt, Renewal.kt | Not started | Concurrency, cancellation, queue integrity tests |
 | Prescriptions | Prescriptions.kt, PatientPrescriptions.kt | Partial: patient read-only list wired to Firestore; full prescription workflow not migrated | Doctor authorization and patient read tests |
 | Patient health profile / visit summary | PatientHealthProfile.kt, PatientVisitPreparation.kt, PatientVisitSummary.kt | Partial: basic patient health profile read/write UI; visit preparation/summary and consent flows not migrated | Privacy and sharing permission tests |
@@ -33,7 +33,7 @@ This checklist is a migration control document, not a claim that features are al
 | Privacy / account / settings | Privacy.kt, Settings.kt, Validate.kt | Not started | Export/delete/account-security tests |
 | Admin / subscriptions / payments | Admin*.kt, AdminPayment.kt, Renewal.kt | Not started | Explicit admin authorization and billing tests |
 | Emergency | Emergency.kt | Not started | Clear emergency disclaimer and validated local contact data |
-| Backend integration | Firebase Functions, Firestore rules/indexes, Cloudflare Worker | Not started | Contract tests; no direct client privilege escalation |
+| Backend integration | Firebase Functions, Firestore rules/indexes, Cloudflare Worker | Partial: booking UI calls an assumed Firebase Functions URL; production endpoint and request contract are unverified; other backend workflows remain unmigrated | Contract tests; no direct client privilege escalation |
 
 ## Release gates
 1. Every applicable row has implementation and automated tests.
@@ -43,11 +43,11 @@ This checklist is a migration control document, not a claim that features are al
 5. Security, privacy, accessibility, Arabic RTL, and failure-state review passes.
 6. Release artifacts are built and checksums recorded; iOS signing/App Store submission requires owner-controlled Apple Developer enrollment and signing.
 
-## Current honest status (2026-12-14)
+## Current honest status (2026-12-14, latest branch head `6a92ce5e3a1c8b53f99194d21f762648b9f27b5f`)
 The Flutter branch contains an early shared-app foundation: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password authentication UI, patient navigation, doctor directory/search/detail, basic health profile, read-only patient appointments/prescriptions, patient-owned family member management, medication-plan create/read/archive/enable-disable UI, authenticated patient booking through the existing HTTPS function, and a role-routed doctor/clinic appointment dashboard. These screens remain partial migrations. These are partial migrations, not feature parity. Medication plans do not yet schedule native alarms or notifications.
 
-Android CI run `49366347433`: dependency installation, analyzer, and widget tests passed; release APK build was still running at last inspection. iOS CI run `49366377640` was queued. No signed iOS distribution build or verified production-connected release exists.
+Latest Android CI run `49368677260` completed successfully: Flutter setup, Android runner generation, dependency install, analyzer, widget tests, release APK build, and artifact upload all passed. Artifact `sehati-flutter-android-apk` (ID `16798739738`) is available until 2026-12-28. Latest iOS CI run `49368677356` completed successfully: Flutter setup, iOS runner generation, dependency install, analyzer, widget tests, and unsigned iOS release build passed. This is not a signed IPA or App Store-ready build.
 
-Booking creation remains server-only and is not exposed as a working Flutter flow. Chat, family profiles, doctor dashboard, subscriptions/payments, reminders, notifications, geofencing, biometrics, admin, emergency, privacy/account-management parity, and most native screens remain unimplemented. Firebase platform configuration is also not confirmed in this branch.
+Chat, full family health records and beneficiary consent, subscriptions/payments, native medication alarms, push notifications, geofencing, biometrics, admin, emergency, privacy/account-management parity, and most native screens remain unimplemented. Firebase Android/iOS platform configuration is not confirmed in this branch. The current booking URL is hard-coded in the Flutter screen and must be checked against the deployed function before use. The doctor dashboard writes appointment status directly from the client; this must be validated against Firestore rules and preferably moved behind a trusted backend transition before release.
 
 Do not label this branch production-ready or merge it over the Kotlin app until every release gate above has evidence.
