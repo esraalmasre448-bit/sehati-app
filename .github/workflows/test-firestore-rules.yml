@@ -6,6 +6,7 @@ on:
       - main
   push:
     branches:
+      - main
       - feature/complete-health-platform-batch-2026-11-24
       - database/firestore-v2-additive
   workflow_dispatch:
