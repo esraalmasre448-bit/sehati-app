@@ -33,7 +33,7 @@ class AuthRepository {
     return _userFrom(result);
   }
 
-  Future<Map<String, dynamic>> currentUser() async {
+  Future<void> forgotPassword({required String email}) async {\n    await _api.post('/api/v1/auth/forgot-password', auth: false, body: {'email': email.trim()});\n  }\n\n  Future<Map<String, dynamic>> currentUser() async {
     final result = await _api.get('/api/v1/auth/me');
     return _userFrom(result);
   }
