@@ -5,7 +5,7 @@ This folder contains the first PostgreSQL-backed API service. It is not yet a pr
 ## Local validation
 - Node.js 20+
 - PostgreSQL 15+
-- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`, then `../database/migrations/004_password_reset_codes.sql`
+- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`, then `../database/migrations/004_password_reset_codes.sql`, then `../database/migrations/005_medical_file_uploads.sql`
 - Copy `.env.example` to a private environment file and set a unique `JWT_ACCESS_SECRET` (32+ random bytes) and private `DATABASE_URL`.
 - From this directory: `npm install`, then `npm run check`, then `npm start`.
 
@@ -25,3 +25,12 @@ Do not commit real environment files, passwords, database URLs, JWT secrets, SMT
 - Refresh-token rotation, email verification, push delivery, uploads, chat, prescriptions, payments, admin operations, full doctor profile/branch/analytics APIs and complete audit coverage remain to be implemented.
 - Booking and doctor approval/subscription checks are server-side, but concurrency, time-zone, and end-to-end integration tests still need to run against a real PostgreSQL instance.
 - Mobile screens still include Firebase calls. Do not remove Firebase packages or switch production traffic until each feature has an API repository, tests, and a verified migration plan.
+
+
+## Private object storage
+Configure the S3-compatible bucket before enabling medical file uploads:
+- `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
+- Optional `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` for compatible providers.
+- The bucket must be private, enforce TLS, and have CORS allowing the production app origins to PUT signed uploads. Never expose bucket credentials to the mobile app.
+- Upload URLs expire after five minutes; download URLs expire after two minutes. Pending upload records expire after ten minutes. Configure a lifecycle policy to clean abandoned objects under `medical-files/`.
+- Files are limited to 20 MB and PDF/JPEG/PNG/WebP/DICOM MIME types. The API verifies object size and MIME type before adding a file to the medical record.
