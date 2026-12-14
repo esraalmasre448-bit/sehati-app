@@ -80,6 +80,14 @@ class PatientPrescriptionsPage extends StatelessWidget {
   if(s.hasError)return const Center(child:Text('تعذر تحميل الوصفات.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
   if(s.data!.isEmpty)return const Center(child:Text('لا توجد وصفات محفوظة.'));
-  return ListView(children:s.data!.map((p)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long),title:Text((p['medicines']??p['text']??'وصفة طبية').toString()),subtitle:Text((p['createdAt']??'').toString())))).toList());
+  return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((p){
+   final items=p['items'] is List?(p['items'] as List):const [];
+   return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[const Icon(Icons.receipt_long),const SizedBox(width:8),Expanded(child:Text((p['diagnosis']??'وصفة طبية').toString(),style:const TextStyle(fontWeight:FontWeight.bold)))]),
+    if((p['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['instructions'].toString())),
+    for(final item in items.whereType<Map>())Padding(padding:const EdgeInsets.only(top:8),child:Text('• ${item['medicine']??''} — ${item['dose']??''} • ${item['frequency']??''} • ${item['duration']??''}')),
+    Padding(padding:const EdgeInsets.only(top:8),child:Text((p['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall)),
+   ])));
+  }).toList());
  }));
 }
