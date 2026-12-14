@@ -3,17 +3,38 @@ on:
   push:
     paths:
       - 'server/**'
+      - 'database/migrations/**'
       - '.github/workflows/sehati-api.yml'
   pull_request:
     paths:
       - 'server/**'
+      - 'database/migrations/**'
       - '.github/workflows/sehati-api.yml'
 jobs:
-  syntax:
+  integration:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sehati
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sehati"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: server
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sehati
+      JWT_ACCESS_SECRET: test-only-secret-with-at-least-thirty-two-bytes
+      CORS_ORIGINS: http://localhost:3000
+      PORT: 8080
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +42,23 @@ jobs:
           node-version: 20
       - run: npm install --ignore-scripts
       - run: npm run check
+      - name: Apply database migrations
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/001_initial_sehati_schema.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/002_health_profile_unique.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/003_seed_arabic_specialties.sql
+      - name: Start API and verify authentication and patient data
+        run: |
+          npm start > /tmp/sehati-api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/healthz
+          RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          TOKEN=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          test -n "$TOKEN"
+          curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X PUT http://localhost:8080/api/v1/health-profile -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"O+","allergies":"none","conditions":"none"}'
+          curl -fsS -X POST http://localhost:8080/api/v1/family-members -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Family","relation":"relative"}'
+          curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"medicine":"Test medicine","dose":"1","time":"08:00"}'
