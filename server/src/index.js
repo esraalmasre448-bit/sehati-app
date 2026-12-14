@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { pool } from './db.js';
 import authRoutes from './routes/auth.js';
 import patientRoutes from './routes/patient.js';
+import appointmentRoutes from './routes/appointments.js';
 const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
@@ -18,6 +19,7 @@ app.get('/healthz',async(_req,res)=>{
 });
 app.use('/api/v1/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}),authRoutes);
 app.use('/api/v1',patientRoutes);
+app.use('/api/v1',appointmentRoutes);
 app.use((req,res)=>res.status(404).json({error:'NOT_FOUND',message:'المسار غير موجود.'}));
 app.use((error,_req,res,_next)=>{
   console.error('API error:',error.message);
