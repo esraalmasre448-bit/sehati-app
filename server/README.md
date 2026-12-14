@@ -18,10 +18,10 @@ Do not commit real environment files, passwords, database URLs, JWT secrets, SMT
 - Patient profile: `GET/PUT /api/v1/patients/me/profile`
 - Family: `GET/POST /api/v1/family-members`, `DELETE /api/v1/family-members/:id`
 - Medication plans: `GET/POST /api/v1/medication-plans`, `PATCH/DELETE /api/v1/medication-plans/:id`
-- Health profile: `GET/PUT /api/v1/health-profile`\n- Prescriptions: `GET /api/v1/prescriptions` (patient-owned records only)\n- Appointments: `POST /api/v1/appointments`, `GET /api/v1/appointments`, `GET /api/v1/doctor/appointments`, `PATCH /api/v1/doctor/appointments/:id/status`
+- Health profile: `GET/PUT /api/v1/health-profile`\n- Prescriptions: `GET /api/v1/prescriptions` (patient-owned records only)\n- Appointments: `POST /api/v1/appointments`, `GET /api/v1/appointments`, `GET /api/v1/doctor/appointments`, `PATCH /api/v1/doctor/appointments/:id/status`\n- Doctor profile and prescriptions: `GET/PUT /api/v1/doctor/profile`, `POST /api/v1/doctor/prescriptions`\n- Admin: `GET /api/v1/admin/doctors`, `PATCH /api/v1/admin/doctors/:id/approval`, `POST /api/v1/admin/doctors/:id/subscription`
 
 ## Not production-ready yet
-- Password reset deliberately returns 501 until a real mail provider and one-time-token flow are configured.
+- Admin users must be provisioned securely by an operator directly in PostgreSQL; public registration cannot create admin accounts.\n- Password reset deliberately returns 501 until a real mail provider and one-time-token flow are configured.
 - Refresh-token rotation, email verification, push delivery, uploads, chat, prescriptions, payments, admin operations, full doctor profile/branch/analytics APIs and complete audit coverage remain to be implemented.
 - Booking and doctor approval/subscription checks are server-side, but concurrency, time-zone, and end-to-end integration tests still need to run against a real PostgreSQL instance.
 - Mobile screens still include Firebase calls. Do not remove Firebase packages or switch production traffic until each feature has an API repository, tests, and a verified migration plan.
