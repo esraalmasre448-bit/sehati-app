@@ -120,6 +120,8 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
         VALUES($1,$2,$3,$4,$5,$6,$7)`,[p.rows[0].id,item.medicine,item.dose,item.frequency,item.duration,item.instructions,i]);
     }
     await client.query('COMMIT');
+    await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
+      VALUES($1,'وصفة طبية جديدة','أضاف الطبيب وصفة طبية إلى ملفك',jsonb_build_object('type','prescription','prescriptionId',$2::text))`,[patientId,p.rows[0].id]);
     res.status(201).json({id:p.rows[0].id,success:true});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
   finally{client.release();}
