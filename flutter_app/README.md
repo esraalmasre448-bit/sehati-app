@@ -8,7 +8,7 @@ This is an isolated migration branch. It is not merged into the original Kotlin 
 - Patient profile and health record, doctor directory/specialties, appointments, prescriptions.
 - Family member profiles, family health records, medication plans, and daily local medication reminders.
 - Patient/doctor conversations, notifications, doctor favorites, and visit summaries.
-- Doctor profile, clinic branches, appointment management, prescription writing, and visit summary entry.
+- Doctor profile, clinic branches, appointment queue controls, date-filtered appointment analytics, prescription writing, and visit summary entry.
 - Admin doctor approval and subscription activation interface.
 - Private medical document upload/download using short-lived S3-compatible signed URLs and explicit, revocable per-file patient consent for doctor access.
 - Firebase SDK dependencies removed from this Flutter client; legacy Kotlin Android/Firebase sources remain unchanged.
