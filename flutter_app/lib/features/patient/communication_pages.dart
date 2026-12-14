@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import '../../core/api/api_client.dart';
+import '../../data/sehati_data.dart';
+
+class ConversationListPage extends StatefulWidget {
+ const ConversationListPage({super.key,required this.userId});
+ final String userId;
+ @override State<ConversationListPage> createState()=>_ConversationListPageState();
+}
+class _ConversationListPageState extends State<ConversationListPage>{
+ late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=SehatiData.conversations().first;}
+ void reload()=>setState(()=>future=SehatiData.conversations().first);
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('محادثاتي'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
+  if(s.hasError)return const Center(child:Text('تعذر تحميل المحادثات.'));
+  if(!s.hasData)return const Center(child:CircularProgressIndicator());
+  if(s.data!.isEmpty)return const Center(child:Text('لا توجد محادثات بعد. يمكنك بدء محادثة من ملف الطبيب.'));
+  return ListView.builder(itemCount:s.data!.length,itemBuilder:(context,i){final c=s.data![i];final id=(c['id']??'').toString();final unread=(c['unreadCount'] as num?)?.toInt()??0;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text((c['otherName']??'مستخدم صحتي').toString()),subtitle:Text((c['lastMessage']??'ابدأ المحادثة').toString(),maxLines:1,overflow:TextOverflow.ellipsis),trailing:unread>0?CircleAvatar(radius:12,child:Text('$unread',style:const TextStyle(fontSize:11))):const Icon(Icons.chevron_left),onTap:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationPage(conversationId:id,userId:widget.userId,title:(c['otherName']??'محادثة').toString())));if(mounted)reload();}));});
+ }));
+}
+
+class ConversationPage extends StatefulWidget {
+ const ConversationPage({super.key,required this.conversationId,required this.userId,this.title='المحادثة'});
+ final String conversationId,userId,title;
+ @override State<ConversationPage> createState()=>_ConversationPageState();
+}
+class _ConversationPageState extends State<ConversationPage>{
+ final input=TextEditingController();late Future<List<Map<String,dynamic>>> future;bool sending=false;
+ @override void initState(){super.initState();future=SehatiData.messages(widget.conversationId);}
+ @override void dispose(){input.dispose();super.dispose();}
+ Future<void> refresh()async{setState(()=>future=SehatiData.messages(widget.conversationId));await future;}
+ Future<void> send()async{final body=input.text.trim();if(body.isEmpty||sending)return;setState(()=>sending=true);try{await SehatiData.sendMessage(widget.conversationId,body);input.clear();await refresh();}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إرسال الرسالة.')));}finally{if(mounted)setState(()=>sending=false);}}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),body:Column(children:[
+  Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.hasError)return const Center(child:Text('تعذر تحميل الرسائل.'));if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Center(child:Text('ابدأ بإرسال أول رسالة.'));return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(12),children:s.data!.map((m){final mine=(m['senderId']??'').toString()==widget.userId;return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:Container(constraints:const BoxConstraints(maxWidth:320),margin:const EdgeInsets.symmetric(vertical:5),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:mine?Theme.of(context).colorScheme.primaryContainer:Colors.white,borderRadius:BorderRadius.circular(16)),child:Text((m['body']??'').toString())));}).toList()));})),
+  SafeArea(top:false,child:Padding(padding:const EdgeInsets.all(10),child:Row(children:[Expanded(child:TextField(controller:input,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'اكتب رسالتك'))),const SizedBox(width:8),IconButton.filled(onPressed:sending?null:send,icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send))])))
+ ]));
+}
+
+class NotificationsPage extends StatefulWidget {const NotificationsPage({super.key});@override State<NotificationsPage> createState()=>_NotificationsPageState();}
+class _NotificationsPageState extends State<NotificationsPage>{
+ late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=SehatiData.notifications().first;}
+ void reload()=>setState(()=>future=SehatiData.notifications().first);
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإشعارات'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
+  if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
+  if(!s.hasData)return const Center(child:CircularProgressIndicator());
+  if(s.data!.isEmpty)return const Center(child:Text('لا توجد إشعارات.'));
+  return ListView(children:s.data!.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList());
+ }));
+}
