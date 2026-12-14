@@ -5,7 +5,7 @@ This folder contains the first PostgreSQL-backed API service. It is not yet a pr
 ## Local validation
 - Node.js 20+
 - PostgreSQL 15+
-- Apply `../database/migrations/001_initial_sehati_schema.sql`
+- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`
 - Copy `.env.example` to a private environment file and set a unique `JWT_ACCESS_SECRET` (32+ random bytes) and private `DATABASE_URL`.
 - From this directory: `npm install`, then `npm run check`, then `npm start`.
 
@@ -18,7 +18,7 @@ Do not commit real environment files, passwords, database URLs, JWT secrets, SMT
 - Patient profile: `GET/PUT /api/v1/patients/me/profile`
 - Family: `GET/POST /api/v1/family-members`, `DELETE /api/v1/family-members/:id`
 - Medication plans: `GET/POST /api/v1/medication-plans`, `PATCH/DELETE /api/v1/medication-plans/:id`
-- Appointments: `POST /api/v1/appointments`, `GET /api/v1/doctor/appointments`, `PATCH /api/v1/doctor/appointments/:id/status`
+- Health profile: `GET/PUT /api/v1/health-profile`\n- Prescriptions: `GET /api/v1/prescriptions` (patient-owned records only)\n- Appointments: `POST /api/v1/appointments`, `GET /api/v1/appointments`, `GET /api/v1/doctor/appointments`, `PATCH /api/v1/doctor/appointments/:id/status`
 
 ## Not production-ready yet
 - Password reset deliberately returns 501 until a real mail provider and one-time-token flow are configured.
