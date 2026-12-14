@@ -96,7 +96,7 @@ router.get('/doctor/queues',requireRole('doctor'),async(req,res,next)=>{
   const r=await query(`SELECT q.queue_date AS date,q.current_number AS "currentNumber",q.last_number AS "lastNumber",
     COALESCE(json_agg(json_build_object('id',a.id,'patientId',a.patient_id,'patientName',a.patient_name_snapshot,'number',a.queue_number,'time',a.appointment_time,'status',a.status) ORDER BY a.queue_number) FILTER(WHERE a.id IS NOT NULL),'[]') AS items
    FROM sehati.daily_queues q LEFT JOIN sehati.appointments a ON a.doctor_id=q.doctor_id AND a.appointment_date=q.queue_date
-   WHERE q.doctor_id=$1 AND q.queue_date=$2 GROUP BY q.id`,[req.user.id,date]);
+   WHERE q.doctor_id=$1 AND q.queue_date=$2 GROUP BY q.doctor_id,q.queue_date,q.current_number,q.last_number`,[req.user.id,date]);
   res.json({queue:r.rows[0]||{date,currentNumber:0,lastNumber:0,items:[]}});
  }catch(e){next(e);}
 });
@@ -109,14 +109,14 @@ router.post('/doctor/queues/next',requireRole('doctor'),async(req,res,next)=>{
   const date=String(req.body?.date||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
   await client.query('BEGIN');
-  const q=await client.query('SELECT id,current_number,last_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[req.user.id,date]);
+  const q=await client.query('SELECT current_number,last_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[req.user.id,date]);
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'QUEUE_NOT_FOUND',message:'لا يوجد طابور لهذا اليوم.'});}
   const current=Number(q.rows[0].current_number);
   const nextPatient=await client.query(`SELECT id,patient_id AS "patientId",patient_name_snapshot AS "patientName",queue_number AS number,appointment_time AS time
    FROM sehati.appointments WHERE doctor_id=$1 AND appointment_date=$2 AND queue_number>$3 AND status='confirmed'
    ORDER BY queue_number LIMIT 1`,[req.user.id,date,current]);
   if(!nextPatient.rowCount){await client.query('ROLLBACK');return res.status(200).json({item:null,message:'لا يوجد مريض مؤكد تالٍ في الطابور.'});}
-  await client.query('UPDATE sehati.daily_queues SET current_number=$2,updated_at=now() WHERE id=$1',[q.rows[0].id,nextPatient.rows[0].number]);
+  await client.query('UPDATE sehati.daily_queues SET current_number=$3,updated_at=now() WHERE doctor_id=$1 AND queue_date=$2',[req.user.id,date,nextPatient.rows[0].number]);
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
    VALUES($1,'اقترب دورك','حان وقت الاستعداد لمراجعة الطبيب',jsonb_build_object('type','queue','appointmentId',$2::text,'queueNumber',$3::int))`,[nextPatient.rows[0].patientId,nextPatient.rows[0].id,nextPatient.rows[0].number]);
   await client.query('COMMIT');res.json({item:nextPatient.rows[0]});
