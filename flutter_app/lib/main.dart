@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
+import 'features/patient/family_medication_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -213,6 +214,7 @@ class _Dashboard extends StatelessWidget {
         _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 1),
         _tile(context, Icons.health_and_safety, 'الملف الصحي', 'أدر معلوماتك الصحية', 2),
         _tile(context, Icons.receipt_long, 'الوصفات الطبية', 'راجع وصفاتك', 4),
+        Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.family_restroom)), title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
         const SizedBox(height: 12),
         const Text(
           'الحجز والمراسلة والتنبيهات تحتاج استكمال تكامل الخدمات الخلفية وإعدادات المنصات قبل تفعيلها.',
