@@ -104,7 +104,7 @@ private fun bookByQueue(
 @Composable
 fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
-    val doctorId = d["id"] as String
+    val doctorId = d["id"]?.toString().orEmpty()
     val days = remember(d) { workDayCalendars(workDaysOf(d)) }
     var dayIdx by remember { mutableIntStateOf(0) }
     var last by remember { mutableLongStateOf(0L) }
