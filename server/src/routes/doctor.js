@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router=Router();
 router.use(requireAuth);
@@ -48,28 +48,35 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
 });
 
 router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
+  const client=await pool.connect();
   try{
-    const active=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
+    const active=await client.query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
       AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active'
       AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
     if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب غير معتمد أو الاشتراك غير فعال.'});
     const patientId=String(req.body?.patientId||'');
     const diagnosis=String(req.body?.diagnosis||'').trim().slice(0,4000);
     const instructions=String(req.body?.instructions||'').trim().slice(0,4000);
-    const items=Array.isArray(req.body?.items)?req.body.items.slice(0,30):[];
+    const items=Array.isArray(req.body?.items)?req.body.items.slice(0,30).map((item)=>({
+      medicine:String(item?.medicine||'').trim().slice(0,160),
+      dose:String(item?.dose||'').slice(0,100),frequency:String(item?.frequency||'').slice(0,100),
+      duration:String(item?.duration||'').slice(0,100),instructions:String(item?.instructions||'').slice(0,1000)
+    })).filter((item)=>item.medicine):[];
     if(!/^[0-9a-f-]{36}$/i.test(patientId)||!diagnosis||items.length===0)
       return res.status(400).json({error:'VALIDATION_ERROR',message:'المريض والتشخيص ودواء واحد على الأقل مطلوبة.'});
-    const p=await query(`INSERT INTO sehati.prescriptions(patient_id,doctor_id,diagnosis,instructions)
+    await client.query('BEGIN');
+    const p=await client.query(`INSERT INTO sehati.prescriptions(patient_id,doctor_id,diagnosis,instructions)
       SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM sehati.users WHERE id=$1 AND role='patient' AND is_active=true)
       RETURNING id`,[patientId,req.user.id,diagnosis,instructions]);
-    if(!p.rowCount)return res.status(404).json({error:'PATIENT_NOT_FOUND',message:'حساب المريض غير موجود.'});
+    if(!p.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'PATIENT_NOT_FOUND',message:'حساب المريض غير موجود.'});}
     for(let i=0;i<items.length;i++){
-      const item=items[i]||{},medicine=String(item.medicine||'').trim().slice(0,160);
-      if(!medicine)continue;
-      await query(`INSERT INTO sehati.prescription_items(prescription_id,medicine,dose,frequency,duration,instructions,sort_order)
-        VALUES($1,$2,$3,$4,$5,$6,$7)`,[p.rows[0].id,medicine,String(item.dose||'').slice(0,100),String(item.frequency||'').slice(0,100),String(item.duration||'').slice(0,100),String(item.instructions||'').slice(0,1000),i]);
+      const item=items[i];
+      await client.query(`INSERT INTO sehati.prescription_items(prescription_id,medicine,dose,frequency,duration,instructions,sort_order)
+        VALUES($1,$2,$3,$4,$5,$6,$7)`,[p.rows[0].id,item.medicine,item.dose,item.frequency,item.duration,item.instructions,i]);
     }
+    await client.query('COMMIT');
     res.status(201).json({id:p.rows[0].id,success:true});
-  }catch(e){next(e);}
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
+  finally{client.release();}
 });
 export default router;
