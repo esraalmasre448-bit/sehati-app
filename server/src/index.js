@@ -9,6 +9,7 @@ import patientRoutes from './routes/patient.js';
 import appointmentRoutes from './routes/appointments.js';
 import doctorRoutes from './routes/doctor.js';
 import adminRoutes from './routes/admin.js';
+import communicationRoutes from './routes/communication.js';
 const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
@@ -26,6 +27,7 @@ app.use('/api/v1',patientRoutes);
 app.use('/api/v1',appointmentRoutes);
 app.use('/api/v1',doctorRoutes);
 app.use('/api/v1',adminRoutes);
+app.use('/api/v1',communicationRoutes);
 app.use((req,res)=>res.status(404).json({error:'NOT_FOUND',message:'المسار غير موجود.'}));
 app.use((error,_req,res,_next)=>{
   console.error('API error:',error.message);
