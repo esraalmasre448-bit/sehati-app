@@ -48,6 +48,31 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   }catch(e){next(e);}
 });
 
+router.get('/doctor/analytics',requireRole('doctor'),async(req,res,next)=>{
+ try{
+  const active=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
+   AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active'
+    AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
+  if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب أو الاشتراك غير فعال.'});
+  const to=String(req.query.to||new Date().toISOString().slice(0,10));
+  const from=String(req.query.from||new Date(Date.now()-29*86400000).toISOString().slice(0,10));
+  const valid=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00Z'));
+  if(!valid(from)||!valid(to)||from>to||(Date.parse(to)-Date.parse(from))/86400000>366)
+   return res.status(400).json({error:'INVALID_DATE_RANGE',message:'الفترة الزمنية غير صالحة أو تتجاوز سنة.'});
+  const summary=await query(`SELECT count(*)::int AS total,
+    count(*) FILTER(WHERE status='pending')::int AS pending,
+    count(*) FILTER(WHERE status='confirmed')::int AS confirmed,
+    count(*) FILTER(WHERE status='done')::int AS completed,
+    count(*) FILTER(WHERE status='cancelled')::int AS cancelled,
+    count(DISTINCT patient_id)::int AS "uniquePatients"
+   FROM sehati.appointments WHERE doctor_id=$1 AND appointment_date BETWEEN $2 AND $3`,[req.user.id,from,to]);
+  const daily=await query(`SELECT appointment_date AS date,count(*)::int AS total,
+    count(*) FILTER(WHERE status='done')::int AS completed
+   FROM sehati.appointments WHERE doctor_id=$1 AND appointment_date BETWEEN $2 AND $3
+   GROUP BY appointment_date ORDER BY appointment_date`,[req.user.id,from,to]);
+  res.json({from,to,summary:summary.rows[0],daily:daily.rows});
+ }catch(e){next(e);}
+});
 router.get('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
  try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"
   FROM sehati.doctor_branches WHERE doctor_id=$1 ORDER BY is_primary DESC,created_at`,[req.user.id]);res.json({items:r.rows});}
