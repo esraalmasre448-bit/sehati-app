@@ -76,25 +76,38 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> reset() async {
-    if (email.text.trim().isEmpty || !email.text.contains('@')) {
-      setState(() => message = 'اكتب بريدك الإلكتروني الصحيح أولاً.');
-      return;
-    }
-    if (!ApiConfig.isConfigured) {
-      setState(() => message = 'خادم صحتي غير مربوط حالياً.');
-      return;
-    }
-    setState(() { busy = true; message = ''; });
-    try {
-      await auth.forgotPassword(email: email.text);
-      if (mounted) setState(() => message = 'إذا كان البريد مسجلاً، ستصلك تعليمات استعادة كلمة السر.');
-    } on ApiException catch (e) {
-      if (mounted) setState(() => message = e.message);
-    } catch (_) {
-      if (mounted) setState(() => message = 'تعذر طلب استعادة كلمة السر.');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    final address=email.text.trim();
+    if(address.isEmpty||!address.contains('@')){setState(()=>message='اكتب بريدك الإلكتروني الصحيح أولاً.');return;}
+    if(!ApiConfig.isConfigured){setState(()=>message='خادم صحتي غير مربوط حالياً.');return;}
+    setState(()=>busy=true);
+    try{
+      await auth.forgotPassword(email:address);
+      if(!mounted)return;
+      final code=TextEditingController(),password=TextEditingController();
+      await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+        title:const Text('استعادة كلمة السر'),
+        content:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Text('إذا كان البريد مسجلاً، أدخل رمز التحقق الذي وصلك ثم كلمة السر الجديدة.'),
+          const SizedBox(height:12),
+          TextField(controller:code,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:'رمز التحقق')),
+          TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'كلمة السر الجديدة')),
+        ]),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),
+          FilledButton(onPressed:busy?null:()async{
+            if(code.text.trim().length!=6||password.text.length<10)return;
+            setState(()=>busy=true);
+            try{await auth.resetPassword(email:address,code:code.text,newPassword:password.text);if(dialogContext.mounted)Navigator.pop(dialogContext);if(mounted)setState(()=>message='تم تغيير كلمة السر. سجّل الدخول من جديد.');}
+            on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
+            catch(_){if(mounted)setState(()=>message='تعذر تغيير كلمة السر.');}
+            finally{if(mounted)setState(()=>busy=false);}
+          },child:const Text('تغيير كلمة السر')),
+        ],
+      ));
+      code.dispose();password.dispose();
+    }on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
+    catch(_){if(mounted)setState(()=>message='تعذر طلب استعادة كلمة السر.');}
+    finally{if(mounted)setState(()=>busy=false);}
   }
 
   @override
