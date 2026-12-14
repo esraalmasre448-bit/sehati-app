@@ -3,6 +3,7 @@ import '../core/api/api_client.dart';
 /// REST-backed data boundary. Firebase is intentionally not used here.
 class SehatiData {
   static final ApiClient _api=ApiClient();
+  static Future<Map<String,dynamic>> currentUser()async{final r=await _api.get('/api/v1/auth/me');return r['user'] is Map<String,dynamic>?Map<String,dynamic>.from(r['user']):<String,dynamic>{};}
   static Stream<List<Map<String,dynamic>>> doctors({String query='',String specialty=''})async*{
     final r=await _api.get('/api/v1/doctors',query:{if(query.trim().isNotEmpty)'query':query.trim(),if(specialty.trim().isNotEmpty)'specialty':specialty.trim()});yield _items(r);
   }
