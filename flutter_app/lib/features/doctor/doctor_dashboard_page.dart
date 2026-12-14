@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import '../patient/communication_pages.dart';
 import 'doctor_profile_page.dart';
+import 'doctor_clinical_actions_page.dart';
 
 class DoctorDashboardPage extends StatefulWidget {
   const DoctorDashboardPage({super.key,required this.userId,required this.onLogout});
@@ -38,6 +39,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
             if(status=='PENDING')FilledButton(onPressed:()=>_change(id,'confirmed'),child:const Text('تأكيد')),
             if(status=='PENDING'||status=='CONFIRMED')OutlinedButton(onPressed:()=>_change(id,'cancelled'),child:const Text('إلغاء')),
             if(status=='CONFIRMED')FilledButton.tonal(onPressed:()=>_change(id,'done'),child:const Text('إنهاء الزيارة')),
+            if(status=='CONFIRMED'||status=='DONE')OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorClinicalActionsPage(appointment:a))),icon:const Icon(Icons.medical_information_outlined),label:const Text('وصفة / ملخص')),
           ])
         ])));})
       ]));
