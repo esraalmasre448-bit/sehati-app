@@ -129,16 +129,6 @@ fun AllSpecialtiesScreen(
     ) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextButton(onClick = onBack) {
-                    Text("رجوع", color = Color(0xFF54CFFF), fontWeight = FontWeight.Bold)
-                }
-                Text("SEHATI", color = Color(0xFF79DFFF), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -240,8 +230,8 @@ fun AllSpecialtiesScreen(
         ) {
             SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
             SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
-            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, Modifier.weight(1f), onBack)
-            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", true, Modifier.weight(1f)) { }
+            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", true, Modifier.weight(1f), onBack)
+            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", false, Modifier.weight(1f)) { }
         }
     }
 }
