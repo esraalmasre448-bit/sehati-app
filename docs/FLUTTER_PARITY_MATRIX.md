@@ -23,10 +23,10 @@ This checklist is a migration control document, not a claim that features are al
 | Queue status / appointments | MyAppointmentsUi.kt, Renewal.kt | Not started | Concurrency, cancellation, queue integrity tests |
 | Prescriptions | Prescriptions.kt, PatientPrescriptions.kt | Partial: patient read-only list wired to Firestore; full prescription workflow not migrated | Doctor authorization and patient read tests |
 | Patient health profile / visit summary | PatientHealthProfile.kt, PatientVisitPreparation.kt, PatientVisitSummary.kt | Partial: basic patient health profile read/write UI; visit preparation/summary and consent flows not migrated | Privacy and sharing permission tests |
-| Family profiles | FamilyProfiles.kt | Not started | Guardian/beneficiary authorization tests |
+| Family profiles | FamilyProfiles.kt | Partial: patient-owned family member list/create/delete wired to existing rules | Guardian/beneficiary authorization tests |
 | Chat / messages | Messages.kt, MessagesUi.kt | Not started | Conversation membership and push tests |
 | Notifications | Notifs.kt, PushNotifications.kt, NotificationPermission.kt | Not started | Android and iOS permission/device tests |
-| Medication plans / reminders | MedicationPlans.kt, MedicationReminderScheduler.kt | Not started | Time-zone, daylight-saving, reboot and iOS scheduling tests |
+| Medication plans / reminders | MedicationPlans.kt, MedicationReminderScheduler.kt | Partial: patient-owned medication plan create/read/archive/enable-disable; no OS alarm scheduling or notifications yet | Time-zone, daylight-saving, reboot and iOS scheduling tests |
 | Workplace location / geofencing | DoctorWorkplaceGeofencing.kt, DoctorWorkplacePermissionGate.kt | Not started | Platform-specific consent, background behavior, battery tests |
 | Biometrics / app lock | AppLock.kt | Not started | Android BiometricPrompt and iOS LocalAuthentication tests |
 | Favorites / photos | PatientFavorites.kt, Photo.kt | Not started | Storage access, upload, deletion and privacy tests |
@@ -44,7 +44,7 @@ This checklist is a migration control document, not a claim that features are al
 6. Release artifacts are built and checksums recorded; iOS signing/App Store submission requires owner-controlled Apple Developer enrollment and signing.
 
 ## Current honest status (2026-12-14)
-The Flutter branch contains an early shared-app foundation: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password authentication UI, basic patient navigation, doctor directory/search/detail, basic health profile, and read-only patient appointments/prescriptions. These are partial migrations, not feature parity.
+The Flutter branch contains an early shared-app foundation: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password authentication UI, patient navigation, doctor directory/search/detail, basic health profile, read-only patient appointments/prescriptions, patient-owned family member management, and medication-plan create/read/archive/enable-disable UI. These are partial migrations, not feature parity. Medication plans do not yet schedule native alarms or notifications.
 
 Android CI run `49366347433`: dependency installation, analyzer, and widget tests passed; release APK build was still running at last inspection. iOS CI run `49366377640` was queued. No signed iOS distribution build or verified production-connected release exists.
 
