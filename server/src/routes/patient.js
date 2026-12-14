@@ -15,8 +15,11 @@ router.get('/doctors', async (req,res,next) => {
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
       WHERE u.is_active=true AND u.role='doctor' AND dp.approved=true
-        AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR dp.city ILIKE '%'||$1||'%' OR s.name_ar ILIKE '%'||$1||'%')
-        AND ($2='' OR dp.city ILIKE '%'||$2||'%')
+        AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
+          AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))
+        AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR dp.city ILIKE '%'||$1||'%' OR s.name_ar ILIKE '%'||$1||'%'
+          OR EXISTS(SELECT 1 FROM sehati.doctor_branches b WHERE b.doctor_id=u.id AND (b.city ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%')))
+        AND ($2='' OR dp.city ILIKE '%'||$2||'%' OR EXISTS(SELECT 1 FROM sehati.doctor_branches b WHERE b.doctor_id=u.id AND b.city ILIKE '%'||$2||'%'))
         AND ($3='' OR s.name_ar=$3)
       ORDER BY u.full_name LIMIT 100`,[term,city,specialty]);
     res.json({ items:result.rows });
