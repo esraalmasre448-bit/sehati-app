@@ -30,30 +30,85 @@ class _MedicalFilesPageState extends State<MedicalFilesPage>{
   finally{if(mounted)setState(()=>uploading=false);}
  }
  Future<void> openFile(String id)async{try{final r=await api.get('/api/v1/medical-files/$id/download');final uri=Uri.parse(r['url'].toString());if(!await launchUrl(uri,mode:LaunchMode.externalApplication)&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح الملف.')));}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح الملف.')));}}
- Future<void> _shareFile(String fileId)async{
-  try{
-   final eligible=await api.get('/api/v1/medical-files/eligible-doctors');
-   final current=await api.get('/api/v1/medical-files/$fileId/shares');
-   final doctors=eligible['items'] is List?(eligible['items'] as List).whereType<Map>().toList():<Map>[];
-   final shares=current['items'] is List?(current['items'] as List).whereType<Map>().toList():<Map>[];
-   if(!mounted)return;
-   await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
-    title:const Text('مشاركة الملف الطبي'),
-    content:SizedBox(width:360,child:ListView(shrinkWrap:true,children:[
-     const Text('الأطباء الذين لديك معهم موعد مؤكد أو مكتمل:'),
-     if(doctors.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text('لا يوجد طبيب مؤهل للمشاركة حالياً.')),
-     ...doctors.map((d){final doctorId=(d['doctorId']??'').toString(),name=(d['name']??'طبيب').toString();final already=shares.any((s)=>(s['doctorId']??'').toString()==doctorId);return ListTile(title:Text(name),subtitle:Text((d['specialty']??'').toString()),trailing:already?const Icon(Icons.check_circle):TextButton(onPressed:()=>Navigator.pop(ctx,doctorId),child:const Text('مشاركة')));}),
-     if(shares.isNotEmpty)const Divider(),
-     if(shares.isNotEmpty)const Text('المشاركات الحالية'),
-     ...shares.map((s){final doctorId=(s['doctorId']??'').toString();return ListTile(title:Text((s['doctorName']??'طبيب').toString()),subtitle:Text('تنتهي: ${s['expiresAt']??''}'),trailing:IconButton(tooltip:'إلغاء المشاركة',icon:const Icon(Icons.link_off),onPressed:()=>Navigator.pop(ctx,'revoke:$doctorId')));}),
-    ])),
-    actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))],
-   )).then((choice)async{
-    if(choice is String&&choice.startsWith('revoke:')){final doctorId=choice.substring(7);await api.delete('/api/v1/medical-files/$fileId/share/$doctorId');if(mounted)setState(()=>message='تم إلغاء مشاركة الملف.');}
-    else if(choice is String&&choice.isNotEmpty){await api.post('/api/v1/medical-files/$fileId/share/$choice');if(mounted)setState(()=>message='تمت مشاركة الملف لمدة 30 يوماً.');}
-   });
-  }on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
-  catch(_){if(mounted)setState(()=>message='تعذر إدارة مشاركة الملف.');}
+ Future<void> _shareFile(String fileId) async {
+  try {
+    final eligible = await api.get('/api/v1/medical-files/eligible-doctors');
+    final current = await api.get('/api/v1/medical-files/$fileId/shares');
+    final doctors = eligible['items'] is List
+        ? (eligible['items'] as List).whereType<Map>().toList()
+        : <Map>[];
+    final shares = current['items'] is List
+        ? (current['items'] as List).whereType<Map>().toList()
+        : <Map>[];
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('مشاركة الملف الطبي'),
+        content: SizedBox(
+          width: 360,
+          child: ListView(shrinkWrap: true, children: [
+            const Text('الأطباء الذين لديك معهم موعد مؤكد أو مكتمل:'),
+            if (doctors.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('لا يوجد طبيب مؤهل للمشاركة حالياً.'),
+              ),
+            ...doctors.map((d) {
+              final doctorId = (d['doctorId'] ?? '').toString();
+              final name = (d['name'] ?? 'طبيب').toString();
+              final already = shares.any(
+                (s) => (s['doctorId'] ?? '').toString() == doctorId,
+              );
+              return ListTile(
+                title: Text(name),
+                subtitle: Text((d['specialty'] ?? '').toString()),
+                trailing: already
+                    ? const Icon(Icons.check_circle)
+                    : TextButton(
+                        onPressed: () => Navigator.pop(ctx, doctorId),
+                        child: const Text('مشاركة'),
+                      ),
+              );
+            }),
+            if (shares.isNotEmpty) const Divider(),
+            if (shares.isNotEmpty) const Text('المشاركات الحالية'),
+            ...shares.map((s) {
+              final doctorId = (s['doctorId'] ?? '').toString();
+              return ListTile(
+                title: Text((s['doctorName'] ?? 'طبيب').toString()),
+                subtitle: Text('تنتهي: ${s['expiresAt'] ?? ''}'),
+                trailing: IconButton(
+                  tooltip: 'إلغاء المشاركة',
+                  icon: const Icon(Icons.link_off),
+                  onPressed: () => Navigator.pop(ctx, 'revoke:$doctorId'),
+                ),
+              );
+            }),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || choice.isEmpty) return;
+    if (choice.startsWith('revoke:')) {
+      final doctorId = choice.substring(7);
+      await api.delete('/api/v1/medical-files/$fileId/share/$doctorId');
+      if (mounted) setState(() => message = 'تم إلغاء مشاركة الملف.');
+    } else {
+      await api.post('/api/v1/medical-files/$fileId/share/$choice');
+      if (mounted) setState(() => message = 'تمت مشاركة الملف لمدة 30 يوماً.');
+    }
+  } on ApiException catch (e) {
+    if (mounted) setState(() => message = e.message);
+  } catch (_) {
+    if (mounted) setState(() => message = 'تعذر إدارة مشاركة الملف.');
+  }
  }
  Future<void> deleteFile(String id)async{final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('حذف الملف؟'),content:const Text('سيتم حذف الملف الطبي من التخزين.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حذف'))]));if(yes!=true)return;try{await api.delete('/api/v1/medical-files/$id');reload();}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('ملفاتي الطبية'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),floatingActionButton:FloatingActionButton.extended(onPressed:uploading?null:upload,icon:uploading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.upload_file),label:Text(uploading?'جارٍ الرفع':'رفع ملف')),body:Column(children:[
