@@ -237,10 +237,10 @@ fun AllSpecialtiesScreen(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, onProfile)
-            SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, onAppointments)
-            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, onBack)
-            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", true) { }
+            SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
+            SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
+            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, Modifier.weight(1f), onBack)
+            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", true, Modifier.weight(1f)) { }
         }
     }
 }
@@ -250,10 +250,11 @@ private fun SpecialtyNavItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Column(
-        Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 3.dp),
+        modifier.clickable(onClick = onClick).padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
