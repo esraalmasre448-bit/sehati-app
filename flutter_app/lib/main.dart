@@ -7,6 +7,7 @@ import 'features/patient/patient_pages.dart';
 import 'features/patient/family_medication_page.dart';
 import 'features/doctor/doctor_dashboard_page.dart';
 import 'features/patient/communication_pages.dart';
+import 'features/admin/admin_dashboard_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -86,6 +87,9 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       final user = snapshot.data;
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
+      if (role == 'admin') {
+        return AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); });
+      }
       if (role == 'doctor' || role == 'clinic') {
         return DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); });
       }
