@@ -94,6 +94,7 @@ jobs:
           curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"confirmed"}'
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}"
           curl -fsS -X POST "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/summary" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"summary":"CI visit summary","diagnosis":"CI diagnosis","recommendations":"Follow-up"}'
+          curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"done"}'
           curl -fsS http://localhost:8080/api/v1/prescriptions -H "Authorization: Bearer $TOKEN"
           curl -fsS http://localhost:8080/api/v1/visit-summaries -H "Authorization: Bearer $TOKEN"
           SECOND_BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\"}")
