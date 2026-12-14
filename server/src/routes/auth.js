@@ -47,13 +47,13 @@ router.post('/refresh',async(req,res,next)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
-  const found=await client.query(`SELECT rt.id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.id,u.full_name,u.email,u.phone,u.role,u.is_active
+  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active
    FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
   const row=found.rows[0];
   if(row.revoked_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=$1',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_REUSE_DETECTED',message:'تم إنهاء الجلسة لأسباب أمنية. سجّل الدخول مجدداً.'});}
   if(new Date(row.expires_at)<=new Date()||!row.is_active){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
-  await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE id=$1',[row.id]);
+  await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE id=$1',[row.refresh_id]);
   const refreshToken=randomBytes(48).toString('base64url'),expiresAt=refreshExpiry();
   await client.query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[row.user_id,sha256(refreshToken),row.family_id,expiresAt]);
   await client.query('COMMIT');
