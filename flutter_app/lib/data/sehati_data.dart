@@ -14,6 +14,7 @@ class SehatiData {
   static Future<void> saveHealth(Map<String,dynamic> v)async{await _api.put('/api/v1/health-profile',body:v);}
   static Stream<List<Map<String,dynamic>>> patientAppointments()async*{yield _items(await _api.get('/api/v1/appointments'));}
   static Future<void> cancelAppointment(String id)async{await _api.patch('/api/v1/appointments/$id/cancel');}
+  static Future<Map<String,dynamic>> queueStatus(String id)async{final r=await _api.get('/api/v1/appointments/$id/queue-status');return r['item'] is Map<String,dynamic>?Map<String,dynamic>.from(r['item']):<String,dynamic>{};}
   static Stream<List<Map<String,dynamic>>> prescriptions()async*{yield _items(await _api.get('/api/v1/prescriptions'));}
   static Stream<List<Map<String,dynamic>>> medications()async*{yield _items(await _api.get('/api/v1/medication-plans'));}
   static Stream<List<Map<String,dynamic>>> conversations()async*{yield _items(await _api.get('/api/v1/conversations'));}
