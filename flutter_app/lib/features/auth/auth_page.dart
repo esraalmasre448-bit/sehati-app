@@ -21,7 +21,7 @@ class _AuthPageState extends State<AuthPage> {
     final c=await auth.createUserWithEmailAndPassword(email:email.text.trim(),password:pass.text);
     await c.user!.updateDisplayName(name.text.trim());
     await FirebaseFirestore.instance.collection('users').doc(c.user!.uid).set({
-     'uid':c.user!.uid,'name':name.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),
+     'name':name.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),
      'accountType':role,'createdAt':FieldValue.serverTimestamp(),'emailVerified':false,
     });
     await c.user!.sendEmailVerification();
