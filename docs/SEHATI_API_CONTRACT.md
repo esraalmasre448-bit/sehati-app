@@ -74,3 +74,12 @@ The Flutter screens currently still call Firebase. This document and shared API 
 - `POST /api/v1/appointments`: transactional booking with doctor approval/subscription checks and serialized daily queue.
 - `GET /api/v1/doctor/appointments` and `PATCH /api/v1/doctor/appointments/:id/status`: doctor-owned appointment management.
 - Apply database migration `002_health_profile_unique.sql` after the initial schema to enforce one primary health profile per patient.
+
+
+## Additional implemented endpoints
+- `GET/PUT /api/v1/doctor/profile` — authenticated doctor profile, specialty and schedule.
+- `POST /api/v1/doctor/prescriptions` — creates a prescription and medicine items transactionally for an existing patient.
+- `GET /api/v1/admin/doctors` — admin-only doctor approval queue.
+- `PATCH /api/v1/admin/doctors/:id/approval` — admin-only approval state transition.
+- `POST /api/v1/admin/doctors/:id/subscription` — admin-only subscription activation.
+- Admin accounts are not self-registerable and must be provisioned securely by an operator.
