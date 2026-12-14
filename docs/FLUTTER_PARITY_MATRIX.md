@@ -44,7 +44,7 @@ This checklist is a migration control document, not a claim that features are al
 6. Release artifacts are built and checksums recorded; iOS signing/App Store submission requires owner-controlled Apple Developer enrollment and signing.
 
 ## Current honest status (2026-12-14)
-The Flutter branch contains an early shared-app foundation: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password authentication UI, patient navigation, doctor directory/search/detail, basic health profile, read-only patient appointments/prescriptions, patient-owned family member management, and medication-plan create/read/archive/enable-disable UI. These are partial migrations, not feature parity. Medication plans do not yet schedule native alarms or notifications.
+The Flutter branch contains an early shared-app foundation: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password authentication UI, patient navigation, doctor directory/search/detail, basic health profile, read-only patient appointments/prescriptions, patient-owned family member management, medication-plan create/read/archive/enable-disable UI, authenticated patient booking through the existing HTTPS function, and a role-routed doctor/clinic appointment dashboard. These screens remain partial migrations. These are partial migrations, not feature parity. Medication plans do not yet schedule native alarms or notifications.
 
 Android CI run `49366347433`: dependency installation, analyzer, and widget tests passed; release APK build was still running at last inspection. iOS CI run `49366377640` was queued. No signed iOS distribution build or verified production-connected release exists.
 
