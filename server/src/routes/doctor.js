@@ -48,6 +48,50 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   }catch(e){next(e);}
 });
 
+router.get('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
+ try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"
+  FROM sehati.doctor_branches WHERE doctor_id=$1 ORDER BY is_primary DESC,created_at`,[req.user.id]);res.json({items:r.rows});}
+ catch(e){next(e);}
+});
+router.post('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
+ try{
+  const b=req.body||{},name=String(b.name||'').trim().slice(0,160),city=String(b.city||'').trim().slice(0,100),address=String(b.address||'').trim().slice(0,1000),phone=String(b.phone||'').trim().slice(0,32);
+  const lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
+  if(!city||!address||(lat!==null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(lng!==null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(lat===null)!==(lng===null))
+   return res.status(400).json({error:'VALIDATION_ERROR',message:'المدينة والعنوان والإحداثيات الصحيحة مطلوبة.'});
+  const client=await pool.connect();try{await client.query('BEGIN');const primary=b.isPrimary===true; if(primary)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
+   const r=await client.query(`INSERT INTO sehati.doctor_branches(doctor_id,name,city,address,latitude,longitude,phone,is_primary,working_hours)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
+    [req.user.id,name||null,city,address,lat,lng,phone||null,primary,JSON.stringify(b.workingHours||{})]);await client.query('COMMIT');res.status(201).json({item:r.rows[0]});
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+ }catch(e){next(e);}
+});
+router.put('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>{
+ try{
+  const b=req.body||{},lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
+  if((b.latitude!=null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(b.longitude!=null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(b.latitude!=null||b.longitude!=null)&&((b.latitude==null)!==(b.longitude==null)))
+   return res.status(400).json({error:'INVALID_COORDINATES',message:'إحداثيات الموقع غير صحيحة.'});
+  const client=await pool.connect();try{await client.query('BEGIN');if(b.isPrimary===true)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
+   const r=await client.query(`UPDATE sehati.doctor_branches SET name=COALESCE($3,name),city=COALESCE($4,city),address=COALESCE($5,address),
+    latitude=CASE WHEN $6::boolean THEN $7 ELSE latitude END,longitude=CASE WHEN $6::boolean THEN $8 ELSE longitude END,
+    phone=COALESCE($9,phone),is_primary=COALESCE($10,is_primary),working_hours=COALESCE($11::jsonb,working_hours),updated_at=now()
+    WHERE id=$1 AND doctor_id=$2 RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
+    [req.params.id,req.user.id,b.name==null?null:String(b.name).slice(0,160),b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),b.latitude!=null||b.longitude!=null,lat,lng,b.phone==null?null:String(b.phone).slice(0,32),typeof b.isPrimary==='boolean'?b.isPrimary:null,b.workingHours==null?null:JSON.stringify(b.workingHours)]);
+   if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'NOT_FOUND',message:'الفرع غير موجود.'});}
+   await client.query('COMMIT');res.json({item:r.rows[0]});
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+ }catch(e){next(e);}
+});
+router.delete('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>{
+ try{const r=await query('DELETE FROM sehati.doctor_branches WHERE id=$1 AND doctor_id=$2',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الفرع غير موجود.'});res.json({success:true});}
+ catch(e){next(e);}
+});
+router.get('/doctors/:id/branches',async(req,res,next)=>{
+ try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"
+  FROM sehati.doctor_branches WHERE doctor_id=$1 ORDER BY is_primary DESC,created_at`,[req.params.id]);res.json({items:r.rows});}
+ catch(e){next(e);}
+});
+
 router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
   const client=await pool.connect();
   try{
