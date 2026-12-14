@@ -19,7 +19,8 @@ router.post('/register', async (req, res, next) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const phone = String(req.body?.phone || '').trim().slice(0,32) || null;
     const password = String(req.body?.password || '');
-    const role = String(req.body?.accountType || 'patient').toLowerCase();
+    const requestedRole = String(req.body?.accountType || 'patient').toLowerCase();
+    const role = requestedRole === 'clinic' ? 'doctor' : requestedRole;
     if (name.length < 2 || !emailPattern.test(email) || password.length < 10 || !['patient','doctor'].includes(role)) {
       return res.status(400).json({ error:'VALIDATION_ERROR', message:'تحقق من الاسم والبريد وكلمة المرور ونوع الحساب. كلمة المرور 10 أحرف على الأقل.' });
     }
