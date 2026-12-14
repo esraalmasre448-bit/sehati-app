@@ -1,7 +1,7 @@
 package com.sehati.app
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -15,70 +15,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 
-/**
- * Specialty artwork:
- * - Existing WebP assets are decoded with edge-connected white matte removal.
- * - Only near-white pixels connected to the image edge are made transparent;
- *   white details inside the medical illustration are preserved.
- * - All remaining specialties use scalable Material vector artwork.
- */
-private fun decodeSpecialtyArtwork(context: android.content.Context, resourceId: Int): Bitmap? {
-    val decoded = BitmapFactory.decodeResource(context.resources, resourceId) ?: return null
-    val bitmap = decoded.copy(Bitmap.Config.ARGB_8888, true) ?: return decoded
-    val width = bitmap.width
-    val height = bitmap.height
-    if (width == 0 || height == 0) return bitmap
-
-    val pixels = IntArray(width * height)
-    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-    val visited = BooleanArray(pixels.size)
-    val queue = IntArray(pixels.size)
-    var head = 0
-    var tail = 0
-
-    fun isBackground(pixel: Int): Boolean {
-        val alpha = android.graphics.Color.alpha(pixel)
-        if (alpha == 0) return true
-        val red = android.graphics.Color.red(pixel)
-        val green = android.graphics.Color.green(pixel)
-        val blue = android.graphics.Color.blue(pixel)
-        val min = minOf(red, green, blue)
-        val max = maxOf(red, green, blue)
-        return min >= 238 && max - min <= 22
-    }
-
-    fun enqueue(index: Int) {
-        if (!visited[index] && isBackground(pixels[index])) {
-            visited[index] = true
-            queue[tail++] = index
-        }
-    }
-
-    for (x in 0 until width) {
-        enqueue(x)
-        enqueue((height - 1) * width + x)
-    }
-    for (y in 0 until height) {
-        enqueue(y * width)
-        enqueue(y * width + width - 1)
-    }
-
-    while (head < tail) {
-        val index = queue[head++]
-        pixels[index] = android.graphics.Color.TRANSPARENT
-        val x = index % width
-        val y = index / width
-        if (x > 0) enqueue(index - 1)
-        if (x + 1 < width) enqueue(index + 1)
-        if (y > 0) enqueue(index - width)
-        if (y + 1 < height) enqueue(index + width)
-    }
-
-    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-    if (decoded !== bitmap) decoded.recycle()
-    return bitmap
-}
-
+/** Uses the dedicated neon PNG artwork from icons.zip first; legacy WebP files are fallback only. */
 @Composable
 fun SpecImage(s: Spec, size: Dp) {
     val ctx = LocalContext.current
@@ -88,14 +25,14 @@ fun SpecImage(s: Spec, size: Dp) {
             "pregnant" -> "women"
             else -> s.img
         }
-        val candidates = listOf("spec_" + legacyKey, "sp_" + s.img)
+        val candidates = listOf("sp_" + s.img, "spec_" + legacyKey)
         candidates.firstNotNullOfOrNull { name ->
             ctx.resources.getIdentifier(name, "drawable", ctx.packageName).takeIf { it != 0 }
         } ?: 0
     }
 
     val artwork = remember(res) {
-        if (res != 0) decodeSpecialtyArtwork(ctx, res)?.asImageBitmap() else null
+        if (res != 0) BitmapFactory.decodeResource(ctx.resources, res)?.asImageBitmap() else null
     }
 
     if (artwork != null) {
