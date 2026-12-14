@@ -77,7 +77,6 @@ fun DeleteAccountSection(onDeleted: () -> Unit) {
                                                 cleanup.delete(bDb.collection("users").document(user.uid))
                                                 cleanup.delete(bDb.collection("doctors").document(user.uid))
                                                 cleanup.delete(bDb.collection("doctorPrivate").document(user.uid))
-                                                cleanup.delete(bDb.collection("subscriptions").document(user.uid))
                                                 cleanup.commit()
                                                     .addOnSuccessListener {
                                                         user.delete()
