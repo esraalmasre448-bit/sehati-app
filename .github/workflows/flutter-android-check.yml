@@ -35,6 +35,19 @@ jobs:
           flutter create --platforms=android --org com.sehati .
           python3 - <<'PY'
           from pathlib import Path
+          gradle = Path("android/build.gradle.kts")
+          if gradle.exists():
+              source = gradle.read_text()
+              source += """
+          
+          subprojects {
+              tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                  kotlinOptions.jvmTarget = "11"
+              }
+          }
+          """
+              gradle.write_text(source)
+          from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
           text = path.read_text()
           permissions = """
