@@ -1,0 +1,23 @@
+name: Sehati API checks
+on:
+  push:
+    paths:
+      - 'server/**'
+      - '.github/workflows/sehati-api.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/sehati-api.yml'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --ignore-scripts
+      - run: npm run check
