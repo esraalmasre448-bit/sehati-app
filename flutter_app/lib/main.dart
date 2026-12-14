@@ -102,7 +102,7 @@ class _LoginWithRefresh extends StatefulWidget {
 }
 class _LoginWithRefreshState extends State<_LoginWithRefresh> {
   @override
-  Widget build(BuildContext context) => const AuthPage();
+  Widget build(BuildContext context) => AuthPage(onAuthenticated: widget.onLogin);
 }
 
 class SehatiHomePage extends StatefulWidget {
