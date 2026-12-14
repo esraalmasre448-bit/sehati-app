@@ -45,9 +45,14 @@ class AuthRepository {
     return _userFrom(result);
   }
 
+  Future<void> resetPassword({required String email,required String code,required String newPassword}) async {
+    await _api.post('/api/v1/auth/reset-password',auth:false,body:{'email':email.trim(),'code':code.trim(),'newPassword':newPassword});
+  }
+
   Future<void> logout() async {
     try {
-      await _api.post('/api/v1/auth/logout');
+      final refresh = await _api.readRefreshToken();
+      await _api.post('/api/v1/auth/logout',body:{if(refresh!=null)'refreshToken':refresh});
     } finally {
       await _api.clearSession();
     }
@@ -60,6 +65,8 @@ class AuthRepository {
           'استجابة تسجيل الدخول لا تحتوي رمز جلسة صالحاً.');
     }
     await _api.saveAccessToken(token);
+    final refresh = result['refreshToken'];
+    if (refresh is String && refresh.isNotEmpty) await _api.saveRefreshToken(refresh);
   }
 
   Map<String, dynamic> _userFrom(Map<String, dynamic> result) {
