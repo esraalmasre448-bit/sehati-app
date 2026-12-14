@@ -87,6 +87,11 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>{
  late Future<List<Map<String,dynamic>>> future;
  @override void initState(){super.initState();future=SehatiData.patientAppointments().first;}
  void reload()=>setState(()=>future=SehatiData.patientAppointments().first);
+ Future<void> showQueue(String id)async{
+  try{final q=await SehatiData.queueStatus(id);if(!mounted)return;showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('حالة الدور'),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('رقم دورك: ${q['queueNumber']??'-'}'),Text('الدور الحالي: ${q['currentNumber']??'-'}'),Text('عدد المرضى قبلك: ${q['peopleAhead']??'-'}'),Text('الوقت المتوقع: ${q['time']??'-'}')]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))]));}
+  on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحميل حالة الدور.')));}
+ }
  Future<void> cancel(String id)async{
   final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('إلغاء الموعد؟'),content:const Text('هل تريد إلغاء طلب الموعد؟'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('رجوع')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('إلغاء الموعد'))]));
   if(yes!=true)return;
@@ -98,7 +103,7 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>{
   if(s.hasError)return const Center(child:Text('تعذر تحميل المواعيد.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
   if(s.data!.isEmpty)return const Center(child:Text('لا توجد مواعيد حالياً.'));
-  return RefreshIndicator(onRefresh:()async=>reload(),child:ListView(children:s.data!.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:ListTile(title:Text('${a['date']??''} • ${a['time']??''}'),subtitle:Text('الحالة: $status'),trailing:status=='pending'||status=='confirmed'?IconButton(tooltip:'إلغاء الموعد',icon:const Icon(Icons.event_busy),onPressed:()=>cancel(id)):null));}).toList()));
+  return RefreshIndicator(onRefresh:()async=>reload(),child:ListView(children:s.data!.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:ListTile(title:Text('${a['date']??''} • ${a['time']??''}'),subtitle:Text('الحالة: $status'),trailing:status=='pending'||status=='confirmed'?Wrap(children:[IconButton(tooltip:'حالة الدور',icon:const Icon(Icons.queue),onPressed:()=>showQueue(id)),IconButton(tooltip:'إلغاء الموعد',icon:const Icon(Icons.event_busy),onPressed:()=>cancel(id))]):null));}).toList()));
  }));
 }
 class PatientPrescriptionsPage extends StatelessWidget {
