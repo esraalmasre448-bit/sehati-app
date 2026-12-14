@@ -12,6 +12,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
   late final TabController tabs=TabController(length:2,vsync:this);
   final name=TextEditingController(),relation=TextEditingController(),medicine=TextEditingController(),dose=TextEditingController(),time=TextEditingController();
   bool busy=false;String message='';
+  List<Map<String,dynamic>> familyMembers=[];String? medicationFamilyId;
+  Future<void> _loadFamily()async{try{familyMembers=await load('/api/v1/family-members');if(mounted)setState((){});}catch(_){}}
   Future<List<Map<String,dynamic>>> load(String path)async{final r=await api.get(path);final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
   @override void dispose(){tabs.dispose();name.dispose();relation.dispose();medicine.dispose();dose.dispose();time.dispose();super.dispose();}
   Future<void> addFamily()async{
@@ -25,7 +27,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     final m=medicine.text.trim(),d=dose.text.trim(),t=time.text.trim();
     if(m.isEmpty||d.isEmpty||t.isEmpty){setState(()=>message='أدخل اسم الدواء والجرعة والوقت.');return;}
     setState((){busy=true;message='';});
-    try{await api.post('/api/v1/medication-plans',body:{'medicine':m,'dose':d,'time':t});medicine.clear();dose.clear();time.clear();setState(()=>message='تم حفظ خطة الدواء.');}
+    try{await api.post('/api/v1/medication-plans',body:{'medicine':m,'dose':d,'time':t,if(medicationFamilyId!=null)'familyMemberId':medicationFamilyId});medicine.clear();dose.clear();time.clear();setState(()=>message='تم حفظ خطة الدواء.');}
     on ApiException catch(e){setState(()=>message=e.message);}catch(_){setState(()=>message='تعذر حفظ الخطة.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -51,6 +53,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     TextField(controller:medicine,decoration:const InputDecoration(labelText:'اسم الدواء')),const SizedBox(height:8),
     TextField(controller:dose,decoration:const InputDecoration(labelText:'الجرعة')),const SizedBox(height:8),
     TextField(controller:time,decoration:const InputDecoration(labelText:'وقت التناول (مثال 08:00)')),const SizedBox(height:8),
+    DropdownButtonFormField<String?>(initialValue:medicationFamilyId,decoration:const InputDecoration(labelText:'لمن هذه الخطة؟'),items:[const DropdownMenuItem<String?>(value:null,child:Text('لي أنا')),...familyMembers.map((m)=>DropdownMenuItem<String?>(value:m['id'].toString(),child:Text((m['name']??'فرد العائلة').toString())))],onChanged:busy?(v){}:(v)=>setState(()=>medicationFamilyId=v)),const SizedBox(height:8),
     FilledButton(onPressed:busy?null:addMedication,child:const Text('حفظ خطة الدواء')),const SizedBox(height:8),
     const Text('حفظ الخطة لا يعني أن منبهاً أو إشعاراً قد تم جدولته على الجهاز.'),const Divider(height:28),
     FutureBuilder<List<Map<String,dynamic>>>(future:load('/api/v1/medication-plans'),builder:(context,s){
