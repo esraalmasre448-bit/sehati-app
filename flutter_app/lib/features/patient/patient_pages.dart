@@ -79,13 +79,26 @@ class _PatientHealthPageState extends State<PatientHealthPage> {
   ]);
  }));
 }
-class PatientAppointmentsPage extends StatelessWidget {
+class PatientAppointmentsPage extends StatefulWidget {
  const PatientAppointmentsPage({super.key});
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('مواعيدي')),body:StreamBuilder<List<Map<String,dynamic>>>(stream:SehatiData.patientAppointments(),builder:(context,s){
+ @override State<PatientAppointmentsPage> createState()=>_PatientAppointmentsPageState();
+}
+class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>{
+ late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=SehatiData.patientAppointments().first;}
+ void reload()=>setState(()=>future=SehatiData.patientAppointments().first);
+ Future<void> cancel(String id)async{
+  final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('إلغاء الموعد؟'),content:const Text('هل تريد إلغاء طلب الموعد؟'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('رجوع')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('إلغاء الموعد'))]));
+  if(yes!=true)return;
+  try{await SehatiData.cancelAppointment(id);if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إلغاء الموعد.')));reload();}}
+  on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إلغاء الموعد.')));}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('مواعيدي'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
   if(s.hasError)return const Center(child:Text('تعذر تحميل المواعيد.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
   if(s.data!.isEmpty)return const Center(child:Text('لا توجد مواعيد حالياً.'));
-  return ListView(children:s.data!.map((a)=>Card(child:ListTile(title:Text('${a['date']??''} • ${a['time']??''}'),subtitle:Text('الحالة: ${a['status']??''}')))).toList());
+  return RefreshIndicator(onRefresh:()async=>reload(),child:ListView(children:s.data!.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:ListTile(title:Text('${a['date']??''} • ${a['time']??''}'),subtitle:Text('الحالة: $status'),trailing:status=='pending'||status=='confirmed'?IconButton(tooltip:'إلغاء الموعد',icon:const Icon(Icons.event_busy),onPressed:()=>cancel(id)):null));}).toList()));
  }));
 }
 class PatientPrescriptionsPage extends StatelessWidget {
