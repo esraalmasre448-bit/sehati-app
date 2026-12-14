@@ -82,6 +82,32 @@ router.delete('/family-members/:id', requireRole('patient'), async(req,res,next)
   try {const r=await query('DELETE FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'فرد العائلة غير موجود.'});res.json({success:true});}
   catch(e){next(e);}
 });
+router.get('/family-members/:id/health-profile',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const member=await query('SELECT 1 FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);
+  if(!member.rowCount)return res.status(404).json({error:'FAMILY_MEMBER_NOT_FOUND',message:'فرد العائلة غير موجود.'});
+  const r=await query(`SELECT blood_type AS "bloodType",allergies,chronic_conditions AS conditions,medical_history AS "medicalHistory",surgeries,notes,data
+   FROM sehati.health_profiles WHERE owner_user_id=$1 AND family_member_id=$2 LIMIT 1`,[req.user.id,req.params.id]);
+  const p=r.rows[0]||null;if(p)p.emergencyContact=p.data?.emergencyContact||'';res.json({profile:p});
+ }catch(e){next(e);}
+});
+router.put('/family-members/:id/health-profile',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const member=await query('SELECT 1 FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);
+  if(!member.rowCount)return res.status(404).json({error:'FAMILY_MEMBER_NOT_FOUND',message:'فرد العائلة غير موجود.'});
+  const b=req.body||{};
+  await query(`INSERT INTO sehati.health_profiles(owner_user_id,family_member_id,blood_type,allergies,chronic_conditions,medical_history,surgeries,notes,data)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
+   ON CONFLICT(family_member_id) WHERE family_member_id IS NOT NULL
+   DO UPDATE SET blood_type=EXCLUDED.blood_type,allergies=EXCLUDED.allergies,chronic_conditions=EXCLUDED.chronic_conditions,
+    medical_history=EXCLUDED.medical_history,surgeries=EXCLUDED.surgeries,notes=EXCLUDED.notes,data=EXCLUDED.data,updated_at=now()`,
+   [req.user.id,req.params.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,
+    String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,
+    String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,
+    JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
+  res.json({success:true});
+ }catch(e){next(e);}
+});
 router.get('/medication-plans', requireRole('patient'), async(req,res,next)=>{
   try {const r=await query('SELECT id,medicine,dose,time_label AS time,active,archived,created_at AS "createdAt",updated_at AS "updatedAt" FROM sehati.medication_plans WHERE owner_user_id=$1 ORDER BY created_at DESC',[req.user.id]);res.json({items:r.rows});}
   catch(e){next(e);}
