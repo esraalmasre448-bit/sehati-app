@@ -1,10 +1,26 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehati_app/main.dart';
 
 void main() {
- testWidgets('shows clear Firebase setup guidance when platform config is absent', (tester) async {
-  await tester.pumpWidget(const SehatiApp(firebaseReady:false,firebaseError:'missing platform config'));
-  expect(find.text('إعداد Firebase غير مكتمل'), findsOneWidget);
-  expect(find.textContaining('sehati-92e5e'), findsOneWidget);
- });
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (call) async => null);
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null);
+  });
+
+  testWidgets('shows Arabic API login screen when no session exists', (tester) async {
+    await tester.pumpWidget(const SehatiApp());
+    await tester.pumpAndSettle();
+    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    expect(find.text('نسيت كلمة السر؟'), findsOneWidget);
+    expect(find.text('حساب صحتي'), findsOneWidget);
+  });
 }
