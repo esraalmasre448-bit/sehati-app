@@ -20,7 +20,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
   Future<void> addFamily()async{
     if(name.text.trim().isEmpty||relation.text.trim().isEmpty){setState(()=>message='اكتب الاسم وصلة القرابة.');return;}
     setState((){busy=true;message='';});
-    try{await api.post('/api/v1/family-members',body:{'name':name.text.trim(),'relation':relation.text.trim()});name.clear();relation.clear();setState(()=>message='تمت إضافة فرد العائلة.');}
+    try{await api.post('/api/v1/family-members',body:{'name':name.text.trim(),'relation':relation.text.trim()});name.clear();relation.clear();setState(()=>message='تمت إضافة فرد العائلة.');_loadFamily();}
     on ApiException catch(e){setState(()=>message=e.message);}catch(_){setState(()=>message='تعذرت الإضافة.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -59,6 +59,6 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     const Text('حفظ الخطة لا يعني أن منبهاً أو إشعاراً قد تم جدولته على الجهاز.'),const Divider(height:28),
     FutureBuilder<List<Map<String,dynamic>>>(future:load('/api/v1/medication-plans'),builder:(context,s){
       if(s.hasError)return const Text('تعذر تحميل خطط الأدوية.');if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Text('لا توجد خطط أدوية محفوظة.');
-      return Column(children:s.data!.map((d){final archived=d['archived']==true,active=d['active']==true;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.medication)),title:Text((d['medicine']??'دواء').toString()),subtitle:Text('${d['dose']??''} • ${d['time']??''}${archived?' • مؤرشف':''}'),trailing:archived?const Icon(Icons.archive_outlined):Switch(value:active,onChanged:(v)=>setMedicationState(d['id'].toString(),v,false)),onLongPress:archived?null:()=>setMedicationState(d['id'].toString(),false,true)));}).toList());
+      return Column(children:s.data!.map((d){final archived=d['archived']==true,active=d['active']==true;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.medication)),title:Text((d['medicine']??'دواء').toString()),subtitle:Text('${d['dose']??''} • ${d['time']??''}${(d['familyMemberName']??'').toString().isNotEmpty?' • ${d['familyMemberName']}':''}${archived?' • مؤرشف':''}'),trailing:archived?const Icon(Icons.archive_outlined):Switch(value:active,onChanged:(v)=>setMedicationState(d['id'].toString(),v,false)),onLongPress:archived?null:()=>setMedicationState(d['id'].toString(),false,true)));}).toList());
     })]);
 }
