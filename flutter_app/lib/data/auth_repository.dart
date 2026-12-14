@@ -1,4 +1,4 @@
-import '../../core/api/api_client.dart';
+import '../core/api/api_client.dart';
 
 /// Authentication adapter for the future first-party Sehati API.
 /// Expected successful login/register payload: {"accessToken":"...","user":{...}}.
