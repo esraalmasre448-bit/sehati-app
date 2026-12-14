@@ -5,7 +5,7 @@ This folder contains the first PostgreSQL-backed API service. It is not yet a pr
 ## Local validation
 - Node.js 20+
 - PostgreSQL 15+
-- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`, then `../database/migrations/004_password_reset_codes.sql`, then `../database/migrations/005_medical_file_uploads.sql`, then `../database/migrations/006_unique_primary_doctor_branch.sql`, then `../database/migrations/007_unique_family_health_profile.sql`
+- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`, then `../database/migrations/004_password_reset_codes.sql`, then `../database/migrations/005_medical_file_uploads.sql`, then `../database/migrations/006_unique_primary_doctor_branch.sql`, then `../database/migrations/007_unique_family_health_profile.sql`, then `../database/migrations/008_medical_file_shares.sql`
 - Copy `.env.example` to a private environment file and set a unique `JWT_ACCESS_SECRET` (32+ random bytes) and private `DATABASE_URL`.
 - From this directory: `npm install`, then `npm run check`, then `npm start`.
 
@@ -33,4 +33,4 @@ Configure the S3-compatible bucket before enabling medical file uploads:
 - Optional `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` for compatible providers.
 - The bucket must be private, enforce TLS, and have CORS allowing the production app origins to PUT signed uploads. Never expose bucket credentials to the mobile app.
 - Upload URLs expire after five minutes; download URLs expire after two minutes. Pending upload records expire after ten minutes. Configure a lifecycle policy to clean abandoned objects under `medical-files/`.
-- Files are limited to 20 MB and PDF/JPEG/PNG/WebP/DICOM MIME types. The API verifies object size and MIME type before adding a file to the medical record.
+- Files are limited to 20 MB and PDF/JPEG/PNG/WebP/DICOM MIME types. The API verifies object size and MIME type before adding a file to the medical record. Patients must explicitly share each file with a doctor; shares can be revoked and expire after 30 days.
