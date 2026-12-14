@@ -37,7 +37,7 @@ class _MedicalFilesPageState extends State<MedicalFilesPage>{
    final doctors=eligible['items'] is List?(eligible['items'] as List).whereType<Map>().toList():<Map>[];
    final shares=current['items'] is List?(current['items'] as List).whereType<Map>().toList():<Map>[];
    if(!mounted)return;
-   await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+   await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
     title:const Text('مشاركة الملف الطبي'),
     content:SizedBox(width:360,child:ListView(shrinkWrap:true,children:[
      const Text('الأطباء الذين لديك معهم موعد مؤكد أو مكتمل:'),
