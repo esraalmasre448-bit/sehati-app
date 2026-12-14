@@ -103,3 +103,25 @@ class PatientPrescriptionsPage extends StatelessWidget {
   }).toList());
  }));
 }
+
+class PatientProfilePage extends StatefulWidget {
+ const PatientProfilePage({super.key});
+ @override State<PatientProfilePage> createState()=>_PatientProfilePageState();
+}
+class _PatientProfilePageState extends State<PatientProfilePage>{
+ final api=ApiClient();final birth=TextEditingController(),city=TextEditingController(),address=TextEditingController(),emergency=TextEditingController();
+ String name='',email='',gender='';bool loading=true,saving=false;String message='';
+ @override void initState(){super.initState();_load();}
+ @override void dispose(){for(final c in [birth,city,address,emergency]){c.dispose();}api.close();super.dispose();}
+ Future<void> _load()async{try{final r=await api.get('/api/v1/patients/me/profile');final p=r['profile'] as Map<String,dynamic>?;if(p!=null){name=(p['name']??'').toString();email=(p['email']??'').toString();birth.text=(p['birthDate']??'').toString();city.text=(p['city']??'').toString();address.text=(p['address']??'').toString();emergency.text=(p['emergencyPhone']??'').toString();gender=(p['gender']??'').toString();}}on ApiException catch(e){message=e.message;}catch(_){message='تعذر تحميل الملف الشخصي.';}finally{if(mounted)setState(()=>loading=false);}}
+ Future<void> _save()async{setState(()=>saving=true);try{await api.put('/api/v1/patients/me/profile',body:{'birthDate':birth.text.trim().isEmpty?null:birth.text.trim(),'gender':gender.isEmpty?null:gender,'city':city.text.trim(),'address':address.text.trim(),'emergencyPhone':emergency.text.trim()});if(mounted)setState(()=>message='تم حفظ بياناتك الشخصية.');}on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر حفظ البيانات.');}finally{if(mounted)setState(()=>saving=false);}}
+ Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,decoration:InputDecoration(labelText:label)));
+ @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('بياناتي الشخصية')),body:ListView(padding:const EdgeInsets.all(16),children:[
+  ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(name),subtitle:Text(email)),
+  field(birth,'تاريخ الميلاد (YYYY-MM-DD)'),
+  DropdownButtonFormField<String>(initialValue:const ['male','female'].contains(gender)?gender:null,decoration:const InputDecoration(labelText:'الجنس'),items:const[DropdownMenuItem(value:'male',child:Text('ذكر')),DropdownMenuItem(value:'female',child:Text('أنثى'))],onChanged:(v)=>setState(()=>gender=v??'')),
+  const SizedBox(height:10),field(city,'المدينة'),field(address,'العنوان'),field(emergency,'رقم للطوارئ'),
+  if(message.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(message)),
+  FilledButton(onPressed:saving?null:_save,child:Text(saving?'جارٍ الحفظ...':'حفظ البيانات'))
+ ]));}
+}
