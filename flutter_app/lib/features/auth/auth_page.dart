@@ -132,8 +132,7 @@ class _AuthPageState extends State<AuthPage> {
             TextFormField(controller: email,
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
               keyboardType: TextInputType.emailAddress,
-              validator: (v) => v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+
-                ? 'أدخل بريداً صحيحاً' : null),
+              validator: (v) => v == null || !v.contains('@') || !v.contains('.') ? 'أدخل بريداً صحيحاً' : null),
             TextFormField(controller: pass, obscureText: !visible,
               decoration: InputDecoration(labelText: 'كلمة السر',
                 suffixIcon: IconButton(
