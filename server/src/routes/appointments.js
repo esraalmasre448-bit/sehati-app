@@ -79,7 +79,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
 router.get('/appointments/:id/queue-status',requireRole('patient'),async(req,res,next)=>{
  try{
   const r=await query(`SELECT a.id,a.queue_number AS "queueNumber",a.appointment_date AS date,a.appointment_time AS time,
-    a.status,q.current_number AS "currentNumber",GREATEST(a.queue_number-q.current_number-1,0) AS "peopleAhead"
+    a.status,q.current_number AS "currentNumber",(SELECT count(*)::int FROM sehati.appointments ahead WHERE ahead.doctor_id=a.doctor_id AND ahead.appointment_date=a.appointment_date AND ahead.queue_number>q.current_number AND ahead.queue_number<a.queue_number AND ahead.status='confirmed') AS "peopleAhead"
    FROM sehati.appointments a JOIN sehati.daily_queues q ON q.doctor_id=a.doctor_id AND q.queue_date=a.appointment_date
    WHERE a.id=$1 AND a.patient_id=$2`,[req.params.id,req.user.id]);
   if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الموعد غير موجود.'});
@@ -89,7 +89,7 @@ router.get('/appointments/:id/queue-status',requireRole('patient'),async(req,res
 router.get('/doctor/queues',requireRole('doctor'),async(req,res,next)=>{
  try{
   const date=String(req.query.date||'');
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
   const r=await query(`SELECT q.queue_date AS date,q.current_number AS "currentNumber",q.last_number AS "lastNumber",
     COALESCE(json_agg(json_build_object('id',a.id,'patientId',a.patient_id,'patientName',a.patient_name_snapshot,'number',a.queue_number,'time',a.appointment_time,'status',a.status) ORDER BY a.queue_number) FILTER(WHERE a.id IS NOT NULL),'[]') AS items
    FROM sehati.daily_queues q LEFT JOIN sehati.appointments a ON a.doctor_id=q.doctor_id AND a.appointment_date=q.queue_date
@@ -101,19 +101,19 @@ router.post('/doctor/queues/next',requireRole('doctor'),async(req,res,next)=>{
  const client=await pool.connect();
  try{
   const date=String(req.body?.date||'');
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
   await client.query('BEGIN');
   const q=await client.query('SELECT id,current_number,last_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[req.user.id,date]);
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'QUEUE_NOT_FOUND',message:'لا يوجد طابور لهذا اليوم.'});}
   const current=Number(q.rows[0].current_number);
-  const next=await client.query(`SELECT id,patient_id AS "patientId",patient_name_snapshot AS "patientName",queue_number AS number,appointment_time AS time
+  const nextPatient=await client.query(`SELECT id,patient_id AS "patientId",patient_name_snapshot AS "patientName",queue_number AS number,appointment_time AS time
    FROM sehati.appointments WHERE doctor_id=$1 AND appointment_date=$2 AND queue_number>$3 AND status='confirmed'
    ORDER BY queue_number LIMIT 1`,[req.user.id,date,current]);
-  if(!next.rowCount){await client.query('ROLLBACK');return res.status(200).json({item:null,message:'لا يوجد مريض مؤكد تالٍ في الطابور.'});}
-  await client.query('UPDATE sehati.daily_queues SET current_number=$2,updated_at=now() WHERE id=$1',[q.rows[0].id,next.rows[0].number]);
+  if(!nextPatient.rowCount){await client.query('ROLLBACK');return res.status(200).json({item:null,message:'لا يوجد مريض مؤكد تالٍ في الطابور.'});}
+  await client.query('UPDATE sehati.daily_queues SET current_number=$2,updated_at=now() WHERE id=$1',[q.rows[0].id,nextPatient.rows[0].number]);
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-   VALUES($1,'اقترب دورك','حان وقت الاستعداد لمراجعة الطبيب',jsonb_build_object('type','queue','appointmentId',$2::text,'queueNumber',$3))`,[next.rows[0].patientId,next.rows[0].id,next.rows[0].number]);
-  await client.query('COMMIT');res.json({item:next.rows[0]});
+   VALUES($1,'اقترب دورك','حان وقت الاستعداد لمراجعة الطبيب',jsonb_build_object('type','queue','appointmentId',$2::text,'queueNumber',$3::int))`,[nextPatient.rows[0].patientId,nextPatient.rows[0].id,nextPatient.rows[0].number]);
+  await client.query('COMMIT');res.json({item:nextPatient.rows[0]});
  }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
  finally{client.release();}
 });
