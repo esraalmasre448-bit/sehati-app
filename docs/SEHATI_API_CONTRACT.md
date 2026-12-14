@@ -108,3 +108,9 @@ The Flutter screens currently still call Firebase. This document and shared API 
 - SMTP is required for password recovery.
 - Private S3-compatible object storage is required for medical files.
 - Push delivery and payment processing are intentionally not simulated: they require a chosen provider and credentials.
+
+
+## Appointment queues
+- `GET /api/v1/doctor/queues?date=YYYY-MM-DD` returns the authenticated doctor's queue for a date.
+- `POST /api/v1/doctor/queues/next` advances the current queue to the next confirmed appointment and notifies the patient.
+- `GET /api/v1/appointments/:id/queue-status` returns the patient's queue number, current number, and confirmed patients ahead.
