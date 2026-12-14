@@ -56,7 +56,7 @@ router.get('/doctor/analytics',requireRole('doctor'),async(req,res,next)=>{
   if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب أو الاشتراك غير فعال.'});
   const to=String(req.query.to||new Date().toISOString().slice(0,10));
   const from=String(req.query.from||new Date(Date.now()-29*86400000).toISOString().slice(0,10));
-  const valid=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00Z'));
+  const valid=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
   if(!valid(from)||!valid(to)||from>to||(Date.parse(to)-Date.parse(from))/86400000>366)
    return res.status(400).json({error:'INVALID_DATE_RANGE',message:'الفترة الزمنية غير صالحة أو تتجاوز سنة.'});
   const summary=await query(`SELECT count(*)::int AS total,
