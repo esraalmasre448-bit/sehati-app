@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router=Router();
-router.use(requireAuth,requireRole('admin'));
+router.use('/admin',requireAuth,requireRole('admin'));
 
 router.get('/admin/doctors',async(req,res,next)=>{
   try{
