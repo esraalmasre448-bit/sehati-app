@@ -5,7 +5,7 @@ This folder contains the first PostgreSQL-backed API service. It is not yet a pr
 ## Local validation
 - Node.js 20+
 - PostgreSQL 15+
-- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`
+- Apply `../database/migrations/001_initial_sehati_schema.sql`, then `../database/migrations/002_health_profile_unique.sql`, then `../database/migrations/003_seed_arabic_specialties.sql`, then `../database/migrations/004_password_reset_codes.sql`
 - Copy `.env.example` to a private environment file and set a unique `JWT_ACCESS_SECRET` (32+ random bytes) and private `DATABASE_URL`.
 - From this directory: `npm install`, then `npm run check`, then `npm start`.
 
