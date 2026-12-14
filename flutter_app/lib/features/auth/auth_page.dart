@@ -4,15 +4,13 @@ import '../../core/api/api_config.dart';
 import '../../data/auth_repository.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, required this.onAuthenticated});
+  final VoidCallback onAuthenticated;
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
 
 class _AuthPageState extends State<AuthPage> {
-  final VoidCallback onAuthenticated;
-  const AuthPage({super.key, required this.onAuthenticated});
-
   final form = GlobalKey<FormState>();
   final name = TextEditingController();
   final phone = TextEditingController();
