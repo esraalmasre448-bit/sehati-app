@@ -1,11 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
 import 'features/patient/family_medication_page.dart';
+import 'features/doctor/doctor_dashboard_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -113,8 +115,31 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.data == null) return const AuthPage();
-        return const SehatiHomePage();
+        final user = snapshot.data;
+        if (user == null) return const AuthPage();
+        return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          future: FirebaseFirestore.instance.collection('users').doc(user.uid).get(),
+          builder: (context, profile) {
+            if (profile.connectionState == ConnectionState.waiting) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            if (profile.hasError || !profile.hasData || !profile.data!.exists) {
+              return Scaffold(
+                body: Center(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('تعذر تحميل ملف الحساب.'),
+                    const SizedBox(height: 8),
+                    FilledButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('تسجيل الخروج')),
+                  ]),
+                )),
+              );
+            }
+            final role = profile.data!.data()?['accountType'];
+            if (role == 'doctor' || role == 'clinic') return const DoctorDashboardPage();
+            return const SehatiHomePage();
+          },
+        );
       },
     );
   }
