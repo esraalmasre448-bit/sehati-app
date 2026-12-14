@@ -42,6 +42,9 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     if(doctor.work_days.length&&!doctor.work_days.map(Number).includes(day)){
       await client.query('ROLLBACK');return res.status(200).json({status:'DAY_OFF'});
     }
+    await client.query(`INSERT INTO sehati.daily_queues(doctor_id,queue_date) VALUES($1,$2)
+      ON CONFLICT(doctor_id,queue_date) DO NOTHING`,[doctorId,date]);
+    const q=await client.query('SELECT last_number,current_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[doctorId,date]);
     const duplicate=await client.query(`SELECT queue_number,appointment_time,status FROM sehati.appointments
       WHERE patient_id=$1 AND doctor_id=$2 AND appointment_date=$3 AND status IN ('pending','confirmed')
       ORDER BY created_at DESC LIMIT 1`,[req.user.id,doctorId,date]);
@@ -49,9 +52,6 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       const d=duplicate.rows[0];await client.query('ROLLBACK');
       return res.json({status:d.status==='confirmed'?'EXIST':'PENDING_EXIST',number:d.queue_number,time:d.appointment_time});
     }
-    await client.query(`INSERT INTO sehati.daily_queues(doctor_id,queue_date) VALUES($1,$2)
-      ON CONFLICT(doctor_id,queue_date) DO NOTHING`,[doctorId,date]);
-    const q=await client.query('SELECT last_number,current_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[doctorId,date]);
     const last=Number(q.rows[0].last_number),current=Number(q.rows[0].current_number),capacity=Math.min(500,Math.max(1,Number(doctor.capacity)));
     if(last>=capacity){await client.query('ROLLBACK');return res.json({status:'CAPACITY'});}
     const step=Math.min(180,Math.max(10,Number(doctor.slot_minutes)));
