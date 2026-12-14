@@ -56,7 +56,18 @@ fun SpecImage(s: Spec, size: Dp) {
         "xray", "lab", "tumor", "tumor_surgery" -> Icons.Filled.Science
         "thyroid", "blood", "virus", "allergy", "thyroid_surgery" -> Icons.Filled.Biotech
         "kidney", "bladder", "liver", "organs" -> Icons.Filled.WaterDrop
-        "family", "steth", "tooth" -> Icons.Filled.MedicalServices
+        "family", "steth", "tooth", "anesthesia", "occupational", "travel_medicine" -> Icons.Filled.MedicalServices
+        "geriatrics", "palliative" -> Icons.Filled.Favorite
+        "public_health", "forensic" -> Icons.Filled.Science
+        "pain", "breast_surgery", "vascular_surgery" -> Icons.Filled.Healing
+        "sleep" -> Icons.Filled.AccessTime
+        "rehab" -> Icons.Filled.DirectionsRun
+        "genetics", "metabolic", "transplant" -> Icons.Filled.Biotech
+        "pediatric_cardiology", "maternal_fetal" -> Icons.Filled.Favorite
+        "pediatric_neurology", "child_psych" -> Icons.Filled.Psychology
+        "pediatric_oncology", "interventional_radiology", "nuclear_medicine",
+        "pathology", "clinical_pathology", "radiation_oncology" -> Icons.Filled.Science
+        "colorectal" -> Icons.Filled.Restaurant
         else -> Icons.Filled.MedicalServices
     }
 
