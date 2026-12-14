@@ -34,7 +34,7 @@ class MedicationReminderService {
    android:AndroidNotificationDetails('sehati_medication_reminders','تذكير الأدوية',channelDescription:'تذكيرات مواعيد تناول الأدوية',importance:Importance.max,priority:Priority.high,category:AndroidNotificationCategory.reminder),
    iOS:DarwinNotificationDetails(presentAlert:true,presentBadge:true,presentSound:true),
   );
-  await _plugin.zonedSchedule(_stableId(id),'موعد الدواء','حان وقت تناول: $medicine',next,details,androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,matchDateTimeComponents:DateTimeComponents.time);
+  await _plugin.zonedSchedule(_stableId(id),'موعد الدواء','حان وقت تناول: $medicine',next,details,androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,matchDateTimeComponents:DateTimeComponents.time);
  }
  static Future<void> cancel(String id)async{await initialize();await _plugin.cancel(_stableId(id));}
 }
