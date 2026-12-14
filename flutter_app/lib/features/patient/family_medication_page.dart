@@ -14,8 +14,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
   final name=TextEditingController(),relation=TextEditingController(),medicine=TextEditingController(),dose=TextEditingController(),time=TextEditingController();
   bool busy=false;String message='';
   List<Map<String,dynamic>> familyMembers=[];String? medicationFamilyId;
-  @override void initState(){super.initState();_loadFamily();}
+  @override void initState(){super.initState();_loadFamily();_syncReminders();}
   Future<void> _loadFamily()async{try{familyMembers=await load('/api/v1/family-members');if(mounted)setState((){});}catch(_){}}
+  Future<void> _syncReminders()async{try{final plans=await load('/api/v1/medication-plans');for(final p in plans){if(p['active']==true&&p['archived']!=true){try{await MedicationReminderService.schedule(id:p['id'].toString(),medicine:(p['medicine']??'دواء').toString(),time:(p['time']??'08:00').toString());}catch(_){}}}}catch(_){}}
   Future<List<Map<String,dynamic>>> load(String path)async{final r=await api.get(path);final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
   @override void dispose(){tabs.dispose();name.dispose();relation.dispose();medicine.dispose();dose.dispose();time.dispose();super.dispose();}
   Future<void> addFamily()async{
