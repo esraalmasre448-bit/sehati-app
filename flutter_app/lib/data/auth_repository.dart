@@ -51,8 +51,7 @@ class AuthRepository {
 
   Future<void> logout() async {
     try {
-      final refresh = await _api.readRefreshToken();
-      await _api.post('/api/v1/auth/logout',body:{if(refresh!=null)'refreshToken':refresh});
+      await _api.post('/api/v1/auth/logout');
     } finally {
       await _api.clearSession();
     }
