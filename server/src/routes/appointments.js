@@ -67,6 +67,9 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       [req.user.id,doctorId,date,slot,timeLabel(slot),next,visitType==='FOLLOW_UP'?'follow_up':'consultation',note,
        beneficiaryName||p.full_name,doctor.full_name,doctor.clinic_name,doctor.address]);
     await client.query('UPDATE sehati.daily_queues SET last_number=$3,updated_at=now() WHERE doctor_id=$1 AND queue_date=$2',[doctorId,date,next]);
+    await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
+      VALUES($1,'طلب حجز جديد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text))`,
+      [doctorId,'طلب حجز جديد من '+p.full_name+' بتاريخ '+date,inserted.rows[0].id]);
     await client.query('COMMIT');
     return res.status(201).json({status:'OK',appointmentId:inserted.rows[0].id,number:next,time:timeLabel(slot),date});
   }catch(error){await client.query('ROLLBACK').catch(()=>{});next(error);}
@@ -98,8 +101,12 @@ router.patch('/doctor/appointments/:id/status',requireRole('doctor'),async(req,r
     const r=await query(`UPDATE sehati.appointments SET status=$3 WHERE id=$1 AND doctor_id=$2
       AND (($3='confirmed' AND status='pending') OR ($3='cancelled' AND status IN ('pending','confirmed'))
         OR ($3='done' AND status='confirmed') OR ($3='rejected' AND status='pending') OR ($3='no_show' AND status='confirmed'))
-      RETURNING id,upper(status) AS status`,[req.params.id,req.user.id,status]);
+      RETURNING id,patient_id AS "patientId",upper(status) AS status`,[req.params.id,req.user.id,status]);
     if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND_OR_INVALID_TRANSITION',message:'الموعد غير موجود أو لا يمكن تغيير حالته.'});
+    const labels={confirmed:'تم تأكيد موعدك.',cancelled:'تم إلغاء موعدك.',done:'تم إنهاء الزيارة.',rejected:'تم رفض طلب الموعد.',no_show:'تم تسجيل عدم الحضور.'};
+    await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
+      VALUES($1,'تحديث الموعد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text,'status',$4))`,
+      [r.rows[0].patientId,labels[status],r.rows[0].id,status]);
     res.json({item:r.rows[0]});
   }catch(e){next(e);}
 });
