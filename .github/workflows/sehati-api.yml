@@ -108,6 +108,7 @@ jobs:
           curl -fsS -X DELETE "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
           curl -fsS "http://localhost:8080/api/v1/doctor/patients/$PATIENT_ID/medical-files" -H "Authorization: Bearer $DOCTOR_TOKEN"
           curl -fsS http://localhost:8080/api/v1/visit-summaries -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/doctor/analytics -H "Authorization: Bearer $DOCTOR_TOKEN"
           SECOND_BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\"}")
           SECOND_APPOINTMENT_ID=$(printf '%s' "$SECOND_BOOKING" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).appointmentId")
           curl -fsS -X PATCH "http://localhost:8080/api/v1/appointments/$SECOND_APPOINTMENT_ID/cancel" -H "Authorization: Bearer $TOKEN"
