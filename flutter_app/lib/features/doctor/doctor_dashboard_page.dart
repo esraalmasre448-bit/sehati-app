@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
+import '../patient/communication_pages.dart';
+import 'doctor_profile_page.dart';
 
 class DoctorDashboardPage extends StatefulWidget {
-  const DoctorDashboardPage({super.key,required this.onLogout});
+  const DoctorDashboardPage({super.key,required this.userId,required this.onLogout});
+  final String userId;
   final Future<void> Function() onLogout;
   @override State<DoctorDashboardPage> createState()=>_DoctorDashboardPageState();
 }
@@ -18,9 +21,9 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
     catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر التحديث.')));}
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('لوحة الطبيب'),actions:[IconButton(onPressed:widget.onLogout,icon:const Icon(Icons.logout),tooltip:'تسجيل الخروج')]),
+    appBar:AppBar(title:const Text('لوحة الطبيب'),actions:[IconButton(tooltip:'المحادثات',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationListPage(userId:widget.userId))),icon:const Icon(Icons.chat_bubble_outline)),IconButton(tooltip:'ملف الطبيب',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorProfilePage())),icon:const Icon(Icons.medical_information_outlined)),IconButton(onPressed:widget.onLogout,icon:const Icon(Icons.logout),tooltip:'تسجيل الخروج')]),
     body:FutureBuilder<List<Map<String,dynamic>>>(future:appointments,builder:(context,s){
-      if(s.hasError){final error=s.error;return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('تعذر تحميل المواعيد.'),if(error is ApiException)Text(error.message),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));}
+      if(s.hasError){final error=s.error;final inactive=error is ApiException&&error.statusCode==403;return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(inactive?Icons.hourglass_top:Icons.error_outline,size:42),const SizedBox(height:12),Text(inactive?'حساب الطبيب بانتظار الاعتماد أو تفعيل الاشتراك.':'تعذر تحميل المواعيد.'),if(error is ApiException)Text(error.message,textAlign:TextAlign.center),if(inactive)FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorProfilePage())),child:const Text('إكمال ملف الطبيب')),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));}
       if(!s.hasData)return const Center(child:CircularProgressIndicator());
       final docs=s.data!;final pending=docs.where((d)=>d['status']=='PENDING').length;final confirmed=docs.where((d)=>d['status']=='CONFIRMED').length;
       return RefreshIndicator(onRefresh:()async=>_refresh(),child:ListView(padding:const EdgeInsets.all(16),children:[
