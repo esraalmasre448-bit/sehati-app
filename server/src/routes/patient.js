@@ -26,6 +26,32 @@ router.get('/specialties', async (_req,res,next) => {
   try { const r=await query('SELECT id,name_ar AS name,name_en AS "nameEn",icon_key AS "iconKey" FROM sehati.specialties WHERE is_active=true ORDER BY sort_order,name_ar'); res.json({items:r.rows}); }
   catch(e){next(e);}
 });
+
+router.get('/health-profile', requireRole('patient'), async(req,res,next)=>{
+  try { const r=await query(`SELECT blood_type AS "bloodType",allergies,chronic_conditions AS conditions,medical_history AS "medicalHistory",surgeries,notes,data FROM sehati.health_profiles WHERE owner_user_id=$1 AND family_member_id IS NULL ORDER BY updated_at DESC LIMIT 1`,[req.user.id]);res.json({profile:r.rows[0]||null});}
+  catch(e){next(e);}
+});
+router.put('/health-profile', requireRole('patient'), async(req,res,next)=>{
+  try {
+    const b=req.body||{};
+    const r=await query(`INSERT INTO sehati.health_profiles(owner_user_id,blood_type,allergies,chronic_conditions,medical_history,surgeries,notes,data)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+      ON CONFLICT DO NOTHING RETURNING id`,[req.user.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
+    if(!r.rowCount){
+      await query(`UPDATE sehati.health_profiles SET blood_type=$2,allergies=$3,chronic_conditions=$4,medical_history=$5,surgeries=$6,notes=$7,data=$8::jsonb,updated_at=now()
+        WHERE owner_user_id=$1 AND family_member_id IS NULL`,[req.user.id,String(b.bloodType||'').slice(0,8)||null,String(b.allergies||'').slice(0,2000)||null,String(b.conditions||'').slice(0,2000)||null,String(b.medicalHistory||'').slice(0,4000)||null,String(b.surgeries||'').slice(0,2000)||null,String(b.notes||'').slice(0,4000)||null,JSON.stringify({emergencyContact:String(b.emergencyContact||'').slice(0,32)})]);
+    }
+    res.json({success:true});
+  } catch(e){next(e);}
+});
+router.get('/prescriptions', requireRole('patient'), async(req,res,next)=>{
+  try {const r=await query(`SELECT p.id,p.diagnosis,p.instructions,p.issued_at AS "createdAt",p.status,
+    COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
+    FROM sehati.prescriptions p LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
+    WHERE p.patient_id=$1 GROUP BY p.id ORDER BY p.issued_at DESC LIMIT 200`,[req.user.id]);res.json({items:r.rows});}
+  catch(e){next(e);}
+});
+
 router.get('/patients/me/profile', requireRole('patient'), async (req,res,next) => {
   try { const r=await query('SELECT u.full_name AS name,u.email,u.phone,p.birth_date AS "birthDate",p.gender,p.blood_type AS "bloodType",p.city,p.address,p.emergency_phone AS "emergencyPhone",p.extra FROM sehati.users u JOIN sehati.patient_profiles p ON p.user_id=u.id WHERE u.id=$1',[req.user.id]); res.json({profile:r.rows[0]||null}); }
   catch(e){next(e);}
