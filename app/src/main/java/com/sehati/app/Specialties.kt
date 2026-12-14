@@ -1,6 +1,6 @@
 package com.sehati.app
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -133,12 +136,6 @@ fun AllSpecialtiesScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Image(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.spec_heart),
-                    contentDescription = "شعار التخصصات الطبية",
-                    modifier = Modifier.width(124.dp).height(112.dp),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     Text(
                         "التخصصات الطبية",
@@ -155,6 +152,7 @@ fun AllSpecialtiesScreen(
                         textAlign = TextAlign.End
                     )
                 }
+                SpecialtyHeroArt(Modifier.width(158.dp).height(112.dp))
             }
             Row(
                 Modifier.fillMaxWidth()
@@ -228,10 +226,10 @@ fun AllSpecialtiesScreen(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
+            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", true, Modifier.weight(1f)) { }
+            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, Modifier.weight(1f), onBack)
             SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
-            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", true, Modifier.weight(1f), onBack)
-            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", false, Modifier.weight(1f)) { }
+            SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
         }
     }
 }
@@ -273,7 +271,7 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.fillMaxWidth()
-                .height(91.dp)
+                .height(82.dp)
                 .background(
                     Brush.linearGradient(listOf(Color(0xFF102B4A), Color(0xFF061329), Color(0xFF101A3B))),
                     RoundedCornerShape(19.dp)
@@ -293,7 +291,7 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                SpecImage(s, 68.dp)
+                SpecImage(s, 70.dp)
             }
         }
         Box(
@@ -307,19 +305,60 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
                     Brush.horizontalGradient(listOf(Color(0xFF246DB5), Color(0xFF70CFFF), Color(0xFF246DB5))),
                     RoundedCornerShape(bottomStart = 17.dp, bottomEnd = 17.dp, topStart = 9.dp, topEnd = 9.dp)
                 )
-                .padding(horizontal = 2.dp, vertical = 8.dp),
+                .padding(horizontal = 2.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 s.name,
                 color = Color(0xFFF7FAFF),
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2
             )
         }
+    }
+}
+
+@Composable
+private fun SpecialtyHeroArt(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val heart = Path().apply {
+            moveTo(w * 0.50f, h * 0.83f)
+            cubicTo(w * 0.43f, h * 0.74f, w * 0.16f, h * 0.56f, w * 0.17f, h * 0.34f)
+            cubicTo(w * 0.18f, h * 0.10f, w * 0.42f, h * 0.08f, w * 0.50f, h * 0.30f)
+            cubicTo(w * 0.59f, h * 0.08f, w * 0.83f, h * 0.10f, w * 0.83f, h * 0.34f)
+            cubicTo(w * 0.84f, h * 0.56f, w * 0.57f, h * 0.75f, w * 0.50f, h * 0.83f)
+            close()
+        }
+        drawPath(heart, Color(0x5532AFFF), style = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(heart, Brush.linearGradient(listOf(Color(0xFF36D8FF), Color(0xFF087BFF), Color(0xFF9A5BFF))), style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(heart, Brush.radialGradient(listOf(Color(0x552D9EFF), Color.Transparent)), style = Stroke(width = 1.dp.toPx()))
+        val ecg = Path().apply {
+            moveTo(w * 0.02f, h * 0.48f)
+            lineTo(w * 0.24f, h * 0.48f)
+            lineTo(w * 0.31f, h * 0.39f)
+            lineTo(w * 0.37f, h * 0.62f)
+            lineTo(w * 0.45f, h * 0.25f)
+            lineTo(w * 0.53f, h * 0.55f)
+            lineTo(w * 0.60f, h * 0.44f)
+            lineTo(w * 0.98f, h * 0.44f)
+        }
+        drawPath(ecg, Color(0xAA20BFFF), style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(ecg, Color(0xFFB8F7FF), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        val tube = Path().apply {
+            moveTo(w * 0.73f, h * 0.12f)
+            cubicTo(w * 0.88f, h * 0.02f, w * 0.96f, h * 0.18f, w * 0.91f, h * 0.35f)
+            cubicTo(w * 0.87f, h * 0.53f, w * 0.72f, h * 0.65f, w * 0.69f, h * 0.72f)
+            cubicTo(w * 0.65f, h * 0.83f, w * 0.78f, h * 0.88f, w * 0.88f, h * 0.82f)
+        }
+        drawPath(tube, Color(0x8879CFFF), style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(tube, Brush.linearGradient(listOf(Color(0xFFEAFBFF), Color(0xFF63BFFF), Color(0xFFB5D9FF))), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+        drawCircle(Color(0xFFBDEEFF), radius = 5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.82f))
+        drawCircle(Color(0xFF168DFF), radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.82f))
     }
 }
 
