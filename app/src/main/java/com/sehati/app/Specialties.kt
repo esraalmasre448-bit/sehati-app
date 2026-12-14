@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,12 +17,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -173,9 +176,31 @@ fun AllSpecialtiesScreen(
             ) {
                 Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFFB8D9FF), modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f)) {
-                    Field(q, { q = it }, "ابحث عن تخصص طبي...")
-                }
+                BasicTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = Color(0xFFF2F7FF),
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.End
+                    ),
+                    cursorBrush = SolidColor(Color(0xFF49CFFF)),
+                    decorationBox = { innerTextField ->
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                            if (q.isEmpty()) {
+                                Text(
+                                    "ابحث عن تخصص طبي...",
+                                    color = Color(0xFFB7C7DC),
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.End
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
             Spacer(Modifier.height(8.dp))
             if (shown.isEmpty()) {
