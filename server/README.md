@@ -1,0 +1,27 @@
+# Sehati API server (starter)
+
+This folder contains the first PostgreSQL-backed API service. It is not yet a production-complete backend.
+
+## Local validation
+- Node.js 20+
+- PostgreSQL 15+
+- Apply `../database/migrations/001_initial_sehati_schema.sql`
+- Copy `.env.example` to a private environment file and set a unique `JWT_ACCESS_SECRET` (32+ random bytes) and private `DATABASE_URL`.
+- From this directory: `npm install`, then `npm run check`, then `npm start`.
+
+Do not commit real environment files, passwords, database URLs, JWT secrets, SMTP credentials, or signing keys. Bind PostgreSQL to a private interface and permit access only from the API host.
+
+## Implemented in this starter
+- Health check: `GET /healthz`
+- Authentication: `POST /api/v1/auth/register`, `POST /login`, `GET /me`, `POST /logout`
+- Approved doctor directory and specialties: `GET /api/v1/doctors`, `GET /api/v1/specialties`
+- Patient profile: `GET/PUT /api/v1/patients/me/profile`
+- Family: `GET/POST /api/v1/family-members`, `DELETE /api/v1/family-members/:id`
+- Medication plans: `GET/POST /api/v1/medication-plans`, `PATCH/DELETE /api/v1/medication-plans/:id`
+- Appointments: `POST /api/v1/appointments`, `GET /api/v1/doctor/appointments`, `PATCH /api/v1/doctor/appointments/:id/status`
+
+## Not production-ready yet
+- Password reset deliberately returns 501 until a real mail provider and one-time-token flow are configured.
+- Refresh-token rotation, email verification, push delivery, uploads, chat, prescriptions, payments, admin operations, full doctor profile/branch/analytics APIs and complete audit coverage remain to be implemented.
+- Booking and doctor approval/subscription checks are server-side, but concurrency, time-zone, and end-to-end integration tests still need to run against a real PostgreSQL instance.
+- Mobile screens still include Firebase calls. Do not remove Firebase packages or switch production traffic until each feature has an API repository, tests, and a verified migration plan.
