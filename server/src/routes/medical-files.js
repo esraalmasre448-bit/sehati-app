@@ -77,6 +77,15 @@ router.post('/medical-files/:id/share/:doctorId',requireRole('patient'),async(re
   res.status(201).json({success:true,expiresInDays:30});
  }catch(e){next(e);}
 });
+router.get('/medical-files/:id/shares',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const r=await query(`SELECT sh.doctor_id AS "doctorId",u.full_name AS "doctorName",sh.granted_at AS "grantedAt",sh.expires_at AS "expiresAt"
+   FROM sehati.medical_file_shares sh JOIN sehati.users u ON u.id=sh.doctor_id
+   JOIN sehati.medical_files f ON f.id=sh.file_id
+   WHERE sh.file_id=$1 AND f.owner_user_id=$2 AND sh.revoked_at IS NULL AND sh.expires_at>now()
+   ORDER BY u.full_name`,[req.params.id,req.user.id]);res.json({items:r.rows});
+ }catch(e){next(e);}
+});
 router.delete('/medical-files/:id/share/:doctorId',requireRole('patient'),async(req,res,next)=>{
  try{
   const r=await query(`UPDATE sehati.medical_file_shares s SET revoked_at=now()
