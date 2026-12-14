@@ -51,6 +51,7 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/005_medical_file_uploads.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/006_unique_primary_doctor_branch.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/007_unique_family_health_profile.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/008_medical_file_shares.sql
       - name: Start API and verify authentication and patient data
         run: |
           npm start > /tmp/sehati-api.log 2>&1 &
