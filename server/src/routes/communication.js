@@ -66,7 +66,7 @@ router.post('/conversations/:id/messages',async(req,res,next)=>{
     VALUES($1,$2,$3,'text') RETURNING id,conversation_id AS "conversationId",sender_id AS "senderId",body,created_at AS "createdAt"`,[c.id,req.user.id,body]);
   await query('UPDATE sehati.conversations SET last_message_at=now() WHERE id=$1',[c.id]);
   const recipient=req.user.id===c.patient_id?c.doctor_id:c.patient_id;
-  await query(`INSERT INTO sehati.notifications(user_id,title,body,data) VALUES($1,'رسالة جديدة','لديك رسالة جديدة',jsonb_build_object('type','message','conversationId',$2))`,[recipient,c.id]);
+  await query(`INSERT INTO sehati.notifications(user_id,title,body,data) VALUES($1,'رسالة جديدة','لديك رسالة جديدة',jsonb_build_object('type','message','conversationId',$2::text))`,[recipient,c.id]);
   res.status(201).json({item:r.rows[0]});
  }catch(e){next(e);}
 });
