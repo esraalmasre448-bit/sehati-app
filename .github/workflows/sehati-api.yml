@@ -68,11 +68,16 @@ jobs:
           REFRESH=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
           curl -fsS -X PUT http://localhost:8080/api/v1/health-profile -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"O+","allergies":"none","conditions":"none"}'
-          curl -fsS -X POST http://localhost:8080/api/v1/family-members -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Family","relation":"relative"}'
-          curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"medicine":"Test medicine","dose":"1","time":"08:00"}'
+          FAMILY_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/family-members -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Family","relation":"relative"}')
+          FAMILY_ID=$(printf '%s' "$FAMILY_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).item.id")
+          curl -fsS -X PUT "http://localhost:8080/api/v1/family-members/$FAMILY_ID/health-profile" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"A+","allergies":"none"}'
+          curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"time\":\"08:00\",\"familyMemberId\":\"$FAMILY_ID\"}"
           curl -fsS http://localhost:8080/api/v1/notifications -H "Authorization: Bearer $TOKEN"
           DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Doctor","email":"ci-doctor@example.test","phone":"0000000001","password":"TestPassword123!","accountType":"doctor"}')
           DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
+          DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
+          curl -fsS http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN"
           CONVERSATION=$(curl -fsS -X POST http://localhost:8080/api/v1/conversations -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\"}")
           CONVERSATION_ID=$(printf '%s' "$CONVERSATION" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
           curl -fsS -X POST "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"body":"CI message"}'
