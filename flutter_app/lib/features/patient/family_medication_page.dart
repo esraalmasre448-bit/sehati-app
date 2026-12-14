@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
+import 'family_health_profile_page.dart';
 
 /// Family members and medication plans are stored through the Sehati API.
 class FamilyAndMedicationPage extends StatefulWidget {
@@ -43,7 +44,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     FilledButton(onPressed:busy?null:addFamily,child:const Text('إضافة فرد')),const Divider(height:28),
     FutureBuilder<List<Map<String,dynamic>>>(future:load('/api/v1/family-members'),builder:(context,s){
       if(s.hasError)return const Text('تعذر تحميل أفراد العائلة.');if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Text('لم تضف أفراداً بعد.');
-      return Column(children:s.data!.map((d)=>Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text((d['name']??'').toString()),subtitle:Text((d['relation']??'').toString()),trailing:IconButton(tooltip:'حذف',icon:const Icon(Icons.delete_outline),onPressed:()=>deleteFamily(d['id'].toString()))))).toList());
+      return Column(children:s.data!.map((d)=>Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text((d['name']??'').toString()),subtitle:Text((d['relation']??'').toString()),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>FamilyHealthProfilePage(familyMemberId:d['id'].toString(),name:(d['name']??'').toString()))),trailing:IconButton(tooltip:'حذف',icon:const Icon(Icons.delete_outline),onPressed:()=>deleteFamily(d['id'].toString()))))).toList());
     })]);
   Widget _medicationTab()=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('سجّل خطة الدواء كما وصفها الطبيب. لا تغيّر الجرعة أو توقيت الدواء دون الرجوع للطبيب أو الصيدلي.'),const SizedBox(height:12),
