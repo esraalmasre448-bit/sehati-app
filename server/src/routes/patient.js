@@ -1,0 +1,82 @@
+import { Router } from 'express';
+import { query } from '../db.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+const router = Router();
+router.use(requireAuth);
+
+router.get('/doctors', async (req,res,next) => {
+  try {
+    const term = String(req.query.query || '').trim().slice(0,100);
+    const city = String(req.query.city || '').trim().slice(0,100);
+    const specialty = String(req.query.specialty || '').trim().slice(0,100);
+    const result = await query(`
+      SELECT u.id AS uid,u.full_name AS name,dp.city,dp.address,dp.clinic_name AS "clinicName",
+             s.name_ar AS specialty,dp.bio,dp.consultation_fee AS "consultationFee"
+      FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
+      LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+      WHERE u.is_active=true AND u.role='doctor' AND dp.approved=true
+        AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR dp.city ILIKE '%'||$1||'%' OR s.name_ar ILIKE '%'||$1||'%')
+        AND ($2='' OR dp.city ILIKE '%'||$2||'%')
+        AND ($3='' OR s.name_ar=$3)
+      ORDER BY u.full_name LIMIT 100`,[term,city,specialty]);
+    res.json({ items:result.rows });
+  } catch(e) { next(e); }
+});
+router.get('/specialties', async (_req,res,next) => {
+  try { const r=await query('SELECT id,name_ar AS name,name_en AS "nameEn",icon_key AS "iconKey" FROM sehati.specialties WHERE is_active=true ORDER BY sort_order,name_ar'); res.json({items:r.rows}); }
+  catch(e){next(e);}
+});
+router.get('/patients/me/profile', requireRole('patient'), async (req,res,next) => {
+  try { const r=await query('SELECT u.full_name AS name,u.email,u.phone,p.birth_date AS "birthDate",p.gender,p.blood_type AS "bloodType",p.city,p.address,p.emergency_phone AS "emergencyPhone",p.extra FROM sehati.users u JOIN sehati.patient_profiles p ON p.user_id=u.id WHERE u.id=$1',[req.user.id]); res.json({profile:r.rows[0]||null}); }
+  catch(e){next(e);}
+});
+router.put('/patients/me/profile', requireRole('patient'), async (req,res,next) => {
+  try {
+    const b=req.body||{};
+    await query(`UPDATE sehati.patient_profiles SET birth_date=$2,gender=$3,blood_type=$4,city=$5,address=$6,emergency_phone=$7,updated_at=now() WHERE user_id=$1`,
+      [req.user.id,b.birthDate||null,b.gender||null,b.bloodType||null,String(b.city||'').slice(0,100)||null,String(b.address||'').slice(0,1000)||null,String(b.emergencyPhone||'').slice(0,32)||null]);
+    res.json({success:true});
+  } catch(e){next(e);}
+});
+router.get('/family-members', requireRole('patient'), async(req,res,next)=>{
+  try { const r=await query('SELECT id,full_name AS name,relation,birth_date AS "birthDate",gender,created_at AS "createdAt" FROM sehati.family_members WHERE owner_user_id=$1 ORDER BY created_at DESC',[req.user.id]);res.json({items:r.rows});}
+  catch(e){next(e);}
+});
+router.post('/family-members', requireRole('patient'), async(req,res,next)=>{
+  try {const name=String(req.body?.name||'').trim().slice(0,100),relation=String(req.body?.relation||'').trim().slice(0,40);
+    if(!name||!relation)return res.status(400).json({error:'VALIDATION_ERROR',message:'الاسم وصلة القرابة مطلوبان.'});
+    const r=await query('INSERT INTO sehati.family_members(owner_user_id,full_name,relation) VALUES($1,$2,$3) RETURNING id,full_name AS name,relation',[req.user.id,name,relation]);res.status(201).json({item:r.rows[0]});}
+  catch(e){next(e);}
+});
+router.delete('/family-members/:id', requireRole('patient'), async(req,res,next)=>{
+  try {const r=await query('DELETE FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'فرد العائلة غير موجود.'});res.json({success:true});}
+  catch(e){next(e);}
+});
+router.get('/medication-plans', requireRole('patient'), async(req,res,next)=>{
+  try {const r=await query('SELECT id,medicine,dose,time_label AS time,active,archived,created_at AS "createdAt",updated_at AS "updatedAt" FROM sehati.medication_plans WHERE owner_user_id=$1 ORDER BY created_at DESC',[req.user.id]);res.json({items:r.rows});}
+  catch(e){next(e);}
+});
+router.post('/medication-plans', requireRole('patient'), async(req,res,next)=>{
+  try {const b=req.body||{},medicine=String(b.medicine||'').trim().slice(0,100),dose=String(b.dose||'').trim().slice(0,80),time=String(b.time||'').trim().slice(0,40);
+    if(!medicine||!dose||!time)return res.status(400).json({error:'VALIDATION_ERROR',message:'اسم الدواء والجرعة والوقت مطلوبة.'});
+    const r=await query('INSERT INTO sehati.medication_plans(owner_user_id,medicine,dose,time_label) VALUES($1,$2,$3,$4) RETURNING id,medicine,dose,time_label AS time,active,archived',[req.user.id,medicine,dose,time]);res.status(201).json({item:r.rows[0]});}
+  catch(e){next(e);}
+});
+router.patch('/medication-plans/:id', requireRole('patient'), async(req,res,next)=>{
+  try {const b=req.body||{},r=await query('UPDATE sehati.medication_plans SET active=COALESCE($3,active),archived=COALESCE($4,archived),archived_at=CASE WHEN COALESCE($4,archived) THEN now() ELSE NULL END WHERE id=$1 AND owner_user_id=$2 RETURNING id,active,archived',[req.params.id,req.user.id,typeof b.active==='boolean'?b.active:null,typeof b.archived==='boolean'?b.archived:null]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'خطة الدواء غير موجودة.'});res.json({item:r.rows[0]});}
+  catch(e){next(e);}
+});
+router.delete('/medication-plans/:id', requireRole('patient'), async(req,res,next)=>{
+  try {const r=await query('DELETE FROM sehati.medication_plans WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'خطة الدواء غير موجودة.'});res.json({success:true});}
+  catch(e){next(e);}
+});
+router.get('/appointments', async(req,res,next)=>{
+  try {
+    const patient = req.user.role==='patient';
+    if(!patient && req.user.role!=='doctor') return res.status(403).json({error:'FORBIDDEN',message:'غير مسموح.'});
+    const column=patient?'patient_id':'doctor_id';
+    const r=await query(`SELECT id,patient_id AS "patientId",doctor_id AS "doctorId",appointment_date AS date,appointment_time AS time,queue_number AS number,status,note,visit_type AS "visitType",created_at AS "createdAt" FROM sehati.appointments WHERE ${column}=$1 ORDER BY appointment_date DESC,queue_number DESC LIMIT 300`,[req.user.id]);
+    res.json({items:r.rows});
+  } catch(e){next(e);}
+});
+export default router;
