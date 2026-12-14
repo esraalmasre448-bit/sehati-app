@@ -1,0 +1,26 @@
+name: Restore specialty artwork
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  restore-specialty-artwork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract the original specialty artwork
+        run: |
+          set -e
+          test -f icons.zip
+          mkdir -p app/src/main/res/drawable-nodpi
+          unzip -o icons.zip 'sp_*.png' -d /tmp/specialty-artwork
+          find /tmp/specialty-artwork -type f -name 'sp_*.png' -exec cp {} app/src/main/res/drawable-nodpi/ \;
+          echo "Restored artwork files: $(find app/src/main/res/drawable-nodpi -maxdepth 1 -name 'sp_*.png' | wc -l)"
+          test "$(find app/src/main/res/drawable-nodpi -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
+      - name: Commit restored images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/sp_*.png
+          git diff --cached --quiet || (git commit -m "Restore original 3D specialty artwork" && git push)
