@@ -60,9 +60,9 @@ Create one shared Flutter codebase that produces separate Android and iOS app bi
 - iOS builds and App Store signing cannot be completed by a Linux-only CI runner; a macOS/Xcode runner and Apple Developer account are required.
 - Firebase project configuration must include the iOS app registration and `GoogleService-Info.plist`; do not commit secrets or provisioning credentials.
 
-## Current status (2026-12-14)
-The branch now contains an early Flutter application under `flutter_app/`, with a Material 3 Arabic RTL shell, Firebase initialization fallback, email/password auth UI, basic patient navigation, a partial doctor directory, basic health-profile editing, and read-only appointment/prescription views. This is a partial scaffold, not feature parity.
+## Current status (2026-12-14, latest branch head `6a92ce5e3a1c8b53f99194d21f762648b9f27b5f`)
+The branch contains a partial Flutter app under `flutter_app/`: Arabic RTL Material 3 shell, Firebase initialization fallback, email/password auth and verification UI, patient navigation, doctor directory/search/detail, health profile, read-only patient appointments/prescriptions, family-member and medication-plan UI, authenticated booking request UI, and a doctor/clinic appointment dashboard. These are partial migrations, not feature parity.
 
-Android CI run `49366347433`: dependency installation, `flutter analyze --no-fatal-infos`, and widget tests passed; the release APK build was still running at last inspection. iOS CI run `49366377640` was queued. No signed iOS release or verified production-connected build is available yet.
+Latest Android CI run `49368677260` passed end-to-end through release APK build and artifact upload. Artifact `sehati-flutter-android-apk` (ID `16798739738`) is available until 2026-12-28. Latest iOS CI run `49368677356` passed analysis, widget tests, and an unsigned iOS release build. This is not a signed IPA or App Store-ready build.
 
 Production Firebase data, rules, and deployed backend services have not been intentionally changed by this Flutter scaffold. The Kotlin Android app remains the reference and must stay intact. The Firestore contract and parity matrix are the source of truth for access boundaries and remaining migration work.
