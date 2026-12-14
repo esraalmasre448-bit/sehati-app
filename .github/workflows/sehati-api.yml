@@ -101,7 +101,7 @@ jobs:
           curl -fsS -X POST "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/summary" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"summary":"CI visit summary","diagnosis":"CI diagnosis","recommendations":"Follow-up"}'
           curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"done"}'
           curl -fsS http://localhost:8080/api/v1/prescriptions -H "Authorization: Bearer $TOKEN"
-          FILE_ID=$(PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -tA -c "INSERT INTO sehati.medical_files(owner_user_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category) VALUES('$PATIENT_ID','$PATIENT_ID','ci/$PATIENT_ID/test.pdf','test.pdf','application/pdf',128,'medical') RETURNING id")
+          FILE_ID=$(PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -q -tA -c "INSERT INTO sehati.medical_files(owner_user_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category) VALUES('$PATIENT_ID','$PATIENT_ID','ci/$PATIENT_ID/test.pdf','test.pdf','application/pdf',128,'medical') RETURNING id")
           curl -fsS -X POST "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
           curl -fsS "http://localhost:8080/api/v1/doctor/patients/$PATIENT_ID/medical-files" -H "Authorization: Bearer $DOCTOR_TOKEN"
           curl -fsS -X DELETE "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
