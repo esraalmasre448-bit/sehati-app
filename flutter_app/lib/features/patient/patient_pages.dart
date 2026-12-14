@@ -48,6 +48,8 @@ class _DoctorDetailPageState extends State<DoctorDetailPage>{
   ListTile(title:Text((widget.doctor['name']??'').toString()),subtitle:Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}')),
   if(widget.doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(widget.doctor['clinicName'].toString())),
   if(widget.doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(widget.doctor['address'].toString())),
+  const SizedBox(height:8),
+  OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorBranchesViewPage(doctorId:(widget.doctor['uid']??'').toString()))),icon:const Icon(Icons.location_city_outlined),label:const Text('فروع العيادة')),
   const SizedBox(height:16),
   FilledButton.icon(onPressed:_messageDoctor,icon:const Icon(Icons.chat),label:const Text('مراسلة الطبيب')),
   const SizedBox(height:8),
@@ -124,4 +126,16 @@ class _PatientProfilePageState extends State<PatientProfilePage>{
   if(message.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(message)),
   FilledButton(onPressed:saving?null:_save,child:Text(saving?'جارٍ الحفظ...':'حفظ البيانات'))
  ]));}
+}
+
+class DoctorBranchesViewPage extends StatefulWidget {
+ const DoctorBranchesViewPage({super.key,required this.doctorId});final String doctorId;
+ @override State<DoctorBranchesViewPage> createState()=>_DoctorBranchesViewPageState();
+}
+class _DoctorBranchesViewPageState extends State<DoctorBranchesViewPage>{
+ final api=ApiClient();late Future<List<Map<String,dynamic>>> future;
+ @override void initState(){super.initState();future=_load();}
+ @override void dispose(){api.close();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctors/${widget.doctorId}/branches');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('فروع العيادة')),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.hasError)return const Center(child:Text('تعذر تحميل الفروع.'));if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Center(child:Text('لم يضف الطبيب فروعاً إضافية.'));return ListView(children:s.data!.map((b)=>ListTile(leading:Icon(b['isPrimary']==true?Icons.star:Icons.location_on_outlined),title:Text((b['name']??b['city']??'فرع').toString()),subtitle:Text('${b['city']??''} • ${b['address']??''}'),trailing:b['phone']==null?null:Text(b['phone'].toString()))).toList());}));
 }
