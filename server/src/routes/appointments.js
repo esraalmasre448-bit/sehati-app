@@ -88,6 +88,9 @@ router.get('/appointments/:id/queue-status',requireRole('patient'),async(req,res
 });
 router.get('/doctor/queues',requireRole('doctor'),async(req,res,next)=>{
  try{
+  const active=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
+   AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
+  if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب أو الاشتراك غير فعال.'});
   const date=String(req.query.date||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
   const r=await query(`SELECT q.queue_date AS date,q.current_number AS "currentNumber",q.last_number AS "lastNumber",
@@ -100,6 +103,9 @@ router.get('/doctor/queues',requireRole('doctor'),async(req,res,next)=>{
 router.post('/doctor/queues/next',requireRole('doctor'),async(req,res,next)=>{
  const client=await pool.connect();
  try{
+  const active=await client.query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
+   AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
+  if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب أو الاشتراك غير فعال.'});
   const date=String(req.body?.date||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'INVALID_DATE',message:'تاريخ الطابور غير صالح.'});
   await client.query('BEGIN');
