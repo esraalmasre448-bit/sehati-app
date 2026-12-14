@@ -10,7 +10,8 @@ const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
 const allowed=(process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
-app.use(cors({origin:(origin,cb)=>!origin||allowed.length===0||allowed.includes(origin)?cb(null,true):cb(new Error('Origin not allowed')),credentials:false}));
+if(!process.env.JWT_ACCESS_SECRET || Buffer.byteLength(process.env.JWT_ACCESS_SECRET)<32) throw new Error('JWT_ACCESS_SECRET must contain at least 32 bytes');
+app.use(cors({origin:(origin,cb)=>!origin||allowed.includes(origin)?cb(null,true):cb(new Error('Origin not allowed')),credentials:false}));
 app.use(express.json({limit:'1mb'}));
 app.use(rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
 app.get('/healthz',async(_req,res)=>{
