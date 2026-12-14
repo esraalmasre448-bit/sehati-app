@@ -21,6 +21,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
     on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
     catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر التحديث.')));}
   }
+  @override void dispose(){api.close();super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('لوحة الطبيب'),actions:[IconButton(tooltip:'المحادثات',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationListPage(userId:widget.userId))),icon:const Icon(Icons.chat_bubble_outline)),IconButton(tooltip:'ملف الطبيب',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorProfilePage())),icon:const Icon(Icons.medical_information_outlined)),IconButton(onPressed:widget.onLogout,icon:const Icon(Icons.logout),tooltip:'تسجيل الخروج')]),
     body:FutureBuilder<List<Map<String,dynamic>>>(future:appointments,builder:(context,s){
