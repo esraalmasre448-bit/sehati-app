@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import 'family_health_profile_page.dart';
+import '../../core/notifications/medication_reminder_service.dart';
 
 /// Family members and medication plans are stored through the Sehati API.
 class FamilyAndMedicationPage extends StatefulWidget {
@@ -28,12 +29,22 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     final m=medicine.text.trim(),d=dose.text.trim(),t=time.text.trim();
     if(m.isEmpty||d.isEmpty||t.isEmpty){setState(()=>message='أدخل اسم الدواء والجرعة والوقت.');return;}
     setState((){busy=true;message='';});
-    try{await api.post('/api/v1/medication-plans',body:{'medicine':m,'dose':d,'time':t,if(medicationFamilyId!=null)'familyMemberId':medicationFamilyId});medicine.clear();dose.clear();time.clear();setState(()=>message='تم حفظ خطة الدواء.');}
+    try{
+      final response=await api.post('/api/v1/medication-plans',body:{'medicine':m,'dose':d,'time':t,if(medicationFamilyId!=null)'familyMemberId':medicationFamilyId});
+      medicine.clear();dose.clear();time.clear();
+      final item=response['item'];var reminder='تم حفظ خطة الدواء.';
+      if(item is Map&&item['id']!=null){try{await MedicationReminderService.schedule(id:item['id'].toString(),medicine:m,time:t);}catch(_){reminder='تم حفظ الخطة، لكن تعذر تفعيل التنبيه. تحقق من أذونات الإشعارات.';}}
+      if(mounted)setState(()=>message=reminder);
+    }
     on ApiException catch(e){setState(()=>message=e.message);}catch(_){setState(()=>message='تعذر حفظ الخطة.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
-  Future<void> setMedicationState(String id,bool active,bool archived)async{
-    try{await api.patch('/api/v1/medication-plans/$id',body:{'active':active,'archived':archived});if(mounted)setState(()=>message='تم تحديث الخطة.');}
+  Future<void> setMedicationState(String id,bool active,bool archived,{String medicine='',String time=''})async{
+    try{
+      await api.patch('/api/v1/medication-plans/$id',body:{'active':active,'archived':archived});
+      if(active&&!archived){await MedicationReminderService.schedule(id:id,medicine:medicine,time:time);}else{await MedicationReminderService.cancel(id);}
+      if(mounted)setState(()=>message='تم تحديث الخطة والتنبيه.');
+    }
     on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر تحديث حالة الدواء.');}
   }
   Future<void> deleteFamily(String id)async{try{await api.delete('/api/v1/family-members/$id');if(mounted)setState(()=>message='تم حذف فرد العائلة.');}on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر حذف الملف.');}}
@@ -56,9 +67,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
     TextField(controller:time,decoration:const InputDecoration(labelText:'وقت التناول (مثال 08:00)')),const SizedBox(height:8),
     DropdownButtonFormField<String?>(initialValue:medicationFamilyId,decoration:const InputDecoration(labelText:'لمن هذه الخطة؟'),items:[const DropdownMenuItem<String?>(value:null,child:Text('لي أنا')),...familyMembers.map((m)=>DropdownMenuItem<String?>(value:m['id'].toString(),child:Text((m['name']??'فرد العائلة').toString())))],onChanged:busy?(v){}:(v)=>setState(()=>medicationFamilyId=v)),const SizedBox(height:8),
     FilledButton(onPressed:busy?null:addMedication,child:const Text('حفظ خطة الدواء')),const SizedBox(height:8),
-    const Text('حفظ الخطة لا يعني أن منبهاً أو إشعاراً قد تم جدولته على الجهاز.'),const Divider(height:28),
+    const Text('يُجدول التطبيق تذكيراً يومياً على هذا الجهاز عند تفعيل الخطة والسماح بالإشعارات. التذكير المحلي لا يغني عن اتباع وصف الطبيب.'),const Divider(height:28),
     FutureBuilder<List<Map<String,dynamic>>>(future:load('/api/v1/medication-plans'),builder:(context,s){
       if(s.hasError)return const Text('تعذر تحميل خطط الأدوية.');if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Text('لا توجد خطط أدوية محفوظة.');
-      return Column(children:s.data!.map((d){final archived=d['archived']==true,active=d['active']==true;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.medication)),title:Text((d['medicine']??'دواء').toString()),subtitle:Text('${d['dose']??''} • ${d['time']??''}${(d['familyMemberName']??'').toString().isNotEmpty?' • ${d['familyMemberName']}':''}${archived?' • مؤرشف':''}'),trailing:archived?const Icon(Icons.archive_outlined):Switch(value:active,onChanged:(v)=>setMedicationState(d['id'].toString(),v,false)),onLongPress:archived?null:()=>setMedicationState(d['id'].toString(),false,true)));}).toList());
+      return Column(children:s.data!.map((d){final archived=d['archived']==true,active=d['active']==true;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.medication)),title:Text((d['medicine']??'دواء').toString()),subtitle:Text('${d['dose']??''} • ${d['time']??''}${(d['familyMemberName']??'').toString().isNotEmpty?' • ${d['familyMemberName']}':''}${archived?' • مؤرشف':''}'),trailing:archived?const Icon(Icons.archive_outlined):Switch(value:active,onChanged:(v)=>setMedicationState(d['id'].toString(),v,false,medicine:(d['medicine']??'دواء').toString(),time:(d['time']??'08:00').toString())),onLongPress:archived?null:()=>setMedicationState(d['id'].toString(),false,true,medicine:(d['medicine']??'دواء').toString(),time:(d['time']??'08:00').toString())));}).toList());
     })]);
 }
