@@ -116,7 +116,7 @@ router.patch('/doctor/appointments/:id/status',requireRole('doctor'),async(req,r
     if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND_OR_INVALID_TRANSITION',message:'الموعد غير موجود أو لا يمكن تغيير حالته.'});
     const labels={confirmed:'تم تأكيد موعدك.',cancelled:'تم إلغاء موعدك.',done:'تم إنهاء الزيارة.',rejected:'تم رفض طلب الموعد.',no_show:'تم تسجيل عدم الحضور.'};
     await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-      VALUES($1,'تحديث الموعد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text,'status',$4))`,
+      VALUES($1,'تحديث الموعد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text,'status',$4::text))`,
       [r.rows[0].patientId,labels[status],r.rows[0].id,status]);
     res.json({item:r.rows[0]});
   }catch(e){next(e);}
