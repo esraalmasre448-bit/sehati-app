@@ -117,3 +117,6 @@ The Flutter screens currently still call Firebase. This document and shared API 
 
 
 - `GET /api/v1/medical-files/eligible-doctors`, `GET /api/v1/medical-files/:id/shares`, `POST /api/v1/medical-files/:id/share/:doctorId`, and `DELETE /api/v1/medical-files/:id/share/:doctorId` manage explicit patient consent for individual files.
+
+
+- `GET /api/v1/doctor/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` returns date-filtered appointment counts for an approved doctor with an active subscription.
