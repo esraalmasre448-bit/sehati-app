@@ -18,7 +18,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
   Future<void> _loadFamily()async{try{familyMembers=await load('/api/v1/family-members');if(mounted)setState((){});}catch(_){}}
   Future<void> _syncReminders()async{try{final plans=await load('/api/v1/medication-plans');for(final p in plans){if(p['active']==true&&p['archived']!=true){try{await MedicationReminderService.schedule(id:p['id'].toString(),medicine:(p['medicine']??'دواء').toString(),time:(p['time']??'08:00').toString());}catch(_){}}}}catch(_){}}
   Future<List<Map<String,dynamic>>> load(String path)async{final r=await api.get(path);final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
-  @override void dispose(){tabs.dispose();name.dispose();relation.dispose();medicine.dispose();dose.dispose();time.dispose();super.dispose();}
+  @override void dispose(){tabs.dispose();name.dispose();relation.dispose();medicine.dispose();dose.dispose();time.dispose();api.close();super.dispose();}
   Future<void> addFamily()async{
     if(name.text.trim().isEmpty||relation.text.trim().isEmpty){setState(()=>message='اكتب الاسم وصلة القرابة.');return;}
     setState((){busy=true;message='';});
