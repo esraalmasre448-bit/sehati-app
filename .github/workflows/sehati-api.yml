@@ -47,6 +47,7 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/001_initial_sehati_schema.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/002_health_profile_unique.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/003_seed_arabic_specialties.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/004_password_reset_codes.sql
       - name: Start API and verify authentication and patient data
         run: |
           npm start > /tmp/sehati-api.log 2>&1 &
@@ -57,8 +58,22 @@ jobs:
           curl -fsS http://localhost:8080/healthz
           RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
           TOKEN=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          REFRESH=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           test -n "$TOKEN"
+          ROTATED=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          TOKEN=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          REFRESH=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
           curl -fsS -X PUT http://localhost:8080/api/v1/health-profile -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"O+","allergies":"none","conditions":"none"}'
           curl -fsS -X POST http://localhost:8080/api/v1/family-members -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Family","relation":"relative"}'
           curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"medicine":"Test medicine","dose":"1","time":"08:00"}'
+          curl -fsS http://localhost:8080/api/v1/notifications -H "Authorization: Bearer $TOKEN"
+          DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Doctor","email":"ci-doctor@example.test","phone":"0000000001","password":"TestPassword123!","accountType":"doctor"}')
+          DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
+          CONVERSATION=$(curl -fsS -X POST http://localhost:8080/api/v1/conversations -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\"}")
+          CONVERSATION_ID=$(printf '%s' "$CONVERSATION" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
+          curl -fsS -X POST "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"body":"CI message"}'
+          curl -fsS "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X POST "http://localhost:8080/api/v1/favorites/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/visit-summaries -H "Authorization: Bearer $TOKEN"
