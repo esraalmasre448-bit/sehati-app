@@ -83,6 +83,7 @@ class _AuthPageState extends State<AuthPage> {
     try{
       await auth.forgotPassword(email:address);
       if(!mounted)return;
+      setState(()=>busy=false);
       final code=TextEditingController(),password=TextEditingController();
       await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
         title:const Text('استعادة كلمة السر'),
