@@ -102,7 +102,7 @@ The Flutter screens currently still call Firebase. This document and shared API 
 - `GET/PUT /api/v1/family-members/:id/health-profile` stores a health profile for a family member owned by the authenticated patient.
 - Medication plans may be assigned to an owned family member and require a 24-hour `HH:mm` reminder time.
 - `GET/POST/PUT/DELETE /api/v1/doctor/branches` manages a doctor's clinic locations; the API enforces a single primary branch.
-- Medical files use private S3-compatible signed uploads/downloads. The API verifies MIME type and size before finalizing file metadata; doctor access requires an approved doctor, active subscription, and an eligible appointment.
+- Medical files use private S3-compatible signed uploads/downloads. The API verifies MIME type and size before finalizing file metadata; doctor access requires explicit per-file patient consent, an approved doctor, active subscription, and an eligible appointment; consent can be revoked and expires after 30 days.
 
 ## Release and provider dependencies
 - SMTP is required for password recovery.
@@ -114,3 +114,6 @@ The Flutter screens currently still call Firebase. This document and shared API 
 - `GET /api/v1/doctor/queues?date=YYYY-MM-DD` returns the authenticated doctor's queue for a date.
 - `POST /api/v1/doctor/queues/next` advances the current queue to the next confirmed appointment and notifies the patient.
 - `GET /api/v1/appointments/:id/queue-status` returns the patient's queue number, current number, and confirmed patients ahead.
+
+
+- `GET /api/v1/medical-files/eligible-doctors`, `GET /api/v1/medical-files/:id/shares`, `POST /api/v1/medical-files/:id/share/:doctorId`, and `DELETE /api/v1/medical-files/:id/share/:doctorId` manage explicit patient consent for individual files.
