@@ -65,3 +65,12 @@ Dates are ISO-8601 UTC. Server-side authorization is authoritative.
 
 ## Migration status
 The Flutter screens currently still call Firebase. This document and shared API client are foundation work only; feature repositories and screens must be migrated and tested before Firebase dependencies are removed.
+
+## Implemented PostgreSQL API additions
+- `GET/PUT /api/v1/health-profile`: primary patient health profile, owner-scoped.
+- `GET /api/v1/prescriptions`: patient-owned prescriptions with their medicine items.
+- `GET/POST/DELETE /api/v1/family-members`: patient-owned family records.
+- `GET/POST/PATCH/DELETE /api/v1/medication-plans`: patient-owned medication plans.
+- `POST /api/v1/appointments`: transactional booking with doctor approval/subscription checks and serialized daily queue.
+- `GET /api/v1/doctor/appointments` and `PATCH /api/v1/doctor/appointments/:id/status`: doctor-owned appointment management.
+- Apply database migration `002_health_profile_unique.sql` after the initial schema to enforce one primary health profile per patient.
