@@ -10,6 +10,9 @@ class AuthPage extends StatefulWidget {
 }
 
 class _AuthPageState extends State<AuthPage> {
+  final VoidCallback onAuthenticated;
+  const AuthPage({super.key, required this.onAuthenticated});
+
   final form = GlobalKey<FormState>();
   final name = TextEditingController();
   final phone = TextEditingController();
@@ -59,7 +62,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         await auth.login(email: email.text, password: pass.text);
         if (!mounted) return;
-        setState(() => message = 'تم تسجيل الدخول بنجاح.');
+        widget.onAuthenticated();
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -131,7 +134,34 @@ class _AuthPageState extends State<AuthPage> {
             TextFormField(controller: email,
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
               keyboardType: TextInputType.emailAddress,
-              validator: (v) => v == null || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(v.trim())
+              validator: (v) => v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+.hasMatch(v.trim())
+                ? 'أدخل بريداً صحيحاً' : null),
+            TextFormField(controller: pass, obscureText: !visible,
+              decoration: InputDecoration(labelText: 'كلمة السر',
+                suffixIcon: IconButton(
+                  onPressed: busy ? null : () => setState(() => visible = !visible),
+                  icon: Icon(visible ? Icons.visibility_off : Icons.visibility))),
+              validator: (v) => v == null || v.length < 8 ? '8 أحرف على الأقل' : null),
+            if (message.isNotEmpty) Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(message, textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            FilledButton(onPressed: busy ? null : submit,
+              child: busy ? const SizedBox(height: 20, width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(signup ? 'إنشاء الحساب' : 'دخول')),
+            if (!signup) TextButton(onPressed: busy ? null : reset,
+              child: const Text('نسيت كلمة السر؟')),
+            TextButton(onPressed: busy ? null : () => setState(() {
+              signup = !signup; message = '';
+            }), child: Text(signup ? 'لديك حساب؟ سجّل الدخول' : 'إنشاء حساب جديد')),
+          ],
+        )),
+      ),
+    )),
+  );
+}
+).hasMatch(v.trim())
                 ? 'أدخل بريداً صحيحاً' : null),
             TextFormField(controller: pass, obscureText: !visible,
               decoration: InputDecoration(labelText: 'كلمة السر',
