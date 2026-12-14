@@ -27,7 +27,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage> with 
   }
   Future<void> addMedication()async{
     final m=medicine.text.trim(),d=dose.text.trim(),t=time.text.trim();
-    if(m.isEmpty||d.isEmpty||t.isEmpty){setState(()=>message='أدخل اسم الدواء والجرعة والوقت.');return;}if(!RegExp(r'^(?:[01]\\d|2[0-3]):[0-5]\\d
+    if(m.isEmpty||d.isEmpty||t.isEmpty){setState(()=>message='أدخل اسم الدواء والجرعة والوقت.');return;}if(!RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d
     setState((){busy=true;message='';});
     try{
       final response=await api.post('/api/v1/medication-plans',body:{'medicine':m,'dose':d,'time':t,if(medicationFamilyId!=null)'familyMemberId':medicationFamilyId});
