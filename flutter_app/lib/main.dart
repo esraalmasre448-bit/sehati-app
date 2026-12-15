@@ -20,17 +20,87 @@ class SehatiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const midnight = Color(0xff050b20);
+    const panel = Color(0xff0b1530);
+    const cyan = Color(0xff20c9ff);
+    const violet = Color(0xffa43cff);
+    const edge = Color(0xff263c78);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: cyan,
+      brightness: Brightness.dark,
+      surface: panel,
+    ).copyWith(
+      primary: cyan,
+      secondary: violet,
+      tertiary: const Color(0xffd35cff),
+      surface: panel,
+      onSurface: const Color(0xfff4f6ff),
+      outline: edge,
+    );
     final theme = ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
-      scaffoldBackgroundColor: const Color(0xfff5f8fa),
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: midnight,
+      canvasColor: midnight,
       fontFamily: 'Arial',
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: midnight,
+        foregroundColor: Color(0xfff4f6ff),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: edge),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: edge),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: cyan, width: 1.6),
+        ),
+        filled: true,
+        fillColor: const Color(0xff091229),
+        labelStyle: const TextStyle(color: Color(0xffb7c8f2)),
+        prefixIconColor: cyan,
+      ),
       cardTheme: CardThemeData(
-        color: Colors.white, elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xffe7eef1)))),
+        color: panel,
+        surfaceTintColor: Colors.transparent,
+        elevation: 5,
+        shadowColor: const Color(0x882c6fff),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: edge, width: 1.1),
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: Color(0xff080f27),
+        indicatorColor: Color(0xff263c78),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(color: Color(0xffe9edff), fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: panel,
+        selectedColor: const Color(0xff20265b),
+        side: const BorderSide(color: edge),
+        labelStyle: const TextStyle(color: Color(0xfff4f6ff)),
+        secondaryLabelStyle: const TextStyle(color: cyan),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xff173e91),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
     );
     return MaterialApp(
       title: 'صحتي', debugShowCheckedModeBanner: false,
