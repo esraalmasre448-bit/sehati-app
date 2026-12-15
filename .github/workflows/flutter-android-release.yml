@@ -59,8 +59,20 @@ jobs:
                   }
               }
           }
+
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension != null) {
+                      val options = androidExtension.javaClass.getMethod("getCompileOptions").invoke(androidExtension)
+                      val java17 = org.gradle.api.JavaVersion.VERSION_17
+                      options.javaClass.getMethod("setSourceCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                      options.javaClass.getMethod("setTargetCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                  }
+              }
+          }
           """
-          gradle.write_text(source)
+          gradle.writeText(source)
           app_gradle = root / "app/build.gradle.kts"
           source = app_gradle.read_text()
           source = re.sub(r'namespace\s*=\s*"[^"]+"', 'namespace = "com.sehati.app"', source, count=1)
