@@ -32,7 +32,7 @@ jobs:
           cache: true
       - name: Generate Android runner
         run: |
-          flutter create --platforms=android --org com.sehati .
+          flutter create --platforms=android --org com.sehati --project-name app .
           python3 - <<'PY'
           from pathlib import Path
           gradle = Path("android/build.gradle.kts")
