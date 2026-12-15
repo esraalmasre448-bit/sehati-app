@@ -16,10 +16,72 @@ class _DoctorsPageState extends State<DoctorsPage> {
   appBar:AppBar(title:const Text('الأطباء والتخصصات')),
   body:Column(children:[
    Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'ابحث بالاسم أو المدينة أو التخصص'))),
-   SizedBox(height:48,child:ListView(scrollDirection:Axis.horizontal,children:[
-    ChoiceChip(label:const Text('الكل'),selected:specialty.isEmpty,onSelected:(_)=>setState(()=>specialty='')),
-    ...specs.map((s)=>Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:ChoiceChip(label:Text(s),selected:specialty==s,onSelected:(_)=>setState(()=>specialty=s))))
-   ])),
+   Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    child: Row(children: [
+     const Expanded(child: Text('التخصصات الطبية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+     TextButton(onPressed: () => setState(() => specialty = ''),
+       child: const Text('عرض الكل')),
+    ]),
+   ),
+   SizedBox(
+    height: 190,
+    child: GridView.builder(
+     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+     scrollDirection: Axis.horizontal,
+     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2, mainAxisSpacing: 9, crossAxisSpacing: 9,
+      childAspectRatio: 0.88,
+     ),
+     itemCount: specs.length,
+     itemBuilder: (context, index) {
+      final item = specs[index];
+      const icons = <String, IconData>{
+       'طب عام': Icons.medical_services_rounded,
+       'طب الأطفال': Icons.child_care_rounded,
+       'النسائية والتوليد': Icons.pregnant_woman_rounded,
+       'القلبية': Icons.favorite_rounded,
+       'الجلدية': Icons.face_retouching_natural_rounded,
+       'العظمية': Icons.accessibility_new_rounded,
+       'العيون': Icons.visibility_rounded,
+       'الأنف والأذن والحنجرة': Icons.hearing_rounded,
+       'الأعصاب': Icons.psychology_rounded,
+       'الهضمية': Icons.restaurant_rounded,
+       'الأسنان': Icons.mood_rounded,
+       'الجراحة': Icons.healing_rounded,
+      };
+      final selected = specialty == item;
+      final accent = index.isEven ? const Color(0xff29cfff) : const Color(0xffb65cff);
+      return InkWell(
+       borderRadius: BorderRadius.circular(20),
+       onTap: () => setState(() => specialty = selected ? '' : item),
+       child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+         gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: selected
+           ? [const Color(0xff203d82), const Color(0xff40206e)]
+           : [const Color(0xff101d3c), const Color(0xff090f25)],
+         ),
+         borderRadius: BorderRadius.circular(20),
+         border: Border.all(color: selected ? accent : const Color(0xff304779), width: selected ? 1.8 : 1),
+         boxShadow: [BoxShadow(color: accent.withValues(alpha: selected ? .34 : .13), blurRadius: 12, spreadRadius: 1)],
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+         Icon(icons[item] ?? Icons.local_hospital_rounded, size: 31, color: accent,
+          shadows: [Shadow(color: accent.withValues(alpha: .8), blurRadius: 12)]),
+         const SizedBox(height: 6),
+         Text(item, textAlign: TextAlign.center, maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xfff4f6ff))),
+        ]),
+       ),
+      );
+     },
+    ),
+   ),
    Expanded(child:StreamBuilder(stream:SehatiData.doctors(query:search.text,specialty:specialty),builder:(context,s){
     if(s.hasError)return const Center(child:Text('تعذر تحميل الدليل.'));
     if(!s.hasData)return const Center(child:CircularProgressIndicator());
