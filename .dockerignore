@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/*.keystore
+**/*.jks
+**/build
+**/.dart_tool
+**/coverage
