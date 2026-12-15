@@ -176,7 +176,7 @@ jobs:
           }
           """
               if "sourceCompatibility JavaVersion.VERSION_17" not in source and "sourceCompatibility = JavaVersion.VERSION_17" not in source:
-                  path.write_text(source + "\\n" + block)
+                  path.write_text(source + "\n" + block)
           PY
       - name: Analyze and test
         run: |
