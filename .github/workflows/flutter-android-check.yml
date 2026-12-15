@@ -53,16 +53,18 @@ jobs:
               }
           }
 
-          // Android Gradle Plugin extensions set Java compatibility after generic task configuration.
-          // Override the Android extension itself after each plugin has finished evaluating.
+          // Configure Android extensions as soon as their plugins are applied.
+          // This avoids registering afterEvaluate callbacks on already-evaluated projects.
           subprojects {
-              afterEvaluate {
-                  val androidExtension = extensions.findByName("android")
-                  if (androidExtension != null) {
-                      val options = androidExtension.javaClass.getMethod("getCompileOptions").invoke(androidExtension)
-                      val java17 = org.gradle.api.JavaVersion.VERSION_17
-                      options.javaClass.getMethod("setSourceCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
-                      options.javaClass.getMethod("setTargetCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+              listOf("com.android.application", "com.android.library").forEach { pluginId ->
+                  plugins.withId(pluginId) {
+                      val androidExtension = extensions.findByName("android")
+                      if (androidExtension != null) {
+                          val options = androidExtension.javaClass.getMethod("getCompileOptions").invoke(androidExtension)
+                          val java17 = org.gradle.api.JavaVersion.VERSION_17
+                          options.javaClass.getMethod("setSourceCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                          options.javaClass.getMethod("setTargetCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                      }
                   }
               }
           }
