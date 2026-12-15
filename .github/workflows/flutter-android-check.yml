@@ -52,8 +52,22 @@ jobs:
                   }
               }
           }
+
+          // Android Gradle Plugin extensions set Java compatibility after generic task configuration.
+          // Override the Android extension itself after each plugin has finished evaluating.
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension != null) {
+                      val options = androidExtension.javaClass.getMethod("getCompileOptions").invoke(androidExtension)
+                      val java17 = org.gradle.api.JavaVersion.VERSION_17
+                      options.javaClass.getMethod("setSourceCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                      options.javaClass.getMethod("setTargetCompatibility", org.gradle.api.JavaVersion::class.java).invoke(options, java17)
+                  }
+              }
+          }
           """
-              gradle.write_text(source)
+              gradle.writeText(source)
           path = Path("android/app/src/main/AndroidManifest.xml")
           text = path.read_text()
           permissions = """
