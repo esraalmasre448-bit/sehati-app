@@ -67,7 +67,7 @@ jobs:
               }
           }
           """
-              gradle.writeText(source)
+              gradle.write_text(source)
           path = Path("android/app/src/main/AndroidManifest.xml")
           text = path.read_text()
           permissions = """
