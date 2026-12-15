@@ -1,0 +1,130 @@
+name: Sehati signed iOS release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-ipa:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    env:
+      IOS_DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      SEHATI_API_BASE_URL: ${{ secrets.SEHATI_API_BASE_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate Apple signing inputs
+        run: |
+          test -n "$IOS_DISTRIBUTION_CERTIFICATE_P12" || { echo "::error::Missing IOS_DISTRIBUTION_CERTIFICATE_P12."; exit 1; }
+          test -n "$IOS_CERTIFICATE_PASSWORD" || { echo "::error::Missing IOS_CERTIFICATE_PASSWORD."; exit 1; }
+          test -n "$IOS_PROVISIONING_PROFILE" || { echo "::error::Missing IOS_PROVISIONING_PROFILE."; exit 1; }
+          test -n "$IOS_TEAM_ID" || { echo "::error::Missing IOS_TEAM_ID."; exit 1; }
+          case "$SEHATI_API_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::SEHATI_API_BASE_URL must be an HTTPS URL."; exit 1 ;;
+          esac
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS runner with production bundle ID
+        run: flutter create --platforms=ios --org com.sehati --project-name app .
+      - name: Set iOS display name and install original specialty artwork
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path("ios/Runner/Info.plist")
+          data = plistlib.loads(p.read_bytes())
+          data["CFBundleDisplayName"] = "صحتي"
+          p.write_bytes(plistlib.dumps(data))
+          PY
+          mkdir -p assets/specialties
+          unzip -o ../icons.zip 'sp_*.png' -d /tmp/sehati-specialty-artwork
+          cp /tmp/sehati-specialty-artwork/sp_*.png assets/specialties/
+          test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
+      - name: Install Apple distribution certificate and profile
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "KEYCHAIN_PASSWORD=$KEYCHAIN_PASSWORD" >> "$GITHUB_ENV"
+          printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_P12" | base64 --decode > /tmp/sehati-distribution.p12
+          printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 --decode > /tmp/sehati.mobileprovision
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security set-keychain-settings -lut 21600 build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security import /tmp/sehati-distribution.p12 -k build.keychain -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" build.keychain
+          security list-keychains -d user -s build.keychain login.keychain-db
+          security default-keychain -s build.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          security cms -D -i /tmp/sehati.mobileprovision > /tmp/sehati-profile.plist
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /tmp/sehati-profile.plist)
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /tmp/sehati-profile.plist)
+          PROFILE_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' /tmp/sehati-profile.plist)
+          test "$PROFILE_APP_ID" = "$IOS_TEAM_ID.com.sehati.app" || { echo "::error::Provisioning profile does not match com.sehati.app and the selected Team ID."; exit 1; }
+          cp /tmp/sehati.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "IOS_PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+      - name: Configure manual Xcode signing
+        run: |
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+          team = os.environ["IOS_TEAM_ID"]
+          profile = os.environ["IOS_PROFILE_NAME"]
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          source = project.read_text()
+          source = source.replace('DEVELOPMENT_TEAM = "";', f'DEVELOPMENT_TEAM = "{team}";')
+          source = source.replace('CODE_SIGN_STYLE = Automatic;', 'CODE_SIGN_STYLE = Manual;')
+          marker = 'CODE_SIGN_STYLE = Manual;'
+          replacement = marker + f'\n                CODE_SIGN_IDENTITY = "Apple Distribution";\n                PROVISIONING_PROFILE_SPECIFIER = "{profile}";'
+          source = source.replace(marker, replacement)
+          if 'DEVELOPMENT_TEAM = "' + team + '";' not in source:
+              raise SystemExit("Could not set Xcode development team.")
+          project.write_text(source)
+          export = {
+              "method": "app-store-connect",
+              "destination": "export",
+              "signingStyle": "manual",
+              "teamID": team,
+              "provisioningProfiles": {"com.sehati.app": profile},
+              "stripSwiftSymbols": True,
+              "uploadSymbols": True
+          }
+          Path("ios/ExportOptions.plist").write_bytes(plistlib.dumps(export))
+          PY
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze and test
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build signed IPA
+        run: flutter build ipa --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --export-options-plist=ios/ExportOptions.plist --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+      - name: Verify IPA signature
+        run: |
+          mkdir -p /tmp/sehati-ipa
+          unzip -q build/ios/ipa/*.ipa -d /tmp/sehati-ipa
+          codesign --verify --deep --strict /tmp/sehati-ipa/Payload/Runner.app
+          codesign -dv --verbose=4 /tmp/sehati-ipa/Payload/Runner.app 2>&1 | grep 'Identifier=com.sehati.app'
+      - name: Upload signed IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: sehati-ios-signed-release
+          path: flutter_app/build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove Apple signing material
+        if: always()
+        run: |
+          security delete-keychain build.keychain || true
+          rm -f /tmp/sehati-distribution.p12 /tmp/sehati.mobileprovision /tmp/sehati-profile.plist
