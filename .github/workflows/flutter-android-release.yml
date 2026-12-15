@@ -2,6 +2,11 @@ name: Sehati signed Android release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
+    paths:
+      - ".github/workflows/flutter-android-release.yml"
 
 permissions:
   contents: read
@@ -172,10 +177,10 @@ jobs:
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }"""
-              match = re.search(r"android\\s*\\{", source)
+              match = re.search(r"android\s*\{", source)
               if not match:
                   raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\\n" + options + source[match.end():]
+              source = source[:match.end()] + "\n" + options + source[match.end():]
               path.write_text(source)
           PY
       - name: Analyze and test
