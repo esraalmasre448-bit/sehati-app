@@ -109,6 +109,39 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Install dependencies
         run: flutter pub get
+      - name: Align flutter_timezone Android Java target with Kotlin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          cache = Path.home() / ".pub-cache"
+          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
+          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
+          if not candidates:
+              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
+          for path in candidates:
+              source = path.read_text()
+              if path.suffix == ".kts":
+                  block = """
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          """
+              else:
+                  block = """
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          """
+              if "sourceCompatibility JavaVersion.VERSION_17" not in source and "sourceCompatibility = JavaVersion.VERSION_17" not in source:
+                  path.write_text(source + "\\n" + block)
+          PY
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Widget tests
