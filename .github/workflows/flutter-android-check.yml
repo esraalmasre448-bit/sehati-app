@@ -90,6 +90,28 @@ jobs:
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           path.write_text(text)
           PY
+      - name: Configure resilient Maven mirrors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/settings.gradle.kts")
+          source = path.read_text()
+          mirrors = """
+                  maven { url = uri("https://maven.aliyun.com/repository/google") }
+                  maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+                  maven { url = uri("https://maven.aliyun.com/repository/public") }
+          """
+          if "maven.aliyun.com/repository/public" not in source:
+              source = source.replace("repositories {", "repositories {\n" + mirrors, 1)
+              # Add the mirrors to the dependency repositories block too, if present.
+              marker = "dependencyResolutionManagement {"
+              if marker in source:
+                  head, tail = source.split(marker, 1)
+                  if "repositories {" in tail:
+                      tail = tail.replace("repositories {", "repositories {\n" + mirrors, 1)
+                      source = head + marker + tail
+              path.write_text(source)
+          PY
       - name: Extract original specialty artwork
         run: |
           mkdir -p assets/specialties
