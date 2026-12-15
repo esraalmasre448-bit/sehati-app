@@ -32,6 +32,12 @@ jobs:
           cache: true
       - name: Generate iOS runner
         run: flutter create --platforms=ios --org com.sehati .
+      - name: Extract original specialty artwork
+        run: |
+          mkdir -p assets/specialties
+          unzip -o ../icons.zip 'sp_*.png' -d /tmp/sehati-specialty-artwork
+          cp /tmp/sehati-specialty-artwork/sp_*.png assets/specialties/
+          test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
