@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/sehati_data.dart';
+import '../../data/specialty_catalog.dart';
 import 'appointment_booking_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
@@ -10,9 +11,11 @@ class DoctorsPage extends StatefulWidget {
 }
 class _DoctorsPageState extends State<DoctorsPage> {
  final search=TextEditingController(); String specialty='';
- static const specs=['طب عام','طب الأطفال','النسائية والتوليد','القلبية','الجلدية','العظمية','العيون','الأنف والأذن والحنجرة','الأعصاب','الهضمية','الأسنان','الجراحة'];
+ 
  @override void dispose(){search.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(
+ @override Widget build(BuildContext context){
+  final specs = specialtyCatalog;
+  return Scaffold(
   appBar:AppBar(title:const Text('الأطباء والتخصصات')),
   body:Column(children:[
    Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'ابحث بالاسم أو المدينة أو التخصص'))),
@@ -36,25 +39,11 @@ class _DoctorsPageState extends State<DoctorsPage> {
      itemCount: specs.length,
      itemBuilder: (context, index) {
       final item = specs[index];
-      const icons = <String, IconData>{
-       'طب عام': Icons.medical_services_rounded,
-       'طب الأطفال': Icons.child_care_rounded,
-       'النسائية والتوليد': Icons.pregnant_woman_rounded,
-       'القلبية': Icons.favorite_rounded,
-       'الجلدية': Icons.face_retouching_natural_rounded,
-       'العظمية': Icons.accessibility_new_rounded,
-       'العيون': Icons.visibility_rounded,
-       'الأنف والأذن والحنجرة': Icons.hearing_rounded,
-       'الأعصاب': Icons.psychology_rounded,
-       'الهضمية': Icons.restaurant_rounded,
-       'الأسنان': Icons.mood_rounded,
-       'الجراحة': Icons.healing_rounded,
-      };
-      final selected = specialty == item;
+      final selected = specialty == item.name;
       final accent = index.isEven ? const Color(0xff29cfff) : const Color(0xffb65cff);
       return InkWell(
        borderRadius: BorderRadius.circular(20),
-       onTap: () => setState(() => specialty = selected ? '' : item),
+       onTap: () => setState(() => specialty = selected ? '' : item.name),
        child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(9),
@@ -70,10 +59,12 @@ class _DoctorsPageState extends State<DoctorsPage> {
          boxShadow: [BoxShadow(color: accent.withValues(alpha: selected ? .34 : .13), blurRadius: 12, spreadRadius: 1)],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-         Icon(icons[item] ?? Icons.local_hospital_rounded, size: 31, color: accent,
-          shadows: [Shadow(color: accent.withValues(alpha: .8), blurRadius: 12)]),
+         Image.asset('assets/specialties/sp_${item.image}.png', width: 43, height: 43,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Icon(Icons.medical_services_rounded, size: 36, color: accent,
+            shadows: [Shadow(color: accent.withValues(alpha: .8), blurRadius: 12)])),
          const SizedBox(height: 6),
-         Text(item, textAlign: TextAlign.center, maxLines: 2,
+         Text(item.name, textAlign: TextAlign.center, maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xfff4f6ff))),
         ]),
@@ -95,6 +86,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
    }))
   ])
  );
+ }
 }
 class DoctorDetailPage extends StatefulWidget {
  const DoctorDetailPage({super.key,required this.doctor});final Map<String,dynamic> doctor;
