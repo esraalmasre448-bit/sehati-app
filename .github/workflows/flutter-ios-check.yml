@@ -31,7 +31,7 @@ jobs:
           channel: stable
           cache: true
       - name: Generate iOS runner
-        run: flutter create --platforms=ios --org com.sehati .
+        run: flutter create --platforms=ios --org com.sehati --project-name app .
       - name: Extract original specialty artwork
         run: |
           mkdir -p assets/specialties
