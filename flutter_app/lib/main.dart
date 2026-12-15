@@ -222,10 +222,10 @@ class _Dashboard extends StatelessWidget {
     final displayName = (user['name'] ?? user['fullName'] ?? '').toString();
     return ListView(padding: const EdgeInsets.all(18), children: [
       Container(padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff087f8c), Color(0xff075b68)]),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff087fd1), Color(0xff6524b8), Color(0xff170d43)]),
           borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.favorite, color: Colors.white, size: 32), const SizedBox(height: 14),
+          const Icon(Icons.favorite, color: Color(0xff42d8ff), size: 32), const SizedBox(height: 14),
           Text('أهلاً $displayName', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
           const Text('رعايتك الصحية تبدأ من هنا', style: TextStyle(color: Colors.white))])),
       const SizedBox(height: 20), const Text('الخدمات الصحية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -234,15 +234,15 @@ class _Dashboard extends StatelessWidget {
       _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 1),
       _tile(context, Icons.health_and_safety, 'الملف الصحي', 'أدر معلوماتك الصحية', 2),
       _tile(context, Icons.receipt_long, 'الوصفات الطبية', 'راجع وصفاتك', 4),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.family_restroom)),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.family_restroom, color: Color(0xffb56bff))),
         title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)),
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person_outline)), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientProfilePage())))),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.folder_copy_outlined)), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.favorite_border)), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.assignment_outlined)), title: const Text('ملخصات الزيارات'), subtitle: const Text('راجع ملخصات الطبيب وتوصياته'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummariesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.person_outline, color: Color(0xff42d8ff))), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientProfilePage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.folder_copy_outlined, color: Color(0xff42d8ff))), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.favorite_border, color: Color(0xffb56bff))), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.assignment_outlined, color: Color(0xff42d8ff))), title: const Text('ملخصات الزيارات'), subtitle: const Text('راجع ملخصات الطبيب وتوصياته'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummariesPage())))),
       const SizedBox(height: 12),
       const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
