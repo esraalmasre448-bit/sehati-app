@@ -23,10 +23,12 @@ jobs:
         run: |
           test -n "$KS_PASS" || { echo "::error::GitHub secret KS_PASS is missing."; exit 1; }
           test -n "$KEYSTORE_B64" || { echo "::error::GitHub secret KEYSTORE_B64 is missing."; exit 1; }
-          case "$SEHATI_API_BASE_URL" in
-            https://*) ;;
-            *) echo "::error::SEHATI_API_BASE_URL must be an HTTPS URL."; exit 1 ;;
-          esac
+          if [ -n "$SEHATI_API_BASE_URL" ]; then
+            case "$SEHATI_API_BASE_URL" in
+              https://*) ;;
+              *) echo "::error::SEHATI_API_BASE_URL must be HTTPS when provided."; exit 1 ;;
+            esac
+          fi
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -155,35 +157,38 @@ jobs:
           candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
           if not candidates:
               raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
+          import re
           for path in candidates:
               source = path.read_text()
+              if "sourceCompatibility" in source and "VERSION_17" in source:
+                  continue
               if path.suffix == ".kts":
-                  block = """
-          android {
-              compileOptions {
+                  options = """    compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
-          """
+              }"""
               else:
-                  block = """
-          android {
-              compileOptions {
+                  options = """    compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          """
-              if "sourceCompatibility JavaVersion.VERSION_17" not in source and "sourceCompatibility = JavaVersion.VERSION_17" not in source:
-                  path.write_text(source + "\n" + block)
+              }"""
+              match = re.search(r"android\\s*\\{", source)
+              if not match:
+                  raise SystemExit(f"Could not find existing android block in {path}")
+              source = source[:match.end()] + "\\n" + options + source[match.end():]
+              path.write_text(source)
           PY
       - name: Analyze and test
         run: |
           flutter analyze --no-fatal-infos
           flutter test
       - name: Build signed release APK
-        run: flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+        run: |
+          if [ -n "$SEHATI_API_BASE_URL" ]; then
+            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+          else
+            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
+          fi
       - name: Verify APK signature and package
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
