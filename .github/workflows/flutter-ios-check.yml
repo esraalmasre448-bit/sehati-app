@@ -32,6 +32,16 @@ jobs:
           cache: true
       - name: Generate iOS runner
         run: flutter create --platforms=ios --org com.sehati --project-name app .
+      - name: Set iOS display name
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path("ios/Runner/Info.plist")
+          data = plistlib.loads(p.read_bytes())
+          data["CFBundleDisplayName"] = "صحتي"
+          p.write_bytes(plistlib.dumps(data))
+          PY
       - name: Extract original specialty artwork
         run: |
           mkdir -p assets/specialties
