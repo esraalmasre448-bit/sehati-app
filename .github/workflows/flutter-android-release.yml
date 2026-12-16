@@ -201,256 +201,36 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           cache = Path.home() / ".pub-cache/hosted/pub.dev"
-          files = list(cache.glob("*/android/build.gradle")) + list(cache.glob("*/android/build.gradle.kts"))
+          files = list(cache.glob("*/android/build.gradle"))
+          files += list(cache.glob("*/android/build.gradle.kts"))
           patched = []
           for path in files:
               source = path.read_text()
-              updated = re.sub(r'(?m)^(\\s*compileSdkVersion\\s+)\\d+\\s*
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          cache = Path.home() / ".pub-cache"
-          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
-          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
-          if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
-          import re
-          for path in candidates:
-              source = path.read_text()
-              if "sourceCompatibility" in source and "VERSION_17" in source:
-                  continue
-              if path.suffix == ".kts":
-                  options = """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
-              else:
-                  options = """    compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }"""
-              match = re.search(r"android\s*\{", source)
-              if not match:
-                  raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\n" + options + source[match.end():]
-              path.write_text(source)
-          PY
-      - name: Analyze and test
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Build signed release APK
-        run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
-      - name: Verify APK signature and package
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$APKSIGNER")")/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.sehati.app'"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sehati-android-signed-release
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Remove signing key
-        if: always()
-        run: rm -f android/app/sehati.keystore
-, r'\\g<1>36', source)
-              updated = re.sub(r'(?m)^(\\s*compileSdk\\s*=\\s*).+
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          cache = Path.home() / ".pub-cache"
-          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
-          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
-          if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
-          import re
-          for path in candidates:
-              source = path.read_text()
-              if "sourceCompatibility" in source and "VERSION_17" in source:
-                  continue
-              if path.suffix == ".kts":
-                  options = """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
-              else:
-                  options = """    compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }"""
-              match = re.search(r"android\s*\{", source)
-              if not match:
-                  raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\n" + options + source[match.end():]
-              path.write_text(source)
-          PY
-      - name: Analyze and test
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Build signed release APK
-        run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
-      - name: Verify APK signature and package
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$APKSIGNER")")/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.sehati.app'"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sehati-android-signed-release
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Remove signing key
-        if: always()
-        run: rm -f android/app/sehati.keystore
-, r'\\g<1>36', updated)
-              if updated != source:
-                  path.write_text(updated)
+              updated, count = re.subn(
+                  r'(?m)^(\s*compileSdkVersion\s+)\d+\s*$',
+                  r'\g<1>36',
+                  source,
+              )
+              updated2, count2 = re.subn(
+                  r'(?m)^(\s*compileSdk\s*=\s*)\d+\s*$',
+                  r'\g<1>36',
+                  updated,
+              )
+              if count or count2:
+                  path.write_text(updated2)
                   patched.append(str(path))
-          print(f"Raised Android plugin compile SDK to 36 in {len(patched)} plugin(s).")
-          for path in patched:
-              print(path)
-          target = [p for p in files if p.parent.parent.name.startswith("file_picker-")]
-          if target:
-              content = target[0].read_text()
-              if not re.search(r'(?m)^\\s*compileSdkVersion\\s+36\\s*
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          cache = Path.home() / ".pub-cache"
-          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
-          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
+          target = cache / "file_picker-*/android/build.gradle"
+          candidates = list(cache.glob("file_picker-*/android/build.gradle"))
+          candidates += list(cache.glob("file_picker-*/android/build.gradle.kts"))
           if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
-          import re
+              raise SystemExit("file_picker Android Gradle file was not found in the pub cache.")
           for path in candidates:
               source = path.read_text()
-              if "sourceCompatibility" in source and "VERSION_17" in source:
-                  continue
-              if path.suffix == ".kts":
-                  options = """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
-              else:
-                  options = """    compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }"""
-              match = re.search(r"android\s*\{", source)
-              if not match:
-                  raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\n" + options + source[match.end():]
-              path.write_text(source)
-          PY
-      - name: Analyze and test
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Build signed release APK
-        run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
-      - name: Verify APK signature and package
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$APKSIGNER")")/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.sehati.app'"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sehati-android-signed-release
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Remove signing key
-        if: always()
-        run: rm -f android/app/sehati.keystore
-, content) and not re.search(r'(?m)^\\s*compileSdk\\s*=\\s*36\\s*
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          cache = Path.home() / ".pub-cache"
-          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
-          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
-          if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
-          import re
-          for path in candidates:
-              source = path.read_text()
-              if "sourceCompatibility" in source and "VERSION_17" in source:
-                  continue
-              if path.suffix == ".kts":
-                  options = """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
-              else:
-                  options = """    compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }"""
-              match = re.search(r"android\s*\{", source)
-              if not match:
-                  raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\n" + options + source[match.end():]
-              path.write_text(source)
-          PY
-      - name: Analyze and test
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Build signed release APK
-        run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
-      - name: Verify APK signature and package
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$APKSIGNER")")/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.sehati.app'"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sehati-android-signed-release
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Remove signing key
-        if: always()
-        run: rm -f android/app/sehati.keystore
-, content):
-                  raise SystemExit("file_picker compile SDK was not raised to 36.")
+              if not re.search(r'(?m)^\s*compileSdkVersion\s+36\s*$', source) and not re.search(r'(?m)^\s*compileSdk\s*=\s*36\s*$', source):
+                  raise SystemExit(f"file_picker compile SDK was not raised to 36: {path}")
+          print(f"Raised Android plugin compile SDK in {len(patched)} Gradle files.")
           PY
       - name: Align flutter_timezone Android Java target with Kotlin
         run: |
