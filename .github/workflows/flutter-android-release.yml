@@ -196,41 +196,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Install dependencies
         run: flutter pub get
-      - name: Align Android plugin compile SDK versions
+      - name: Set Android plugin compile SDK to API 36
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+          cat >> android/build.gradle.kts <<'KOTLIN'
 
-          cache = Path.home() / ".pub-cache/hosted/pub.dev"
-          files = list(cache.glob("*/android/build.gradle"))
-          files += list(cache.glob("*/android/build.gradle.kts"))
-          patched = []
-          for path in files:
-              source = path.read_text()
-              updated, count = re.subn(
-                  r'(?m)^(\s*compileSdkVersion\s*(?:=\s*)?).+$',
-                  r'\g<1>36',
-                  source,
-              )
-              updated, count2 = re.subn(
-                  r'(?m)^(\s*compileSdk\s*=\s*).+$',
-                  r'\g<1>36',
-                  updated,
-              )
-              if count or count2:
-                  path.write_text(updated)
-                  patched.append(str(path))
-          candidates = list(cache.glob("file_picker-*/android/build.gradle"))
-          candidates += list(cache.glob("file_picker-*/android/build.gradle.kts"))
-          if not candidates:
-              raise SystemExit("file_picker Android Gradle file was not found in the pub cache.")
-          for path in candidates:
-              source = path.read_text()
-              if not re.search(r'(?m)^\s*compileSdkVersion\s*(?:=\s*)?36\s*$', source) and not re.search(r'(?m)^\s*compileSdk\s*=\s*36\s*$', source):
-                  raise SystemExit(f"file_picker compile SDK was not raised to 36: {path}")
-          print(f"Raised Android plugin compile SDK in {len(patched)} Gradle files.")
-          PY
+          // Apply API 36 to every Android library plugin, not only :app.
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension != null) {
+                      val setter = androidExtension.javaClass.methods.firstOrNull {
+                          it.name == "compileSdkVersion" && it.parameterCount == 1
+                      }
+                      if (setter == null) {
+                          throw GradleException("Could not find compileSdkVersion setter for $name")
+                      }
+                      setter.invoke(androidExtension, 36)
+                  }
+              }
+          }
+          KOTLIN
+          grep -q "Apply API 36 to every Android library plugin" android/build.gradle.kts
       - name: Align flutter_timezone Android Java target with Kotlin
         run: |
           python3 - <<'PY'
