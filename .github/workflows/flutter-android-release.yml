@@ -111,13 +111,13 @@ jobs:
           # Align with AndroidX libraries requiring API 36 and enable Java API desugaring.
           # Flutter templates may use flutter.compileSdkVersion instead of a number.
           source, sdk_changes = re.subn(
-              r'(?m)^(\\s*compileSdk\\s*=\\s*).+$',
-              r'\\g<1>36',
+              r'(?m)^(\s*compileSdk\s*=\s*).+$',
+              r'\g<1>36',
               source,
           )
           if sdk_changes == 0:
               raise SystemExit("Could not locate compileSdk assignment to raise it to API 36.")
-          if not re.search(r'(?m)^\\s*compileSdk\\s*=\\s*36\\s*$', source):
+          if not re.search(r'(?m)^\s*compileSdk\s*=\s*36\s*$', source):
               raise SystemExit("compileSdk 36 was not applied to generated Android app.")
           if re.search(r'compileOptions\s*\{', source):
               source = re.sub(
