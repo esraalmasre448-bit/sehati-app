@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -24,9 +24,9 @@ class MedicationReminderService {
   await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
  }
  static const String _plansKey='sehati_local_medication_plans';
+ static const FlutterSecureStorage _storage=FlutterSecureStorage();
  static Future<List<Map<String,dynamic>>> getPlans() async {
-  final prefs=await SharedPreferences.getInstance();
-  final raw=prefs.getString(_plansKey);
+  final raw=await _storage.read(key:_plansKey);
   if(raw==null||raw.isEmpty)return <Map<String,dynamic>>[];
   try {
    final decoded=jsonDecode(raw);
@@ -39,14 +39,12 @@ class MedicationReminderService {
   final id=plan['id'].toString();
   final index=plans.indexWhere((item)=>item['id'].toString()==id);
   if(index<0){plans.add(plan);}else{plans[index]={...plans[index],...plan};}
-  final prefs=await SharedPreferences.getInstance();
-  await prefs.setString(_plansKey,jsonEncode(plans));
+  await _storage.write(key:_plansKey,value:jsonEncode(plans));
  }
  static Future<void> removePlan(String id) async {
   final plans=await getPlans();
   plans.removeWhere((item)=>item['id'].toString()==id);
-  final prefs=await SharedPreferences.getInstance();
-  await prefs.setString(_plansKey,jsonEncode(plans));
+  await _storage.write(key:_plansKey,value:jsonEncode(plans));
  }
  static int _stableId(String value){var hash=2166136261;for(final unit in value.codeUnits){hash^=unit;hash=(hash*16777619)&0x7fffffff;}return hash;}
  static Future<void> schedule({required String id,required String medicine,required String time})async{
