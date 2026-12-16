@@ -198,25 +198,39 @@ jobs:
         run: flutter pub get
       - name: Set Android plugin compile SDK to API 36
         run: |
-          cat >> android/build.gradle.kts <<'KOTLIN'
-
-          // Apply API 36 to every Android library plugin, not only :app.
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/build.gradle.kts")
+          source = path.read_text()
+          marker = "// Apply API 36 to every Android library plugin"
+          block = '''// Apply API 36 to every Android library plugin, not only :app.
+          // Placed BEFORE evaluationDependsOn so Gradle still accepts afterEvaluate.
           subprojects {
-              afterEvaluate {
+              val applyCompileSdk36: Project.() -> Unit = {
                   val androidExtension = extensions.findByName("android")
                   if (androidExtension != null) {
                       val setter = androidExtension.javaClass.methods.firstOrNull {
-                          it.name == "compileSdkVersion" && it.parameterCount == 1
-                      }
-                      if (setter == null) {
-                          throw GradleException("Could not find compileSdkVersion setter for $name")
-                      }
+                          it.name == "compileSdkVersion" &&
+                              it.parameterCount == 1 &&
+                              it.parameterTypes[0] == Int::class.javaPrimitiveType
+                      } ?: throw GradleException("Could not find compileSdkVersion(int) for $name")
                       setter.invoke(androidExtension, 36)
                   }
               }
+              if (state.executed) applyCompileSdk36() else afterEvaluate { applyCompileSdk36() }
           }
-          KOTLIN
-          grep -q "Apply API 36 to every Android library plugin" android/build.gradle.kts
+          '''
+          if marker not in source:
+              match = re.search(r"^subprojects\s*\{", source, re.M)
+              pos = match.start() if match else 0
+              source = source[:pos] + block + source[pos:]
+              path.write_text(source)
+          text = path.read_text()
+          assert marker in text
+          dep = text.find("evaluationDependsOn")
+          assert dep == -1 or text.find(marker) < dep, "block must come before evaluationDependsOn"
+          PY
       - name: Align flutter_timezone Android Java target with Kotlin
         run: |
           python3 - <<'PY'
