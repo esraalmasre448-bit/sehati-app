@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import '../../core/notifications/medication_reminder_service.dart';
@@ -160,30 +161,39 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
       medicine.clear();
       dose.clear();
       time.clear();
-      var resultMessage = 'تم حفظ الدواء والتنبيه على هذا الجهاز. يعملان بدون إنترنت.';
-      try {
-        final response = await api.post('/api/v1/medication-plans', body: {
-          'medicine': m,
-          'dose': d,
-          'time': t,
-          if (medicationFamilyId != null) 'familyMemberId': medicationFamilyId,
-        });
-        final item = response['item'];
-        if (item is Map && item['id'] != null) {
-          await MedicationReminderService.savePlan({
-            ...localPlan,
-            'serverId': item['id'].toString(),
-          });
-          resultMessage = 'تم حفظ الدواء والتنبيه محلياً ومزامنة الخطة مع الحساب.';
-        }
-      } catch (_) {
-        // Keep the locally saved plan; do not make internet a requirement.
+      if (mounted) {
+        setState(() => message = 'تم حفظ الدواء والتنبيه على هذا الجهاز. يعملان بدون إنترنت.');
       }
-      if (mounted) setState(() => message = resultMessage);
+      // Account synchronization runs in the background and never delays local reminders.
+      unawaited(_syncPlanWithAccount(localPlan));
     } catch (_) {
       if (mounted) setState(() => message = 'تعذر حفظ التنبيه على الجهاز. تحقق من مساحة التخزين وأذونات الإشعارات.');
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _syncPlanWithAccount(Map<String,dynamic> localPlan) async {
+    try {
+      final response = await api.post('/api/v1/medication-plans', body: {
+        'medicine': localPlan['medicine'],
+        'dose': localPlan['dose'],
+        'time': localPlan['time'],
+        if (localPlan['familyMemberId'] != null)
+          'familyMemberId': localPlan['familyMemberId'],
+      });
+      final item = response['item'];
+      if (item is Map && item['id'] != null) {
+        await MedicationReminderService.savePlan({
+          ...localPlan,
+          'serverId': item['id'].toString(),
+        });
+        if (mounted) {
+          setState(() => message = 'تم حفظ التنبيه محلياً ومزامنة الخطة مع الحساب.');
+        }
+      }
+    } catch (_) {
+      // The local plan remains saved and scheduled without an internet connection.
     }
   }
 
