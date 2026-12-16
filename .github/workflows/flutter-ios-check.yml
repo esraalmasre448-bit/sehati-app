@@ -40,7 +40,7 @@ jobs:
           from pathlib import Path
           p = Path("ios/Runner/Info.plist")
           data = plistlib.loads(p.read_bytes())
-          data["CFBundleDisplayName"] = "صحتي"
+          data["CFBundleDisplayName"] = "الطريق صحتي"
           p.write_bytes(plistlib.dumps(data))
           PY
       - name: Extract original specialty artwork
