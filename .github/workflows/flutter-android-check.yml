@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - migration/ios-flutter-bootstrap
+      - fix/android-gradle-plugin-config
     paths:
       - "flutter_app/**"
       - ".github/workflows/flutter-android-check.yml"
