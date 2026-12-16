@@ -7,6 +7,8 @@ on:
       - migration/ios-flutter-bootstrap
     paths:
       - ".github/workflows/flutter-android-release.yml"
+      - "flutter_app/**"
+      - "icons.zip"
 
 permissions:
   contents: read
