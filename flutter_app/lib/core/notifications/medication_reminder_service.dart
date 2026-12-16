@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -20,6 +22,31 @@ class MedicationReminderService {
   await _plugin.initialize(const InitializationSettings(android:android,iOS:darwin));
   await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
   await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
+ }
+ static const String _plansKey='sehati_local_medication_plans';
+ static Future<List<Map<String,dynamic>>> getPlans() async {
+  final prefs=await SharedPreferences.getInstance();
+  final raw=prefs.getString(_plansKey);
+  if(raw==null||raw.isEmpty)return <Map<String,dynamic>>[];
+  try {
+   final decoded=jsonDecode(raw);
+   if(decoded is! List)return <Map<String,dynamic>>[];
+   return decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+  } catch (_) { return <Map<String,dynamic>>[]; }
+ }
+ static Future<void> savePlan(Map<String,dynamic> plan) async {
+  final plans=await getPlans();
+  final id=plan['id'].toString();
+  final index=plans.indexWhere((item)=>item['id'].toString()==id);
+  if(index<0){plans.add(plan);}else{plans[index]={...plans[index],...plan};}
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.setString(_plansKey,jsonEncode(plans));
+ }
+ static Future<void> removePlan(String id) async {
+  final plans=await getPlans();
+  plans.removeWhere((item)=>item['id'].toString()==id);
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.setString(_plansKey,jsonEncode(plans));
  }
  static int _stableId(String value){var hash=2166136261;for(final unit in value.codeUnits){hash^=unit;hash=(hash*16777619)&0x7fffffff;}return hash;}
  static Future<void> schedule({required String id,required String medicine,required String time})async{
