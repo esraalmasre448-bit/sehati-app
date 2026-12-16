@@ -95,16 +95,16 @@ jobs:
           # flutter_local_notifications requires Android core-library desugaring.
           source = app_gradle.read_text()
           if "isCoreLibraryDesugaringEnabled" not in source:
-              compile_block = re.search(r"compileOptions\\s*\\{", source)
+              compile_block = re.search(r"compileOptions\s*\{", source)
               if compile_block:
-                  source = source[:compile_block.end()] + "\\n        isCoreLibraryDesugaringEnabled = true" + source[compile_block.end():]
+                  source = source[:compile_block.end()] + "\n        isCoreLibraryDesugaringEnabled = true" + source[compile_block.end():]
               else:
-                  android_block = re.search(r"android\\s*\\{", source)
+                  android_block = re.search(r"android\s*\{", source)
                   if not android_block:
                       raise SystemExit("Could not locate android block for core-library desugaring.")
-                  source = source[:android_block.end()] + "\\n    compileOptions {\\n        isCoreLibraryDesugaringEnabled = true\\n    }" + source[android_block.end():]
+                  source = source[:android_block.end()] + "\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }" + source[android_block.end():]
           if "desugar_jdk_libs" not in source:
-              source += "\\n\\ndependencies {\\n    coreLibraryDesugaring(\\\"com.android.tools:desugar_jdk_libs:2.1.4\\\")\\n}\\n"
+              source += "\n\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}\n"
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
