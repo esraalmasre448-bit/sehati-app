@@ -57,20 +57,41 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   }
 
   Future<void> _syncReminders() async {
+    // Restore locally saved reminders first: this path never needs a network.
+    final localPlans = await MedicationReminderService.getPlans();
+    for (final plan in localPlans) {
+      final id = plan['id'].toString();
+      if (plan['active'] == true && plan['archived'] != true) {
+        try {
+          await MedicationReminderService.schedule(
+            id: id,
+            medicine: (plan['medicine'] ?? 'دواء').toString(),
+            time: (plan['time'] ?? '08:00').toString(),
+          );
+        } catch (_) {}
+      }
+    }
+    // Optional import of account plans when online; local reminders remain usable offline.
     try {
-      final plans = await load('/api/v1/medication-plans');
-      for (final plan in plans) {
-        if (plan['active'] == true && plan['archived'] != true) {
-          try {
-            await MedicationReminderService.schedule(
-              id: plan['id'].toString(),
-              medicine: (plan['medicine'] ?? 'دواء').toString(),
-              time: (plan['time'] ?? '08:00').toString(),
-            );
-          } catch (_) {}
+      final remotePlans = await load('/api/v1/medication-plans');
+      for (final plan in remotePlans) {
+        final local = <String,dynamic>{
+          ...plan,
+          'id': plan['id'].toString(),
+          'serverId': plan['id'].toString(),
+        };
+        await MedicationReminderService.savePlan(local);
+        if (local['active'] == true && local['archived'] != true) {
+          await MedicationReminderService.schedule(
+            id: local['id'].toString(),
+            medicine: (local['medicine'] ?? 'دواء').toString(),
+            time: (local['time'] ?? '08:00').toString(),
+          );
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      // No connection is expected to be a valid operating mode.
+    }
   }
 
   Future<void> addFamily() async {
@@ -119,34 +140,46 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
       return;
     }
     setState(() { busy = true; message = ''; });
+    final localId = 'local_${DateTime.now().microsecondsSinceEpoch}';
+    final localPlan = <String,dynamic>{
+      'id': localId,
+      'medicine': m,
+      'dose': d,
+      'time': t,
+      'active': true,
+      'archived': false,
+      'familyMemberId': medicationFamilyId,
+      'createdAt': DateTime.now().toIso8601String(),
+    };
     try {
-      final response = await api.post('/api/v1/medication-plans', body: {
-        'medicine': m,
-        'dose': d,
-        'time': t,
-        if (medicationFamilyId != null) 'familyMemberId': medicationFamilyId,
-      });
+      // Save and schedule on-device before attempting any server request.
+      await MedicationReminderService.savePlan(localPlan);
+      await MedicationReminderService.schedule(id: localId, medicine: m, time: t);
       medicine.clear();
       dose.clear();
       time.clear();
-      final item = response['item'];
-      var resultMessage = 'تم حفظ خطة الدواء.';
-      if (item is Map && item['id'] != null) {
-        try {
-          await MedicationReminderService.schedule(
-            id: item['id'].toString(),
-            medicine: m,
-            time: t,
-          );
-        } catch (_) {
-          resultMessage = 'تم حفظ الخطة، لكن تعذر تفعيل التنبيه. تحقق من أذونات الإشعارات.';
+      var resultMessage = 'تم حفظ الدواء والتنبيه على هذا الجهاز. يعملان بدون إنترنت.';
+      try {
+        final response = await api.post('/api/v1/medication-plans', body: {
+          'medicine': m,
+          'dose': d,
+          'time': t,
+          if (medicationFamilyId != null) 'familyMemberId': medicationFamilyId,
+        });
+        final item = response['item'];
+        if (item is Map && item['id'] != null) {
+          await MedicationReminderService.savePlan({
+            ...localPlan,
+            'serverId': item['id'].toString(),
+          });
+          resultMessage = 'تم حفظ الدواء والتنبيه محلياً ومزامنة الخطة مع الحساب.';
         }
+      } catch (_) {
+        // Keep the locally saved plan; do not make internet a requirement.
       }
       if (mounted) setState(() => message = resultMessage);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => message = e.message);
     } catch (_) {
-      if (mounted) setState(() => message = 'تعذر حفظ الخطة.');
+      if (mounted) setState(() => message = 'تعذر حفظ التنبيه على الجهاز. تحقق من مساحة التخزين وأذونات الإشعارات.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -160,24 +193,31 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     String reminderTime = '',
   }) async {
     try {
-      await api.patch('/api/v1/medication-plans/$id', body: {
+      final plans = await MedicationReminderService.getPlans();
+      final existing = plans.where((item) => item['id'].toString() == id).firstOrNull;
+      await MedicationReminderService.savePlan({
+        if (existing != null) ...existing,
+        'id': id,
         'active': active,
         'archived': archived,
+        'medicine': medicineName.isNotEmpty ? medicineName : (existing?['medicine'] ?? 'دواء'),
+        'time': reminderTime.isNotEmpty ? reminderTime : (existing?['time'] ?? '08:00'),
       });
       if (active && !archived) {
-        await MedicationReminderService.schedule(
-          id: id,
-          medicine: medicineName,
-          time: reminderTime,
-        );
+        await MedicationReminderService.schedule(id: id, medicine: medicineName, time: reminderTime);
       } else {
         await MedicationReminderService.cancel(id);
       }
-      if (mounted) setState(() => message = 'تم تحديث الخطة والتنبيه.');
-    } on ApiException catch (e) {
-      if (mounted) setState(() => message = e.message);
+      // Best-effort account sync; local state has already been updated.
+      try {
+        await api.patch('/api/v1/medication-plans/${existing?['serverId'] ?? id}', body: {
+          'active': active,
+          'archived': archived,
+        });
+      } catch (_) {}
+      if (mounted) setState(() => message = 'تم تحديث الخطة والتنبيه على الجهاز.');
     } catch (_) {
-      if (mounted) setState(() => message = 'تعذر تحديث حالة الدواء.');
+      if (mounted) setState(() => message = 'تعذر تحديث التنبيه المحلي.');
     }
   }
 
@@ -277,10 +317,10 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     const SizedBox(height: 8),
     FilledButton(onPressed: busy ? null : addMedication, child: const Text('حفظ خطة الدواء')),
     const SizedBox(height: 8),
-    const Text('يُجدول التطبيق تذكيراً يومياً على هذا الجهاز عند تفعيل الخطة والسماح بالإشعارات. التذكير المحلي لا يغني عن اتباع وصف الطبيب.'),
+    const Text('تُحفظ خطط الأدوية والتنبيهات على هذا الجهاز وتعمل بدون إنترنت، عند السماح بالإشعارات. مزامنة الحساب اختيارية عند توفر الاتصال. التذكير لا يغني عن اتباع وصف الطبيب.'),
     const Divider(height: 28),
     FutureBuilder<List<Map<String, dynamic>>>(
-      future: load('/api/v1/medication-plans'),
+      future: MedicationReminderService.getPlans(),
       builder: (context, snapshot) {
         if (snapshot.hasError) return const Text('تعذر تحميل خطط الأدوية.');
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
