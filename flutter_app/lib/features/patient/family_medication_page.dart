@@ -75,6 +75,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     try {
       final remotePlans = await load('/api/v1/medication-plans');
       for (final plan in remotePlans) {
+        final remoteId = plan['id'].toString();
+        if (localPlans.any((item) => item['id'].toString() == remoteId || item['serverId']?.toString() == remoteId)) continue;
         final local = <String,dynamic>{
           ...plan,
           'id': plan['id'].toString(),
@@ -194,7 +196,10 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   }) async {
     try {
       final plans = await MedicationReminderService.getPlans();
-      final existing = plans.where((item) => item['id'].toString() == id).firstOrNull;
+      Map<String,dynamic>? existing;
+      for (final plan in plans) {
+        if (plan['id'].toString() == id) { existing = plan; break; }
+      }
       await MedicationReminderService.savePlan({
         if (existing != null) ...existing,
         'id': id,
