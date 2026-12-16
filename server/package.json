@@ -1,0 +1,9 @@
+{
+  "name": "sehati-server",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": { "start": "node src/index.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "fastify": "^4.28.1", "pg": "^8.12.0" }
+}
