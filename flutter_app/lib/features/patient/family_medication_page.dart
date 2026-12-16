@@ -201,7 +201,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
         if (plan['id'].toString() == id) { existing = plan; break; }
       }
       await MedicationReminderService.savePlan({
-        if (existing != null) ...existing,
+        if (existing != null) ...existing!,
         'id': id,
         'active': active,
         'archived': archived,
