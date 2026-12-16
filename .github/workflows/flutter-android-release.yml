@@ -209,26 +209,25 @@ jobs:
           for path in files:
               source = path.read_text()
               updated, count = re.subn(
-                  r'(?m)^(\s*compileSdkVersion\s+)\d+\s*$',
+                  r'(?m)^(\s*compileSdkVersion\s*(?:=\s*)?).+$',
                   r'\g<1>36',
                   source,
               )
-              updated2, count2 = re.subn(
-                  r'(?m)^(\s*compileSdk\s*=\s*)\d+\s*$',
+              updated, count2 = re.subn(
+                  r'(?m)^(\s*compileSdk\s*=\s*).+$',
                   r'\g<1>36',
                   updated,
               )
               if count or count2:
-                  path.write_text(updated2)
+                  path.write_text(updated)
                   patched.append(str(path))
-          target = cache / "file_picker-*/android/build.gradle"
           candidates = list(cache.glob("file_picker-*/android/build.gradle"))
           candidates += list(cache.glob("file_picker-*/android/build.gradle.kts"))
           if not candidates:
               raise SystemExit("file_picker Android Gradle file was not found in the pub cache.")
           for path in candidates:
               source = path.read_text()
-              if not re.search(r'(?m)^\s*compileSdkVersion\s+36\s*$', source) and not re.search(r'(?m)^\s*compileSdk\s*=\s*36\s*$', source):
+              if not re.search(r'(?m)^\s*compileSdkVersion\s*(?:=\s*)?36\s*$', source) and not re.search(r'(?m)^\s*compileSdk\s*=\s*36\s*$', source):
                   raise SystemExit(f"file_picker compile SDK was not raised to 36: {path}")
           print(f"Raised Android plugin compile SDK in {len(patched)} Gradle files.")
           PY
