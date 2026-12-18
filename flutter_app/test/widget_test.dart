@@ -18,6 +18,7 @@ void main() {
 
   testWidgets('shows Arabic API login screen when no session exists', (tester) async {
     await tester.pumpWidget(const SehatiApp());
+    await tester.pump(const Duration(milliseconds: 2300));
     await tester.pumpAndSettle();
     expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(find.text('نسيت كلمة السر؟'), findsOneWidget);
