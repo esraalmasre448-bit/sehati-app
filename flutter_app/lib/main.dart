@@ -12,6 +12,7 @@ import 'features/admin/admin_dashboard_page.dart';
 import 'features/patient/medical_files_page.dart';
 import 'features/patient/visit_preparation_page.dart';
 import 'features/patient/visit_summary_page.dart';
+import 'features/patient/emergency_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -236,6 +237,13 @@ class _Dashboard extends StatelessWidget {
           const Text('رعايتك الصحية تبدأ من هنا', style: TextStyle(color: Colors.white))])),
       const SizedBox(height: 20), const Text('الخدمات الصحية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
+      Card(child: ListTile(
+        leading: const CircleAvatar(backgroundColor: Color(0xff5b1722), child: Icon(Icons.emergency, color: Color(0xffff6b75))),
+        title: const Text('الطوارئ', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xffff7b83))),
+        subtitle: const Text('أطباء الطوارئ وأقرب مستشفى'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyPage())),
+      )),
       _tile(context, Icons.medical_services, 'الأطباء والتخصصات', 'ابحث عن طبيب معتمد', 3),
       _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 1),
       _tile(context, Icons.health_and_safety, 'الملف الصحي', 'أدر معلوماتك الصحية', 2),
