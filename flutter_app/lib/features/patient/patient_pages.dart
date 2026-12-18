@@ -146,8 +146,8 @@ class _DoctorsPageState extends State<DoctorsPage> {
       shown = shown.where((e) => nearbyOrder.contains(e.name)).toList()
         ..sort((a,b) => nearbyOrder.indexOf(a.name).compareTo(nearbyOrder.indexOf(b.name)));
     } else if (filter == 'children') {
-      shown = shown.where((e) => e.group == 'الأطفال والنساء' ||
-        e.name.contains('أطفال') || e.name.contains('حديثي الولادة') || e.name.contains('الأم والجنين')).toList();
+      shown = shown.where((e) => e.name.contains('أطفال') || e.name.contains('حديثي الولادة') || e.name.contains('الأم والجنين') ||
+        e.aliases.any((a) => a.contains('أطفال') || a.contains('اطفال') || a.contains('حديثي الولادة'))).toList();
     } else {
       shown.sort((a,b) {
         final ai = featuredOrder.indexOf(a.name), bi = featuredOrder.indexOf(b.name);
@@ -382,26 +382,17 @@ class _SpecialtyRows extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onPick;
   @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var index = 0; index < items.length; index += 3) {
-      final rowItems = items.skip(index).take(3).toList();
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 7),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final item in rowItems) ...[
-            Expanded(child: _SpecialtyTile(item: item, selected: selected == item.name,
-              onTap: () => onPick(item.name))),
-            if (item != rowItems.last) const SizedBox(width: 8),
-          ],
-          for (var empty = rowItems.length; empty < 3; empty++) ...[
-            const SizedBox(width: 8), const Expanded(child: SizedBox()),
-          ],
-        ]),
-      ));
-    }
-    return Column(children: rows);
-  }
+  Widget build(BuildContext context) => GridView.count(
+    crossAxisCount: 3,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    crossAxisSpacing: 7,
+    mainAxisSpacing: 8,
+    childAspectRatio: 1.48,
+    children: items.map((item) => _SpecialtyTile(
+      item: item, selected: selected == item.name, onTap: () => onPick(item.name),
+    )).toList(),
+  );
 }
 
 class _SpecialtyTile extends StatelessWidget {
@@ -410,45 +401,38 @@ class _SpecialtyTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    final accent = selected ? const Color(0xff66e8ff) : const Color(0xff267eff);
-    return InkWell(
-      onTap: onTap, borderRadius: BorderRadius.circular(20),
-      child: Column(children: [
-        AspectRatio(aspectRatio: 1.32, child: Container(
-          padding: const EdgeInsets.all(1.5),
-          decoration: BoxDecoration(
-            gradient: const SweepGradient(colors: [Color(0xff66e8ff), Color(0xff267eff), Color(0xffb45dff), Color(0xff66e8ff)]),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: accent.withValues(alpha: selected ? .34 : .18), blurRadius: 11, spreadRadius: 1)],
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+    elevation: selected ? 3 : 1,
+    shadowColor: const Color(0x226c3fc5),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? const Color(0xff6c3fc5) : const Color(0xffeee8f6), width: selected ? 1.5 : 1),
+        ),
+        child: Row(children: [
+          Image.asset('assets/specialties/sp_${item.image}.png',
+            width: 31, height: 34, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: const Color(0xff6c3fc5))),
+          const SizedBox(width: 3),
+          Expanded(child: Text(item.name, textAlign: TextAlign.center, maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: selected ? const Color(0xff6c3fc5) : const Color(0xff403650),
+              fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),
+          Container(
+            width: 17, height: 17,
+            decoration: const BoxDecoration(color: Color(0xff6c3fc5), shape: BoxShape.circle),
+            child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 13),
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [Color(0xff102b4a), Color(0xff061329), Color(0xff101a3b)]),
-              borderRadius: BorderRadius.circular(18.5)),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: const RadialGradient(colors: [Color(0x7742bfff), Color(0x332d4d91), Color(0x00152d58)]),
-                borderRadius: BorderRadius.circular(17)),
-              child: Center(child: Image.asset('assets/specialties/sp_${item.image}.png',
-                width: 88, height: 88, fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 42, color: const Color(0xff7cebff)))),
-            ),
-          ),
-        )),
-        Transform.translate(offset: const Offset(0, -1), child: Container(
-          width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xff07172d), Color(0xff15385e), Color(0xff07172d)]),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(17), top: Radius.circular(9)),
-            border: Border.all(color: const Color(0xff70cfff))),
-          child: Text(item.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xfff7faff), fontSize: 11, height: 1.18, fontWeight: FontWeight.w900)),
-        )),
-      ]),
-    );
-  }
+        ]),
+      ),
+    ),
+  );
 }
 
 IconData _specialtyFallbackIcon(String image) {
