@@ -41,7 +41,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PatientFavorites.kt | FavoritesPage; patient APIs | جزئي |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
 | PatientHome.kt | patient home/services navigation | جزئي |
-| PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | جزئي — one-sided deletion behavior not verified |
+| PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | جزئي — patient-side hiding is implemented; device/API CI verification pending |
 | PatientServicesHub.kt | patient_services_page.dart | جزئي |
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
 | PatientVisitSummary.kt | visit_summary_page.dart | جزئي |
@@ -52,10 +52,10 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PushNotifications.kt | server stores device tokens/notifications; no verified FCM/APNs delivery | ناقص |
 | QueueBooking.kt | patient queue status + doctor queue APIs/UI | جزئي |
 | Renewal.kt | no renewal request/payment verification workflow | ناقص |
-| SehatiTheme.kt | main.dart theme | جزئي — requested purple specialty theme not yet matched |
+| SehatiTheme.kt | main.dart theme | جزئي — specialty page now has the requested light-purple visual structure; app-wide theme parity remains |
 | Settings.kt | doctor profile/settings and auth | جزئي — full patient/doctor/developer settings audit required |
-| SpecIcons.kt | specialty_catalog.dart + original sp_*.png restored in build | جزئي — 12 new 3D transparent PNGs not yet supplied |
-| Specialties.kt | specialty_catalog.dart contains 83 entries | جزئي — count/catalog exists; requested layout/filter/navigation not matched |
+| SpecIcons.kt | specialty_catalog.dart + original sp_*.png restored in build | جزئي — generated 12-icon 3D PNG set exists in the working session but is not yet committed as app assets; app currently uses restored original sp_*.png files |
+| Specialties.kt | specialty_catalog.dart contains 83 entries | جزئي — 83-item catalog, ordered featured specialties, Arabic-normalized search, live appointment-backed popular filter, location-backed nearby filter, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation are implemented; CI/device verification pending |
 | ToothIcon.kt | specialty asset/fallback icon | جزئي |
 | UiRefresh.kt | refresh patterns in pages | جزئي — full refresh lifecycle unverified |
 | Validate.kt | scattered form validation | جزئي — centralized parity unverified |
@@ -65,13 +65,13 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 
 1. **Specialty discovery UI:** catalog contains exactly 83 entries and existing Arabic aliases; current DoctorsPage still uses a dark-blue/grouped layout, not the requested light-purple 3-column card design. Required 12-item default order, working chips, real unread badge and bottom navigation are not all implemented.
 2. **Specialty assets:** build restores original `sp_*.png` files from Kotlin and `icons.zip`; the requested 12 new 3D transparent PNG illustrations are not present as dedicated generated assets.
-3. **Doctor/clinic:** dashboard, appointment status changes, queue, branches, analytics, profile and clinical action screens exist in part. New booking request inbox, complete clinic availability/schedule and doctor logo need end-to-end verification.
-4. **Patient:** family profiles, health profile, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments have Flutter counterparts. Do not equate presence with parity; test each CRUD, sharing and authorization path. Prescription deletion from one side only is not yet verified.
+3. **Doctor/clinic:** dashboard includes pending booking requests with accept/reject actions, queue, branches, analytics, profile and clinical actions. A dedicated new-request screen, complete clinic availability/schedule parity and doctor logo remain incomplete. Doctor-issued prescriptions now have a list and doctor-only hide action.
+4. **Patient:** family profiles, health profile, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments have Flutter counterparts. Prescription hiding is now one-sided: patient deletion only sets patient_deleted_at and doctor deletion only sets doctor_deleted_at, with migration 010 and separate API/UI actions. Other CRUD, sharing and authorization flows still need full parity tests.
 5. **Notifications/audio:** server creates notification rows for bookings/status changes, but actual FCM/APNs delivery is not verified. Booking/acceptance/new-request audio cues are not verified or implemented as a complete flow.
 6. **Admin/developer:** current admin page/API only supports doctor listing/status and subscription creation. Payment/QR verification, renewal queue, audit/history, settings, notification management and complete developer account management are missing.
-7. **Backend:** current server is a starter. Existing migrations stop at 008; no 009 specialty seed or migration runner/production Compose stack was present at audit time. API must not be treated as production-ready.
+7. **Backend:** added migration 009 with all 83 catalog specialties, migration 010 for one-sided prescription hiding, a sequential migration runner, Docker Compose services for private Postgres/API/Caddy, reverse-proxy trust, backup script, admin-promotion CLI and smoke script. These are repository changes only: deployment to Sham Cloud has not been run or verified. The API still needs production security, storage, delivery and operational review.
 8. **iOS:** Flutter source is shared, but iOS runner is generated by a macOS workflow. Signed IPA workflow requires Apple distribution certificate, provisioning profile, Team ID and API URL secrets. No successful IPA/TestFlight installation is evidenced by this audit.
-9. **Upgrade compatibility:** Android workflow preserves `applicationId=com.sehati.app`, restores the fixed signing key from existing secrets, and sets `versionCode=GITHUB_RUN_NUMBER`. The current workflow manifest label is still `صحتي`; verify display name and signing certificate continuity before release. Never alter the signing secrets or key alias.
+9. **Upgrade compatibility:** Android workflow preserves `applicationId=com.sehati.app`, restores the fixed signing key from the existing secrets, sets `versionCode=GITHUB_RUN_NUMBER`, and now sets the installed display name to `طريق صحتي`. Final signature continuity and APK installation over the old app must still be verified from the successful release artifact/device install.
 
 ## Build evidence boundary
 
