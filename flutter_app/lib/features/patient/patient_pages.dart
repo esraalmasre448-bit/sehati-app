@@ -355,27 +355,6 @@ String _normalizeSpecialtyText(String value) => value.toLowerCase()
   .replaceAll('ة', 'ه').replaceAll('ى', 'ي')
   .replaceAll(RegExp(r'[\s\u064B-\u065F\u0670]'), '');
 
-class _SpecialtyGroupHeading extends StatelessWidget {
-  const _SpecialtyGroupHeading({required this.title});
-  final String title;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 5),
-    child: Row(children: [
-      const Expanded(child: DecoratedBox(
-        decoration: BoxDecoration(gradient: LinearGradient(
-          colors: [Colors.transparent, Color(0xff4a6dff), Color(0xffb44bff)])),
-        child: SizedBox(height: 2))),
-      const SizedBox(width: 9),
-      Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
-      const SizedBox(width: 9),
-      Container(width: 24, height: 2, decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Color(0xff24cfff), Color(0xff8a5cff)]),
-        borderRadius: BorderRadius.all(Radius.circular(4)))),
-    ]),
-  );
-}
-
 class _SpecialtyRows extends StatelessWidget {
   const _SpecialtyRows({required this.items, required this.selected, required this.onPick});
   final List<SpecialtyInfo> items;
