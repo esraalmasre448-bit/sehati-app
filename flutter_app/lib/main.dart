@@ -14,6 +14,7 @@ import 'features/patient/medical_files_page.dart';
 import 'features/patient/visit_preparation_page.dart';
 import 'features/patient/visit_summary_page.dart';
 import 'features/patient/emergency_page.dart';
+import 'features/patient/patient_services_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -271,6 +272,15 @@ class _Dashboard extends StatelessWidget {
           Text('أهلاً $displayName', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
           const Text('رعايتك الصحية تبدأ من هنا', style: TextStyle(color: Colors.white))])),
       const SizedBox(height: 20), const Text('الخدمات الصحية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      Card(child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.grid_view_rounded)),
+        title: const Text('مركز الخدمات الصحية', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('كل خدماتك الطبية في مكان واحد'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => PatientServicesPage(userId: (user['id'] ?? '').toString()),
+        )),
+      )),
       const SizedBox(height: 10),
       Card(child: ListTile(
         leading: const CircleAvatar(backgroundColor: Color(0xff5b1722), child: Icon(Icons.emergency, color: Color(0xffff6b75))),
