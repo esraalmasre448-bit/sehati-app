@@ -103,7 +103,7 @@ class SehatiApp extends StatelessWidget {
       ),
     );
     return MaterialApp(
-      title: 'صحتي', debugShowCheckedModeBanner: false,
+      title: 'طريق صحتي', debugShowCheckedModeBanner: false,
       locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: theme,
