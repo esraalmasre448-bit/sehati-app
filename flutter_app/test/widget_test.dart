@@ -21,6 +21,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(find.text('نسيت كلمة السر؟'), findsOneWidget);
-    expect(find.text('حساب صحتي'), findsOneWidget);
+    expect(find.text('حساب طريق صحتي'), findsOneWidget);
   });
 }
