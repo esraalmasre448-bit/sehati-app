@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import '../../data/specialty_catalog.dart';
 import 'appointment_booking_page.dart';
@@ -379,6 +380,37 @@ class _DoctorBranchesViewPageState extends State<DoctorBranchesViewPage>{
  final api=ApiClient();late Future<List<Map<String,dynamic>>> future;
  @override void initState(){super.initState();future=_load();}
  @override void dispose(){api.close();super.dispose();}
+ Future<void> _openRoute(Map<String, dynamic> branch) async {
+  final latitude = double.tryParse('${branch['latitude'] ?? ''}');
+  final longitude = double.tryParse('${branch['longitude'] ?? ''}');
+  final address = (branch['address'] ?? '').toString().trim();
+
+  final destination = latitude != null && longitude != null
+      ? '$latitude,$longitude'
+      : address;
+  if (destination.isEmpty) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('موقع هذا الفرع غير متوفر حالياً.')),
+    );
+    return;
+  }
+
+  final uri = Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': destination,
+  });
+  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!opened && mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تعذر فتح تطبيق الخرائط.')),
+    );
+  }
+ }
  Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctors/${widget.doctorId}/branches');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('فروع العيادة')),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.hasError)return const Center(child:Text('تعذر تحميل الفروع.'));if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Center(child:Text('لم يضف الطبيب فروعاً إضافية.'));return ListView(children:s.data!.map((b)=>ListTile(leading:Icon(b['isPrimary']==true?Icons.star:Icons.location_on_outlined),title:Text((b['name']??b['city']??'فرع').toString()),subtitle:Text('${b['city']??''} • ${b['address']??''}'),trailing:b['phone']==null?null:Text(b['phone'].toString()))).toList());}));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('فروع العيادة')),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.hasError)return const Center(child:Text('تعذر تحميل الفروع.'));if(!s.hasData)return const Center(child:CircularProgressIndicator());if(s.data!.isEmpty)return const Center(child:Text('لم يضف الطبيب فروعاً إضافية.'));return ListView(children:s.data!.map((b)=>Column(children:[
+ ListTile(leading:Icon(b['isPrimary']==true?Icons.star:Icons.location_on_outlined),title:Text((b['name']??b['city']??'فرع').toString()),subtitle:Text('${b['city']??''} • ${b['address']??''}'),trailing:b['phone']==null?null:Text(b['phone'].toString())),
+ Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>_openRoute(b),icon:const Icon(Icons.directions),label:const Text('عرض الطريق إلى العيادة')))),
+ const Divider(),
+])).toList());}));
 }
