@@ -135,6 +135,29 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Install dependencies
         run: flutter pub get
+      - name: Align Android plugin compile SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          cache = Path.home() / ".pub-cache/hosted/pub.dev"
+          changed = []
+          for path in cache.glob("*/android/build.gradle*"):
+              source = path.read_text()
+              updated = re.sub(
+                  r'(?m)^(\s*compileSdkVersion\s+)\d+',
+                  r'\g<1>36', source
+              )
+              updated = re.sub(
+                  r'(?m)^(\s*compileSdk\s*=\s*)\d+',
+                  r'\g<1>36', updated
+              )
+              if updated != source:
+                  path.write_text(updated)
+                  changed.append(str(path))
+          print("Updated Android plugin SDK:", changed)
+          PY
       - name: Align flutter_timezone Android Java target with Kotlin
         run: |
           python3 - <<'PY'
