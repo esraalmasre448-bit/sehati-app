@@ -41,7 +41,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
     if (!ApiConfig.isConfigured) {
-      setState(() => message = 'خادم صحتي غير مربوط حالياً. سيتم ضبط عنوانه بعد تجهيز السيرفر.');
+      setState(() => message = 'خادم طريق صحتي غير مربوط حالياً. سيتم ضبط عنوانه بعد تجهيز السيرفر.');
       return;
     }
     setState(() { busy = true; message = ''; });
@@ -78,7 +78,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> reset() async {
     final address=email.text.trim();
     if(address.isEmpty||!address.contains('@')){setState(()=>message='اكتب بريدك الإلكتروني الصحيح أولاً.');return;}
-    if(!ApiConfig.isConfigured){setState(()=>message='خادم صحتي غير مربوط حالياً.');return;}
+    if(!ApiConfig.isConfigured){setState(()=>message='خادم طريق صحتي غير مربوط حالياً.');return;}
     setState(()=>busy=true);
     try{
       await auth.forgotPassword(email:address);
@@ -113,7 +113,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('حساب صحتي')),
+    appBar: AppBar(title: const Text('حساب طريق صحتي')),
     body: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(22),
       child: ConstrainedBox(
