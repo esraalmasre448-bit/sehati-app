@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/branding/brand_identity.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
@@ -197,13 +198,36 @@ class SehatiHomePage extends StatefulWidget {
 
 class _SehatiHomePageState extends State<SehatiHomePage> {
   int index = 0;
+  bool _elderlyMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadElderlyMode();
+  }
+
+  Future<void> _loadElderlyMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _elderlyMode = prefs.getBool('elderly_mode') ?? false);
+  }
+
+  Future<void> _setElderlyMode(bool enabled) async {
+    setState(() => _elderlyMode = enabled);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('elderly_mode', enabled);
+  }
   static const titles = ['الرئيسية', 'مواعيدي', 'ملفي الصحي', 'الأطباء', 'الوصفات', 'محادثاتي'];
   @override
   Widget build(BuildContext context) {
-    final pages = [ _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v)),
+    final pages = [ _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode),
       const PatientAppointmentsPage(), const PatientHealthPage(), const DoctorsPage(),
       const PatientPrescriptionsPage(), ConversationListPage(userId: (widget.user['id']??'').toString()) ];
-    return Scaffold(
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
+      child: Theme(
+        data: Theme.of(context).copyWith(visualDensity: _elderlyMode ? VisualDensity.comfortable : VisualDensity.standard),
+        child: Scaffold(
       appBar: AppBar(title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
       body: pages[index],
@@ -216,18 +240,29 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
           NavigationDestination(icon: Icon(Icons.medical_services_outlined), label: 'الأطباء'),
           NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'الوصفات'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'المحادثات')]),
+        ),
+      ),
     );
   }
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.user, required this.onSelect});
+  const _Dashboard({required this.user, required this.onSelect, required this.elderlyMode, required this.onElderlyModeChanged});
   final Map<String, dynamic> user;
   final ValueChanged<int> onSelect;
+  final bool elderlyMode;
+  final ValueChanged<bool> onElderlyModeChanged;
   @override
   Widget build(BuildContext context) {
     final displayName = (user['name'] ?? user['fullName'] ?? '').toString();
     return ListView(padding: const EdgeInsets.all(18), children: [
+      Card(child: SwitchListTile(
+        secondary: const Icon(Icons.accessibility_new),
+        title: const Text('وضع كبار السن', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(elderlyMode ? 'الخطوط والعناصر مكبّرة' : 'تكبير الخطوط وتسهيل اللمس'),
+        value: elderlyMode,
+        onChanged: onElderlyModeChanged,
+      )),
       Container(padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff087fd1), Color(0xff6524b8), Color(0xff170d43)]),
           borderRadius: BorderRadius.circular(24)),
