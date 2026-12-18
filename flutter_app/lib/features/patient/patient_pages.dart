@@ -45,11 +45,17 @@ class _DoctorsPageState extends State<DoctorsPage> {
       final result = await api.get('/api/v1/specialties/popular');
       final rows = result['items'];
       if (rows is List) {
-        final sorted = rows.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList()
-          ..sort((a,b) => ((b['requests'] as num?)?.toInt() ?? 0).compareTo((a['requests'] as num?)?.toInt() ?? 0));
+        final counts = <String,int>{};
+        for (final row in rows.whereType<Map>()) {
+          final name = (row['name'] ?? '').toString();
+          if (name.isNotEmpty) counts[name] = (row['requests'] as num?)?.toInt() ?? 0;
+        }
+        final combinedKidney = (counts['كلية'] ?? 0) + (counts['مسالك بولية'] ?? 0);
+        if (combinedKidney > 0) counts['كلية'] = combinedKidney;
+        final sorted = counts.entries.where((e) => e.value > 0 && e.key != 'مسالك بولية').toList()
+          ..sort((a,b) => b.value.compareTo(a.value));
         if (mounted) setState(() {
-          popularOrder = sorted.where((e) => ((e['requests'] as num?)?.toInt() ?? 0) > 0)
-            .map((e) => (e['name'] ?? '').toString()).where((e) => e.isNotEmpty).toList();
+          popularOrder = sorted.map((e) => e.key).toList();
           popularLoaded = true;
         });
       }
@@ -100,6 +106,12 @@ class _DoctorsPageState extends State<DoctorsPage> {
         if (name.isEmpty || lat == null || lon == null) continue;
         final distance = Geolocator.distanceBetween(position.latitude, position.longitude, lat, lon);
         if (!distances.containsKey(name) || distance < distances[name]!) distances[name] = distance;
+      }
+      if (distances.containsKey('مسالك بولية')) {
+        final urinary = distances['مسالك بولية']!;
+        final kidney = distances['كلية'];
+        if (kidney == null || urinary < kidney) distances['كلية'] = urinary;
+        distances.remove('مسالك بولية');
       }
       final ordered = distances.keys.toList()..sort((a,b) => distances[a]!.compareTo(distances[b]!));
       if (mounted) {
