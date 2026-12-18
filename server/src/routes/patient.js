@@ -51,7 +51,7 @@ router.get('/doctors', async (req,res,next) => {
         AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR dp.city ILIKE '%'||$1||'%' OR s.name_ar ILIKE '%'||$1||'%'
           OR EXISTS(SELECT 1 FROM sehati.doctor_branches b WHERE b.doctor_id=u.id AND (b.city ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%')))
         AND ($2='' OR dp.city ILIKE '%'||$2||'%' OR EXISTS(SELECT 1 FROM sehati.doctor_branches b WHERE b.doctor_id=u.id AND b.city ILIKE '%'||$2||'%'))
-        AND ($3='' OR s.name_ar=$3)
+        AND ($3='' OR s.name_ar=$3 OR ($3='الكلى والمسالك' AND s.name_ar IN ('كلية','مسالك بولية')))
       ORDER BY u.full_name LIMIT 100`,[term,city,specialty]);
     res.json({ items:result.rows });
   } catch(e) { next(e); }
