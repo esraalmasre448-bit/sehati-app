@@ -6,7 +6,7 @@ import 'medical_files_page.dart';
 import 'patient_pages.dart';
 import 'visit_preparation_page.dart';
 import 'visit_summary_page.dart';
-import '../communication_pages.dart';
+import 'communication_pages.dart';
 
 /// Central patient hub. Every item navigates to an existing, implemented page.
 class PatientServicesPage extends StatelessWidget {
@@ -79,7 +79,7 @@ class PatientServicesPage extends StatelessWidget {
                   leading: CircleAvatar(
                     backgroundColor: item.danger
                         ? const Color(0xff5b1722)
-                        : Theme.of(context).colorScheme.secondary.withValues(alpha: .14),
+                        : Theme.of(context).colorScheme.secondary.withOpacity(0.14),
                     child: Icon(item.icon,
                         color: item.danger
                             ? const Color(0xffff7b83)
