@@ -539,22 +539,49 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>{
   return RefreshIndicator(onRefresh:()async=>reload(),child:ListView(children:s.data!.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:ListTile(title:Text('${a['date']??''} • ${a['time']??''}'),subtitle:Text('الحالة: $status'),trailing:status=='pending'||status=='confirmed'?Wrap(children:[IconButton(tooltip:'حالة الدور',icon:const Icon(Icons.queue),onPressed:()=>showQueue(id)),IconButton(tooltip:'إلغاء الموعد',icon:const Icon(Icons.event_busy),onPressed:()=>cancel(id))]):null));}).toList()));
  }));
 }
-class PatientPrescriptionsPage extends StatelessWidget {
+class PatientPrescriptionsPage extends StatefulWidget {
  const PatientPrescriptionsPage({super.key});
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الوصفات الطبية')),body:StreamBuilder<List<Map<String,dynamic>>>(stream:SehatiData.prescriptions(),builder:(context,s){
-  if(s.hasError)return const Center(child:Text('تعذر تحميل الوصفات.'));
-  if(!s.hasData)return const Center(child:CircularProgressIndicator());
-  if(s.data!.isEmpty)return const Center(child:Text('لا توجد وصفات محفوظة.'));
-  return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((p){
-   final items=p['items'] is List?(p['items'] as List):const [];
-   return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[const Icon(Icons.receipt_long),const SizedBox(width:8),Expanded(child:Text((p['diagnosis']??'وصفة طبية').toString(),style:const TextStyle(fontWeight:FontWeight.bold)))]),
-    if((p['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['instructions'].toString())),
-    for(final item in items.whereType<Map>())Padding(padding:const EdgeInsets.only(top:8),child:Text('• ${item['medicine']??''} — ${item['dose']??''} • ${item['frequency']??''} • ${item['duration']??''}')),
-    Padding(padding:const EdgeInsets.only(top:8),child:Text((p['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall)),
-   ])));
-  }).toList());
- }));
+ @override State<PatientPrescriptionsPage> createState()=>_PatientPrescriptionsPageState();
+}
+class _PatientPrescriptionsPageState extends State<PatientPrescriptionsPage> {
+ final ApiClient api=ApiClient();
+ bool deleting=false;
+ @override void dispose(){api.close();super.dispose();}
+ Future<void> _hide(String id) async {
+  final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+   title:const Text('إخفاء الوصفة؟'),
+   content:const Text('ستختفي من ملفك فقط، وستبقى ظاهرة للطبيب.'),
+   actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
+    FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('إخفاء'))],
+  ));
+  if(ok!=true||deleting)return;
+  setState(()=>deleting=true);
+  try{
+   await api.delete('/api/v1/prescriptions/$id');
+   if(mounted){setState((){});ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إخفاء الوصفة من ملفك فقط.')));}
+  }on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إخفاء الوصفة.')));}
+  finally{if(mounted)setState(()=>deleting=false);}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('الوصفات الطبية')),
+  body:StreamBuilder<List<Map<String,dynamic>>>(stream:SehatiData.prescriptions(),builder:(context,s){
+   if(s.hasError)return const Center(child:Text('تعذر تحميل الوصفات.'));
+   if(!s.hasData)return const Center(child:CircularProgressIndicator());
+   if(s.data!.isEmpty)return const Center(child:Text('لا توجد وصفات محفوظة.'));
+   return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((p){
+    final id=(p['id']??'').toString();
+    final items=p['items'] is List?(p['items'] as List):const [];
+    return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[const Icon(Icons.receipt_long),const SizedBox(width:8),Expanded(child:Text((p['diagnosis']??'وصفة طبية').toString(),style:const TextStyle(fontWeight:FontWeight.bold))),
+      IconButton(tooltip:'إخفاء من ملفي فقط',onPressed:deleting?null:()=>_hide(id),icon:const Icon(Icons.visibility_off_outlined))]),
+     if((p['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['instructions'].toString())),
+     for(final item in items.whereType<Map>())Padding(padding:const EdgeInsets.only(top:8),child:Text('• ${item['medicine']??''} — ${item['dose']??''} • ${item['frequency']??''} • ${item['duration']??''}')),
+     Padding(padding:const EdgeInsets.only(top:8),child:Text((p['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall)),
+    ])));
+   }).toList());
+  }),
+ );
 }
 
 class PatientProfilePage extends StatefulWidget {
