@@ -272,7 +272,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
               const Padding(padding: EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
                 textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
             _SpecialtyRows(items: shown, selected: specialty,
-              onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
+              onPick: (name) { final chosen = name == 'كلية' ? 'الكلى والمسالك' : name; setState(() => specialty = specialty == chosen ? '' : chosen); }),
             const SizedBox(height: 12),
             Row(children: [
               const Expanded(child: Divider(color: Color(0xffe1d9ef))),
@@ -369,7 +369,7 @@ class _SpecialtyRows extends StatelessWidget {
     mainAxisSpacing: 8,
     childAspectRatio: 1.48,
     children: items.map((item) => _SpecialtyTile(
-      item: item, selected: selected == item.name, onTap: () => onPick(item.name),
+      item: item, selected: selected == item.name || (selected == 'الكلى والمسالك' && item.name == 'كلية'), onTap: () => onPick(item.name),
     )).toList(),
   );
 }
@@ -399,7 +399,7 @@ class _SpecialtyTile extends StatelessWidget {
             width: 31, height: 34, fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: const Color(0xff6c3fc5))),
           const SizedBox(width: 3),
-          Expanded(child: Text(item.name, textAlign: TextAlign.center, maxLines: 2,
+          Expanded(child: Text(item.name == 'كلية' ? 'الكلى والمسالك' : item.name, textAlign: TextAlign.center, maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: selected ? const Color(0xff6c3fc5) : const Color(0xff403650),
               fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),
