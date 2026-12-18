@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/branding/brand_identity.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
@@ -103,11 +104,14 @@ class SehatiApp extends StatelessWidget {
       ),
     );
     return MaterialApp(
-      title: 'طريق صحتي', debugShowCheckedModeBanner: false,
+      title: BrandIdentity.appName, debugShowCheckedModeBanner: false,
       locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: theme,
-      home: const Directionality(textDirection: TextDirection.rtl, child: ApiAuthGate()),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: BrandedSplash(child: ApiAuthGate()),
+      ),
     );
   }
 }
