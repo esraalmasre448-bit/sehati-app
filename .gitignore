@@ -1,4 +1,6 @@
 # Environment and secrets
+backups/
+*.sql.gz
 .env
 .env.*
 !.env.example
