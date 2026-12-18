@@ -145,7 +145,7 @@ jobs:
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Tareeq Sehati"', text, count=1)
           permissions = """
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -278,9 +278,9 @@ jobs:
       - name: Build signed release APK
         run: |
           if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+            flutter build apk --release --build-name 1.1.0 --build-number "$((100000 + GITHUB_RUN_NUMBER))" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
           else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
+            flutter build apk --release --build-name 1.1.0 --build-number "$((100000 + GITHUB_RUN_NUMBER))"
           fi
       - name: Verify APK signature and package
         run: |
@@ -413,7 +413,7 @@ jobs:
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Tareeq Sehati"', text, count=1)
           permissions = """
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -546,9 +546,9 @@ jobs:
       - name: Build signed release APK
         run: |
           if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+            flutter build apk --release --build-name 1.1.0 --build-number "$((100000 + GITHUB_RUN_NUMBER))" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
           else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
+            flutter build apk --release --build-name 1.1.0 --build-number "$((100000 + GITHUB_RUN_NUMBER))"
           fi
       - name: Verify APK signature and package
         run: |
