@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import '../../data/specialty_catalog.dart';
 import 'appointment_booking_page.dart';
+import 'emergency_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
 
@@ -16,7 +17,6 @@ class _DoctorsPageState extends State<DoctorsPage> {
   final search = TextEditingController();
   String specialty = '';
   String filter = 'all';
-  bool showAll = true;
   final ApiClient api = ApiClient();
   List<String> popularOrder = [];
   List<String> nearbyOrder = [];
@@ -200,8 +200,6 @@ class _DoctorsPageState extends State<DoctorsPage> {
             colors: [Color(0xff6c3fc5), Color(0xff3b6fe0)])),
             child: Align(alignment: Alignment.bottomRight, child: Text('طريق صحتي\nمعاً .. نحو صحة أفضل',
               textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)))),
-          ListTile(leading: const Icon(Icons.medical_services_outlined), title: const Text('مركز الخدمات الصحية'),
-            onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientServicesPage(userId: ''))); }),
           ListTile(leading: const Icon(Icons.favorite_border), title: const Text('أطبائي المفضلون'),
             onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())); }),
           ListTile(leading: const Icon(Icons.emergency_outlined), title: const Text('الطوارئ'),
