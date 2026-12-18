@@ -4,6 +4,29 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth);
 
+
+router.get('/emergency/doctors', requireRole('patient'), async (req,res,next) => {
+  try {
+    const result = await query(`
+      SELECT u.id AS uid,u.full_name AS name,
+        COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS phone,
+        dp.city,dp.address,dp.clinic_name AS "clinicName",
+        s.name_ar AS specialty,dp.profile_data->>'photo' AS photo
+      FROM sehati.users u
+      JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
+      LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+      WHERE u.is_active=true AND u.role='doctor' AND dp.approved=true
+        AND dp.profile_data->>'emergency'='true'
+        AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
+          AND (sub.starts_at IS NULL OR sub.starts_at<=now())
+          AND (sub.expires_at IS NULL OR sub.expires_at>now()))
+      ORDER BY u.full_name
+      LIMIT 50
+    `);
+    res.json({items:result.rows});
+  } catch(e) { next(e); }
+});
+
 router.get('/doctors', async (req,res,next) => {
   try {
     const term = String(req.query.query || '').trim().slice(0,100);
