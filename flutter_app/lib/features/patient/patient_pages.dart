@@ -8,15 +8,54 @@ import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
 
 class DoctorsPage extends StatefulWidget {
- const DoctorsPage({super.key});
+ const DoctorsPage({super.key, this.initialNearby = false});
+ final bool initialNearby;
  @override State<DoctorsPage> createState()=>_DoctorsPageState();
 }
 class _DoctorsPageState extends State<DoctorsPage> {
   final search = TextEditingController();
   String specialty = '';
+  String filter = 'all';
+  bool showAll = true;
+  final ApiClient api = ApiClient();
+  List<String> popularOrder = [];
+  List<String> nearbyOrder = [];
+  bool popularLoaded = false;
   bool nearbyMode = false;
   bool locating = false;
   Position? currentPosition;
+
+  static const featuredOrder = <String>[
+    'صدرية','قلبية','أعصاب','عظمية ومفاصل','جلدية','جهاز هضمي','كلية',
+    'طب الأطفال','نسائية وتوليد','أورام','غدد صماء وسكري','باطنية',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPopular();
+    if (widget.initialNearby) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _enableNearby());
+    }
+  }
+
+  Future<void> _loadPopular() async {
+    try {
+      final result = await api.get('/api/v1/specialties/popular');
+      final rows = result['items'];
+      if (rows is List) {
+        final sorted = rows.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList()
+          ..sort((a,b) => ((b['requests'] as num?)?.toInt() ?? 0).compareTo((a['requests'] as num?)?.toInt() ?? 0));
+        if (mounted) setState(() {
+          popularOrder = sorted.where((e) => ((e['requests'] as num?)?.toInt() ?? 0) > 0)
+            .map((e) => (e['name'] ?? '').toString()).where((e) => e.isNotEmpty).toList();
+          popularLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => popularLoaded = true);
+    }
+  }
 
   Future<void> _enableNearby() async {
     setState(() => locating = true);
@@ -51,10 +90,23 @@ class _DoctorsPageState extends State<DoctorsPage> {
           timeLimit: Duration(seconds: 15),
         ),
       );
+      final doctors = await SehatiData.doctors().first;
+      final distances = <String,double>{};
+      for (final doctor in doctors) {
+        final name = (doctor['specialty'] ?? '').toString();
+        final lat = double.tryParse('${doctor['latitude'] ?? ''}');
+        final lon = double.tryParse('${doctor['longitude'] ?? ''}');
+        if (name.isEmpty || lat == null || lon == null) continue;
+        final distance = Geolocator.distanceBetween(position.latitude, position.longitude, lat, lon);
+        if (!distances.containsKey(name) || distance < distances[name]!) distances[name] = distance;
+      }
+      final ordered = distances.keys.toList()..sort((a,b) => distances[a]!.compareTo(distances[b]!));
       if (mounted) {
         setState(() {
           currentPosition = position;
           nearbyMode = true;
+          nearbyOrder = ordered;
+          filter = 'nearby';
         });
       }
     } catch (_) {
@@ -76,185 +128,232 @@ class _DoctorsPageState extends State<DoctorsPage> {
   );
 
   @override
-  void dispose() { search.dispose(); super.dispose(); }
+  void dispose() { search.dispose(); api.close(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
     final query = _normalizeSpecialtyText(search.text);
-    final shown = query.isEmpty ? specialtyCatalog : specialtyCatalog.where((item) =>
-      _normalizeSpecialtyText(item.name).contains(query) ||
+    var shown = specialtyCatalog.where((item) =>
+      query.isEmpty || _normalizeSpecialtyText(item.name).contains(query) ||
       item.aliases.any((alias) => _normalizeSpecialtyText(alias).contains(query))
     ).toList();
 
+    if (filter == 'popular') {
+      shown = shown.where((e) => popularOrder.contains(e.name)).toList()
+        ..sort((a,b) => popularOrder.indexOf(a.name).compareTo(popularOrder.indexOf(b.name)));
+    } else if (filter == 'nearby') {
+      shown = shown.where((e) => nearbyOrder.contains(e.name)).toList()
+        ..sort((a,b) => nearbyOrder.indexOf(a.name).compareTo(nearbyOrder.indexOf(b.name)));
+    } else if (filter == 'children') {
+      shown = shown.where((e) => e.group == 'الأطفال والنساء' ||
+        e.name.contains('أطفال') || e.name.contains('حديثي الولادة') || e.name.contains('الأم والجنين')).toList();
+    } else {
+      shown.sort((a,b) {
+        final ai = featuredOrder.indexOf(a.name), bi = featuredOrder.indexOf(b.name);
+        final av = ai < 0 ? 999 : ai, bv = bi < 0 ? 999 : bi;
+        return av.compareTo(bv);
+      });
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xff020817),
-      appBar: AppBar(title: const Text('الأطباء والتخصصات'), backgroundColor: const Color(0xff06142a)),
-      body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [Color(0xff020817), Color(0xff06142a), Color(0xff020817)],
-        )),
-        child: SafeArea(
-          top: false,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-              child: Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  const Text('التخصصات الطبية', textAlign: TextAlign.end,
-                    style: TextStyle(color: Color(0xfff7faff), fontSize: 22, fontWeight: FontWeight.w900)),
-                  Text(query.isEmpty ? 'اكتشف التخصص المناسب لك' : '${shown.length} نتيجة بحث',
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(color: Color(0xff32c9ff), fontSize: 13, fontWeight: FontWeight.bold)),
-                ])),
-                Image.asset('assets/specialties/sehati_specialties_hero.jpg',
-                  width: 170, height: 112, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox(width: 170, height: 112,
-                    child: Icon(Icons.favorite, color: Color(0xff32c9ff), size: 64))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: TextField(
-                controller: search, textAlign: TextAlign.right, onChanged: (_) => setState(() {}),
-                style: const TextStyle(color: Color(0xfff2f7ff), fontSize: 15),
-                decoration: InputDecoration(
-                  hintText: 'ابحث عن تخصص طبي...',
-                  hintStyle: const TextStyle(color: Color(0xffb7c7dc)),
-                  prefixIcon: const Icon(Icons.search, color: Color(0xffb8d9ff)),
-                  filled: true, fillColor: const Color(0xff0b1c35),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
-                    borderSide: const BorderSide(color: Color(0xff246fc0), width: 1.4)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
-                    borderSide: const BorderSide(color: Color(0xff72dfff), width: 1.6)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-              children: [
-                if (shown.isEmpty) const Padding(padding: EdgeInsets.all(18),
-                  child: Text('ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية', textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xffb8c7da)))),
-                for (final group in (query.isEmpty ? specialtyGroups : const <String>[]))
-                  if (shown.any((item) => item.group == group)) ...[
-                    _SpecialtyGroupHeading(title: group),
-                    _SpecialtyRows(items: shown.where((item) => item.group == group).toList(),
-                      selected: specialty, onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
-                  ],
-                if (query.isNotEmpty && shown.isNotEmpty)
-                  _SpecialtyRows(items: shown, selected: specialty,
-                    onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: OutlinedButton.icon(
-                      onPressed: locating
-                          ? null
-                          : (nearbyMode
-                              ? () => setState(() {
-                                    nearbyMode = false;
-                                    currentPosition = null;
-                                  })
-                              : _enableNearby),
-                      icon: locating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(nearbyMode ? Icons.clear : Icons.near_me),
-                      label: Text(
-                        locating
-                            ? 'جارٍ تحديد موقعك...'
-                            : nearbyMode
-                                ? 'إلغاء ترتيب الأقرب'
-                                : 'الأطباء الأقرب إليّ',
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(padding: const EdgeInsets.only(top: 18, bottom: 8),
-                  child: Row(children: [
-                    const Expanded(child: Divider(color: Color(0xff304779))),
-                    const SizedBox(width: 10),
-                    const Text('الأطباء', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
-                    const SizedBox(width: 10),
-                    const Expanded(child: Divider(color: Color(0xff304779))),
-                  ])),
-                if (specialty.isNotEmpty) Align(alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: () => setState(() => specialty = ''),
-                    child: const Text('إلغاء اختيار التخصص'))),
-                StreamBuilder(
-                  stream: SehatiData.doctors(query: search.text, specialty: specialty),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) return const Padding(padding: EdgeInsets.all(20),
-                      child: Center(child: Text('تعذر تحميل الدليل.')));
-                    if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(20),
-                      child: Center(child: CircularProgressIndicator()));
-                    if (snapshot.data!.isEmpty) return const Padding(padding: EdgeInsets.all(20),
-                      child: Center(child: Text('لا توجد نتائج.')));
-                    final doctors = List<Map<String, dynamic>>.from(snapshot.data!);
-                    if (nearbyMode && currentPosition != null) {
-                      doctors.removeWhere((doctor) =>
-                          double.tryParse('${doctor['latitude'] ?? ''}') == null ||
-                          double.tryParse('${doctor['longitude'] ?? ''}') == null);
-                      doctors.sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
-                    }
-                    if (nearbyMode && doctors.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Center(
-                          child: Text('لا توجد عيادات لديها موقع جغرافي مسجل حالياً.'),
-                        ),
-                      );
-                    }
-                    return Column(
-                      children: doctors.map<Widget>((doctor) {
-                        final distance = nearbyMode ? _distanceTo(doctor) : null;
-                        final distanceLabel = distance == null
-                            ? ''
-                            : distance < 1000
-                                ? ' • ${distance.round()} م'
-                                : ' • ${(distance / 1000).toStringAsFixed(1)} كم';
-                        return Card(
-                          color: const Color(0xff101d3c),
-                          child: ListTile(
-                            leading: const CircleAvatar(
-                              backgroundColor: Color(0xff183d66),
-                              child: Icon(Icons.medical_services, color: Color(0xff7cebff)),
-                            ),
-                            title: Text(doctor['name'] ?? 'طبيب'),
-                            subtitle: Text(
-                              '${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}$distanceLabel',
-                            ),
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DoctorDetailPage(doctor: doctor),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    );
-                  },
-                ),
-              ],
-            )),
+      backgroundColor: const Color(0xfffaf9fd),
+      appBar: AppBar(
+        backgroundColor: const Color(0xfffaf9fd),
+        foregroundColor: const Color(0xff33205e),
+        elevation: 0,
+        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('طريق صحتي', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xff4f2c91))),
+          Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: Color(0xff77718a))),
+        ]),
+        actions: [
+          FutureBuilder<List<Map<String,dynamic>>>(
+            future: SehatiData.notifications().first,
+            builder: (context, snap) {
+              final count = snap.data?.where((n) => n['readAt'] == null).length ?? 0;
+              return IconButton(
+                tooltip: 'الإشعارات',
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
+                icon: Stack(clipBehavior: Clip.none, children: [
+                  const Icon(Icons.notifications_none_rounded, color: Color(0xff6c3fc5), size: 26),
+                  if (count > 0) Positioned(right: -7, top: -6, child: Container(
+                    constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: const BoxDecoration(color: Color(0xffe53955), shape: BoxShape.circle),
+                    child: Text(count > 99 ? '99+' : '$count', textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                  )),
+                ]),
+              );
+            },
+          ),
+          Builder(builder: (ctx) => IconButton(
+            tooltip: 'القائمة',
+            onPressed: () => Scaffold.of(ctx).openDrawer(),
+            icon: const Icon(Icons.menu_rounded, color: Color(0xff6c3fc5)),
+          )),
+        ],
+      ),
+      drawer: Drawer(
+        backgroundColor: Colors.white,
+        child: ListView(padding: EdgeInsets.zero, children: [
+          const DrawerHeader(decoration: BoxDecoration(gradient: LinearGradient(
+            colors: [Color(0xff6c3fc5), Color(0xff3b6fe0)])),
+            child: Align(alignment: Alignment.bottomRight, child: Text('طريق صحتي\nمعاً .. نحو صحة أفضل',
+              textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)))),
+          ListTile(leading: const Icon(Icons.medical_services_outlined), title: const Text('مركز الخدمات الصحية'),
+            onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientServicesPage(userId: ''))); }),
+          ListTile(leading: const Icon(Icons.favorite_border), title: const Text('أطبائي المفضلون'),
+            onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())); }),
+          ListTile(leading: const Icon(Icons.emergency_outlined), title: const Text('الطوارئ'),
+            onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyPage())); }),
+        ]),
+      ),
+      body: SafeArea(child: Column(children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+              colors: [Color(0xff6c3fc5), Color(0xff3b6fe0)]),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [BoxShadow(color: Color(0x226c3fc5), blurRadius: 14, offset: Offset(0,5))],
+          ),
+          child: Row(children: [
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('التخصصات الطبية', textAlign: TextAlign.right,
+                style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+              SizedBox(height: 4),
+              Text('اختر التخصص الذي تحتاجه', textAlign: TextAlign.right,
+                style: TextStyle(color: Color(0xfff0eaff), fontSize: 13)),
+            ])),
+            const SizedBox(width: 8),
+            const Icon(Icons.medical_services_rounded, color: Color(0xffe7d8ff), size: 54),
+            const Icon(Icons.monitor_heart_rounded, color: Color(0xffffd6f1), size: 34),
           ]),
         ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(
+          controller: search, textAlign: TextAlign.right, onChanged: (_) => setState(() {}),
+          style: const TextStyle(color: Color(0xff30234b), fontSize: 14),
+          decoration: InputDecoration(
+            hintText: 'البحث عن التخصص ...',
+            hintStyle: const TextStyle(color: Color(0xff928aa2)),
+            prefixIcon: const Icon(Icons.search, color: Color(0xff6c3fc5)),
+            filled: true, fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
+              borderSide: const BorderSide(color: Color(0xffe5def1))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
+              borderSide: const BorderSide(color: Color(0xff6c3fc5), width: 1.5)),
+          ),
+        )),
+        const SizedBox(height: 10),
+        SizedBox(height: 42, child: ListView(
+          scrollDirection: Axis.horizontal, reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          children: [
+            _filterChip('جميع التخصصات', 'all'),
+            _filterChip('الأكثر طلباً', 'popular'),
+            _filterChip('الأقرب إليك', 'nearby'),
+            _filterChip('الأطفال', 'children'),
+          ],
+        )),
+        if (filter == 'popular' && !popularLoaded)
+          const LinearProgressIndicator(minHeight: 2, color: Color(0xff6c3fc5)),
+        Expanded(child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+          children: [
+            if (filter == 'nearby' && nearbyOrder.isEmpty && !locating)
+              const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد عيادات قريبة مسجلة بموقع جغرافي حالياً.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+            if (filter == 'popular' && popularLoaded && shown.isEmpty)
+              const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد طلبات حجز مسجلة بعد.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+            if (shown.isEmpty && query.isNotEmpty)
+              const Padding(padding: EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+            _SpecialtyRows(items: shown, selected: specialty,
+              onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
+            const SizedBox(height: 12),
+            Row(children: [
+              const Expanded(child: Divider(color: Color(0xffe1d9ef))),
+              Text(specialty.isEmpty ? 'الأطباء المعتمدون' : 'أطباء تخصص $specialty',
+                style: const TextStyle(color: Color(0xff4f2c91), fontWeight: FontWeight.w900)),
+              const Expanded(child: Divider(color: Color(0xffe1d9ef))),
+            ]),
+            StreamBuilder(
+              stream: SehatiData.doctors(query: search.text, specialty: specialty),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return const Padding(padding: EdgeInsets.all(18),
+                  child: Center(child: Text('تعذر تحميل دليل الأطباء.', style: TextStyle(color: Color(0xff716982)))));
+                if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(18),
+                  child: Center(child: CircularProgressIndicator(color: Color(0xff6c3fc5))));
+                final doctors = List<Map<String,dynamic>>.from(snapshot.data!);
+                if (nearbyMode && currentPosition != null) {
+                  doctors.removeWhere((d) => double.tryParse('${d['latitude'] ?? ''}') == null ||
+                    double.tryParse('${d['longitude'] ?? ''}') == null);
+                  doctors.sort((a,b) => _distanceTo(a).compareTo(_distanceTo(b)));
+                }
+                if (doctors.isEmpty) return const Padding(padding: EdgeInsets.all(18),
+                  child: Center(child: Text('لا توجد نتائج مطابقة حالياً.', style: TextStyle(color: Color(0xff716982)))));
+                return Column(children: doctors.map<Widget>((doctor) {
+                  final distance = nearbyMode && currentPosition != null ? _distanceTo(doctor) : null;
+                  final label = distance == null ? '' : distance < 1000
+                    ? ' • ${distance.round()} م' : ' • ${(distance / 1000).toStringAsFixed(1)} كم';
+                  return Card(
+                    color: Colors.white, elevation: 1, shadowColor: const Color(0x226c3fc5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: Color(0xffeee8f6))),
+                    child: ListTile(
+                      leading: const CircleAvatar(backgroundColor: Color(0xfff0e9fb),
+                        child: Icon(Icons.medical_services_outlined, color: Color(0xff6c3fc5))),
+                      title: Text((doctor['name'] ?? 'طبيب').toString(),
+                        style: const TextStyle(color: Color(0xff30234b), fontWeight: FontWeight.bold)),
+                      subtitle: Text('${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}$label',
+                        style: const TextStyle(color: Color(0xff716982))),
+                      trailing: const Icon(Icons.chevron_left, color: Color(0xff6c3fc5)),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorDetailPage(doctor: doctor))),
+                    ),
+                  );
+                }).toList());
+              },
+            ),
+          ],
+        )),
+      ])),
+    );
+  }
+
+  Widget _filterChip(String label, String value) {
+    final selected = filter == value;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) {
+          if (value == 'nearby' && !nearbyMode) { _enableNearby(); return; }
+          setState(() {
+            filter = value;
+            if (value == 'all') { nearbyMode = false; currentPosition = null; }
+            if (value == 'children' || value == 'popular') { nearbyMode = false; }
+          });
+        },
+        selectedColor: const Color(0xff6c3fc5),
+        backgroundColor: Colors.white,
+        labelStyle: TextStyle(color: selected ? Colors.white : const Color(0xff5d5270),
+          fontWeight: FontWeight.w700, fontSize: 12),
+        side: BorderSide(color: selected ? const Color(0xff6c3fc5) : const Color(0xffe5def1)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        showCheckmark: false,
       ),
     );
   }
 }
 
-String _normalizeSpecialtyText(String value) => value.trim().toLowerCase()
+String _normalizeSpecialtyText(String value) => value.toLowerCase()
   .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
-  .replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(' ', '');
+  .replaceAll('ة', 'ه').replaceAll('ى', 'ي')
+  .replaceAll(RegExp(r'[\\s\\u064B-\\u065F\\u0670]'), '');
 
 class _SpecialtyGroupHeading extends StatelessWidget {
   const _SpecialtyGroupHeading({required this.title});
