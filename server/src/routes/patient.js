@@ -56,6 +56,21 @@ router.get('/doctors', async (req,res,next) => {
     res.json({ items:result.rows });
   } catch(e) { next(e); }
 });
+router.get('/specialties/popular', async (_req,res,next) => {
+  try {
+    const r=await query(`
+      SELECT s.name_ar AS name,COUNT(a.id)::int AS requests
+      FROM sehati.specialties s
+      LEFT JOIN sehati.doctor_profiles dp ON dp.specialty_id=s.id
+      LEFT JOIN sehati.appointments a ON a.doctor_id=dp.user_id
+        AND a.status IN ('pending','confirmed','done')
+      WHERE s.is_active=true
+      GROUP BY s.id,s.name_ar,s.sort_order
+      ORDER BY requests DESC,s.sort_order,s.name_ar
+    `);
+    res.json({items:r.rows});
+  } catch(e){next(e);}
+});
 router.get('/specialties', async (_req,res,next) => {
   try { const r=await query('SELECT id,name_ar AS name,name_en AS "nameEn",icon_key AS "iconKey" FROM sehati.specialties WHERE is_active=true ORDER BY sort_order,name_ar'); res.json({items:r.rows}); }
   catch(e){next(e);}
