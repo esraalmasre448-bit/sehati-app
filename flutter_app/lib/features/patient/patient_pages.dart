@@ -10,84 +10,255 @@ class DoctorsPage extends StatefulWidget {
  @override State<DoctorsPage> createState()=>_DoctorsPageState();
 }
 class _DoctorsPageState extends State<DoctorsPage> {
- final search=TextEditingController(); String specialty='';
- 
- @override void dispose(){search.dispose();super.dispose();}
- @override Widget build(BuildContext context){
-  final specs = specialtyCatalog;
-  return Scaffold(
-  appBar:AppBar(title:const Text('الأطباء والتخصصات')),
-  body:Column(children:[
-   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'ابحث بالاسم أو المدينة أو التخصص'))),
-   Padding(
-    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-    child: Row(children: [
-     const Expanded(child: Text('التخصصات الطبية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-     TextButton(onPressed: () => setState(() => specialty = ''),
-       child: const Text('عرض الكل')),
-    ]),
-   ),
-   SizedBox(
-    height: 190,
-    child: GridView.builder(
-     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-     scrollDirection: Axis.horizontal,
-     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2, mainAxisSpacing: 9, crossAxisSpacing: 9,
-      childAspectRatio: 0.88,
-     ),
-     itemCount: specs.length,
-     itemBuilder: (context, index) {
-      final item = specs[index];
-      final selected = specialty == item.name;
-      final accent = index.isEven ? const Color(0xff29cfff) : const Color(0xffb65cff);
-      return InkWell(
-       borderRadius: BorderRadius.circular(20),
-       onTap: () => setState(() => specialty = selected ? '' : item.name),
-       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(
-         gradient: LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: selected
-           ? [const Color(0xff203d82), const Color(0xff40206e)]
-           : [const Color(0xff101d3c), const Color(0xff090f25)],
-         ),
-         borderRadius: BorderRadius.circular(20),
-         border: Border.all(color: selected ? accent : const Color(0xff304779), width: selected ? 1.8 : 1),
-         boxShadow: [BoxShadow(color: accent.withValues(alpha: selected ? .34 : .13), blurRadius: 12, spreadRadius: 1)],
+  final search = TextEditingController();
+  String specialty = '';
+
+  @override
+  void dispose() { search.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _normalizeSpecialtyText(search.text);
+    final shown = query.isEmpty ? specialtyCatalog : specialtyCatalog.where((item) =>
+      _normalizeSpecialtyText(item.name).contains(query) ||
+      item.aliases.any((alias) => _normalizeSpecialtyText(alias).contains(query))
+    ).toList();
+
+    return Scaffold(
+      backgroundColor: const Color(0xff020817),
+      appBar: AppBar(title: const Text('الأطباء والتخصصات'), backgroundColor: const Color(0xff06142a)),
+      body: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Color(0xff020817), Color(0xff06142a), Color(0xff020817)],
+        )),
+        child: SafeArea(
+          top: false,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  const Text('التخصصات الطبية', textAlign: TextAlign.end,
+                    style: TextStyle(color: Color(0xfff7faff), fontSize: 22, fontWeight: FontWeight.w900)),
+                  Text(query.isEmpty ? 'اكتشف التخصص المناسب لك' : '${shown.length} نتيجة بحث',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: Color(0xff32c9ff), fontSize: 13, fontWeight: FontWeight.bold)),
+                ])),
+                Image.asset('assets/specialties/sehati_specialties_hero.jpg',
+                  width: 170, height: 112, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox(width: 170, height: 112,
+                    child: Icon(Icons.favorite, color: Color(0xff32c9ff), size: 64))),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: TextField(
+                controller: search, textAlign: TextAlign.right, onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: Color(0xfff2f7ff), fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن تخصص طبي...',
+                  hintStyle: const TextStyle(color: Color(0xffb7c7dc)),
+                  prefixIcon: const Icon(Icons.search, color: Color(0xffb8d9ff)),
+                  filled: true, fillColor: const Color(0xff0b1c35),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
+                    borderSide: const BorderSide(color: Color(0xff246fc0), width: 1.4)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
+                    borderSide: const BorderSide(color: Color(0xff72dfff), width: 1.6)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+              children: [
+                if (shown.isEmpty) const Padding(padding: EdgeInsets.all(18),
+                  child: Text('ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية', textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xffb8c7da)))),
+                for (final group in (query.isEmpty ? specialtyGroups : const <String>[]))
+                  if (shown.any((item) => item.group == group)) ...[
+                    _SpecialtyGroupHeading(title: group),
+                    _SpecialtyRows(items: shown.where((item) => item.group == group).toList(),
+                      selected: specialty, onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
+                  ],
+                if (query.isNotEmpty && shown.isNotEmpty)
+                  _SpecialtyRows(items: shown, selected: specialty,
+                    onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
+                Padding(padding: const EdgeInsets.only(top: 18, bottom: 8),
+                  child: Row(children: [
+                    const Expanded(child: Divider(color: Color(0xff304779))),
+                    const SizedBox(width: 10),
+                    const Text('الأطباء', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Divider(color: Color(0xff304779))),
+                  ])),
+                if (specialty.isNotEmpty) Align(alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: () => setState(() => specialty = ''),
+                    child: const Text('إلغاء اختيار التخصص'))),
+                StreamBuilder(
+                  stream: SehatiData.doctors(query: search.text, specialty: specialty),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) return const Padding(padding: EdgeInsets.all(20),
+                      child: Center(child: Text('تعذر تحميل الدليل.')));
+                    if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator()));
+                    if (snapshot.data!.isEmpty) return const Padding(padding: EdgeInsets.all(20),
+                      child: Center(child: Text('لا توجد نتائج.')));
+                    return Column(children: snapshot.data!.map<Widget>((doctor) => Card(
+                      color: const Color(0xff101d3c),
+                      child: ListTile(
+                        leading: const CircleAvatar(backgroundColor: Color(0xff183d66),
+                          child: Icon(Icons.medical_services, color: Color(0xff7cebff))),
+                        title: Text(doctor['name'] ?? 'طبيب'),
+                        subtitle: Text('${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => DoctorDetailPage(doctor: doctor))),
+                      ),
+                    )).toList());
+                  },
+                ),
+              ],
+            )),
+          ]),
         ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-         Image.asset('assets/specialties/sp_${item.image}.png', width: 43, height: 43,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(Icons.medical_services_rounded, size: 36, color: accent,
-            shadows: [Shadow(color: accent.withValues(alpha: .8), blurRadius: 12)])),
-         const SizedBox(height: 6),
-         Text(item.name, textAlign: TextAlign.center, maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xfff4f6ff))),
-        ]),
-       ),
-      );
-     },
-    ),
-   ),
-   Expanded(child:StreamBuilder(stream:SehatiData.doctors(query:search.text,specialty:specialty),builder:(context,s){
-    if(s.hasError)return const Center(child:Text('تعذر تحميل الدليل.'));
-    if(!s.hasData)return const Center(child:CircularProgressIndicator());
-    if(s.data!.isEmpty)return const Center(child:Text('لا توجد نتائج.'));
-    return ListView(children:s.data!.map((d)=>Card(child:ListTile(
-     leading:const CircleAvatar(child:Icon(Icons.medical_services)),
-     title:Text(d['name']??'طبيب'),
-     subtitle:Text('${d['specialty']??''} • ${d['city']??''}'),
-     onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorDetailPage(doctor:d))),
-    ))).toList());
-   }))
-  ])
- );
- }
+      ),
+    );
+  }
 }
+
+String _normalizeSpecialtyText(String value) => value.trim().toLowerCase()
+  .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
+  .replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(' ', '');
+
+class _SpecialtyGroupHeading extends StatelessWidget {
+  const _SpecialtyGroupHeading({required this.title});
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 5),
+    child: Row(children: [
+      const Expanded(child: DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(
+          colors: [Colors.transparent, Color(0xff4a6dff), Color(0xffb44bff)])),
+        child: SizedBox(height: 2))),
+      const SizedBox(width: 9),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+      const SizedBox(width: 9),
+      Container(width: 24, height: 2, decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [Color(0xff24cfff), Color(0xff8a5cff)]),
+        borderRadius: BorderRadius.all(Radius.circular(4)))),
+    ]),
+  );
+}
+
+class _SpecialtyRows extends StatelessWidget {
+  const _SpecialtyRows({required this.items, required this.selected, required this.onPick});
+  final List<SpecialtyInfo> items;
+  final String selected;
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var index = 0; index < items.length; index += 3) {
+      final rowItems = items.skip(index).take(3).toList();
+      rows.add(Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final item in rowItems) ...[
+            Expanded(child: _SpecialtyTile(item: item, selected: selected == item.name,
+              onTap: () => onPick(item.name))),
+            if (item != rowItems.last) const SizedBox(width: 8),
+          ],
+          for (var empty = rowItems.length; empty < 3; empty++) ...[
+            const SizedBox(width: 8), const Expanded(child: SizedBox()),
+          ],
+        ]),
+      ));
+    }
+    return Column(children: rows);
+  }
+}
+
+class _SpecialtyTile extends StatelessWidget {
+  const _SpecialtyTile({required this.item, required this.selected, required this.onTap});
+  final SpecialtyInfo item;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final accent = selected ? const Color(0xff66e8ff) : const Color(0xff267eff);
+    return InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(20),
+      child: Column(children: [
+        AspectRatio(aspectRatio: 1.32, child: Container(
+          padding: const EdgeInsets.all(1.5),
+          decoration: BoxDecoration(
+            gradient: const SweepGradient(colors: [Color(0xff66e8ff), Color(0xff267eff), Color(0xffb45dff), Color(0xff66e8ff)]),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: accent.withValues(alpha: selected ? .34 : .18), blurRadius: 11, spreadRadius: 1)],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Color(0xff102b4a), Color(0xff061329), Color(0xff101a3b)]),
+              borderRadius: BorderRadius.circular(18.5)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const RadialGradient(colors: [Color(0x7742bfff), Color(0x332d4d91), Color(0x00152d58)]),
+                borderRadius: BorderRadius.circular(17)),
+              child: Center(child: Image.asset('assets/specialties/sp_${item.image}.png',
+                width: 88, height: 88, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 42, color: const Color(0xff7cebff)))),
+            ),
+          ),
+        )),
+        Transform.translate(offset: const Offset(0, -1), child: Container(
+          width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xff07172d), Color(0xff15385e), Color(0xff07172d)]),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(17), top: Radius.circular(9)),
+            border: Border.all(color: const Color(0xff70cfff))),
+          child: Text(item.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Color(0xfff7faff), fontSize: 11, height: 1.18, fontWeight: FontWeight.w900)),
+        )),
+      ]),
+    );
+  }
+}
+
+IconData _specialtyFallbackIcon(String image) {
+  switch (image) {
+    case 'eye': case 'eye_surgery': return Icons.visibility;
+    case 'heart': case 'heart_surgery': case 'vessels': case 'pregnant': case 'fertility':
+    case 'uterus': case 'geriatrics': case 'palliative': case 'pediatric_cardiology':
+    case 'maternal_fetal': return Icons.favorite;
+    case 'child': case 'newborn': case 'child_surgery': case 'tooth_kid': return Icons.child_care;
+    case 'brain': case 'psych': case 'brain_surgery': case 'pediatric_neurology':
+    case 'child_psych': return Icons.psychology;
+    case 'knee': case 'bone_surgery': case 'spine': case 'rheum': case 'hand_surgery':
+    case 'jaw': case 'braces': case 'implant': case 'gums': case 'rootcanal':
+    case 'bariatric': case 'scalpel': case 'pain': case 'breast_surgery':
+    case 'vascular_surgery': return Icons.healing;
+    case 'ent': case 'hearing': case 'larynx': return Icons.hearing;
+    case 'skin': case 'hair': case 'plastic': return Icons.face;
+    case 'lungs': case 'lung_surgery': return Icons.air;
+    case 'nutrition': case 'intestines': case 'stomach_surgery': case 'colorectal': return Icons.restaurant;
+    case 'physio': case 'sport': case 'rehab': return Icons.directions_run;
+    case 'ambulance': return Icons.local_hospital;
+    case 'xray': case 'lab': case 'tumor': case 'tumor_surgery': case 'public_health':
+    case 'forensic': case 'interventional_radiology': case 'nuclear_medicine':
+    case 'pathology': case 'clinical_pathology': case 'radiation_oncology': return Icons.science;
+    case 'thyroid': case 'blood': case 'virus': case 'allergy': case 'thyroid_surgery':
+    case 'genetics': case 'metabolic': case 'transplant': return Icons.biotech;
+    case 'kidney': case 'bladder': case 'liver': case 'organs': return Icons.water_drop;
+    case 'family': case 'steth': case 'tooth': case 'anesthesia': case 'occupational':
+    case 'travel_medicine': return Icons.medical_services;
+    case 'sleep': return Icons.access_time;
+    default: return Icons.medical_services;
+  }
+}
+
 class DoctorDetailPage extends StatefulWidget {
  const DoctorDetailPage({super.key,required this.doctor});final Map<String,dynamic> doctor;
  @override State<DoctorDetailPage> createState()=>_DoctorDetailPageState();
