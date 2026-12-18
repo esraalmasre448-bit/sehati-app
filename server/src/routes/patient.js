@@ -97,10 +97,18 @@ router.get('/prescriptions', requireRole('patient'), async(req,res,next)=>{
   try {const r=await query(`SELECT p.id,p.diagnosis,p.instructions,p.issued_at AS "createdAt",p.status,
     COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
     FROM sehati.prescriptions p LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
-    WHERE p.patient_id=$1 GROUP BY p.id ORDER BY p.issued_at DESC LIMIT 200`,[req.user.id]);res.json({items:r.rows});}
+    WHERE p.patient_id=$1 AND p.patient_deleted_at IS NULL GROUP BY p.id ORDER BY p.issued_at DESC LIMIT 200`,[req.user.id]);res.json({items:r.rows});}
   catch(e){next(e);}
 });
 
+router.delete('/prescriptions/:id',requireRole('patient'),async(req,res,next)=>{
+  try {
+    const r=await query(`UPDATE sehati.prescriptions SET patient_deleted_at=now()
+      WHERE id=$1 AND patient_id=$2 AND patient_deleted_at IS NULL RETURNING id`,[req.params.id,req.user.id]);
+    if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الوصفة غير موجودة.'});
+    res.json({success:true,hiddenFor:'patient'});
+  } catch(e){next(e);}
+});
 router.get('/patients/me/profile', requireRole('patient'), async (req,res,next) => {
   try { const r=await query('SELECT u.full_name AS name,u.email,u.phone,p.birth_date AS "birthDate",p.gender,p.blood_type AS "bloodType",p.city,p.address,p.emergency_phone AS "emergencyPhone",p.extra FROM sehati.users u JOIN sehati.patient_profiles p ON p.user_id=u.id WHERE u.id=$1',[req.user.id]); res.json({profile:r.rows[0]||null}); }
   catch(e){next(e);}
