@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import '../../data/specialty_catalog.dart';
@@ -13,6 +14,66 @@ class DoctorsPage extends StatefulWidget {
 class _DoctorsPageState extends State<DoctorsPage> {
   final search = TextEditingController();
   String specialty = '';
+  bool nearbyMode = false;
+  bool locating = false;
+  Position? currentPosition;
+
+  Future<void> _enableNearby() async {
+    setState(() => locating = true);
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('فعّل خدمة الموقع حتى نعرض الأطباء الأقرب.')),
+          );
+        }
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('إذن الموقع غير متاح. يمكنك استخدام دليل الأطباء بشكل طبيعي.')),
+          );
+        }
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (mounted) {
+        setState(() {
+          currentPosition = position;
+          nearbyMode = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد موقعك حالياً. جرّب مرة ثانية.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
+  double _distanceTo(Map<String, dynamic> doctor) => Geolocator.distanceBetween(
+    currentPosition!.latitude,
+    currentPosition!.longitude,
+    double.parse('${doctor['latitude']}'),
+    double.parse('${doctor['longitude']}'),
+  );
 
   @override
   void dispose() { search.dispose(); super.dispose(); }
@@ -86,6 +147,36 @@ class _DoctorsPageState extends State<DoctorsPage> {
                 if (query.isNotEmpty && shown.isNotEmpty)
                   _SpecialtyRows(items: shown, selected: specialty,
                     onPick: (name) => setState(() => specialty = specialty == name ? '' : name)),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: OutlinedButton.icon(
+                      onPressed: locating
+                          ? null
+                          : (nearbyMode
+                              ? () => setState(() {
+                                    nearbyMode = false;
+                                    currentPosition = null;
+                                  })
+                              : _enableNearby),
+                      icon: locating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(nearbyMode ? Icons.clear : Icons.near_me),
+                      label: Text(
+                        locating
+                            ? 'جارٍ تحديد موقعك...'
+                            : nearbyMode
+                                ? 'إلغاء ترتيب الأقرب'
+                                : 'الأطباء الأقرب إليّ',
+                      ),
+                    ),
+                  ),
+                ),
                 Padding(padding: const EdgeInsets.only(top: 18, bottom: 8),
                   child: Row(children: [
                     const Expanded(child: Divider(color: Color(0xff304779))),
@@ -106,17 +197,50 @@ class _DoctorsPageState extends State<DoctorsPage> {
                       child: Center(child: CircularProgressIndicator()));
                     if (snapshot.data!.isEmpty) return const Padding(padding: EdgeInsets.all(20),
                       child: Center(child: Text('لا توجد نتائج.')));
-                    return Column(children: snapshot.data!.map<Widget>((doctor) => Card(
-                      color: const Color(0xff101d3c),
-                      child: ListTile(
-                        leading: const CircleAvatar(backgroundColor: Color(0xff183d66),
-                          child: Icon(Icons.medical_services, color: Color(0xff7cebff))),
-                        title: Text(doctor['name'] ?? 'طبيب'),
-                        subtitle: Text('${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}'),
-                        onTap: () => Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => DoctorDetailPage(doctor: doctor))),
-                      ),
-                    )).toList());
+                    final doctors = List<Map<String, dynamic>>.from(snapshot.data!);
+                    if (nearbyMode && currentPosition != null) {
+                      doctors.removeWhere((doctor) =>
+                          double.tryParse('${doctor['latitude'] ?? ''}') == null ||
+                          double.tryParse('${doctor['longitude'] ?? ''}') == null);
+                      doctors.sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
+                    }
+                    if (nearbyMode && doctors.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(
+                          child: Text('لا توجد عيادات لديها موقع جغرافي مسجل حالياً.'),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: doctors.map<Widget>((doctor) {
+                        final distance = nearbyMode ? _distanceTo(doctor) : null;
+                        final distanceLabel = distance == null
+                            ? ''
+                            : distance < 1000
+                                ? ' • ${distance.round()} م'
+                                : ' • ${(distance / 1000).toStringAsFixed(1)} كم';
+                        return Card(
+                          color: const Color(0xff101d3c),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              backgroundColor: Color(0xff183d66),
+                              child: Icon(Icons.medical_services, color: Color(0xff7cebff)),
+                            ),
+                            title: Text(doctor['name'] ?? 'طبيب'),
+                            subtitle: Text(
+                              '${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}$distanceLabel',
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => DoctorDetailPage(doctor: doctor),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    );
                   },
                 ),
               ],
