@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class BrandIdentity {
   static const appName = 'Tareeq Sehati';
   static const arabicName = 'طريق صحتي';
-  static const developerCredit = 'تم التنفيذ والتطوير بواسطة Sohaib Al-Turkmani';
+  static const developerCredit = 'Developed by 𝐒𝐨𝐡𝐚𝐢𝐛 𝐀𝐥-𝐓𝐮𝐫𝐤𝐦𝐚𝐧𝐢';
   static const midnight = Color(0xff050b20);
   static const cyan = Color(0xff20c9ff);
   static const violet = Color(0xffa43cff);
