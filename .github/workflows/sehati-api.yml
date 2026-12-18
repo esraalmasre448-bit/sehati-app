@@ -44,14 +44,10 @@ jobs:
       - run: npm run check
       - name: Apply database migrations
         run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/001_initial_sehati_schema.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/002_health_profile_unique.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/003_seed_arabic_specialties.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/004_password_reset_codes.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/005_medical_file_uploads.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/006_unique_primary_doctor_branch.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/007_unique_family_health_profile.sql
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f ../database/migrations/008_medical_file_shares.sql
+          for migration in ../database/migrations/*.sql; do
+            echo "Applying $(basename "$migration")"
+            PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f "$migration"
+          done
       - name: Start API and verify authentication and patient data
         run: |
           npm start > /tmp/sehati-api.log 2>&1 &
@@ -80,6 +76,9 @@ jobs:
           DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
           curl -fsS http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN"
+          SPECIALTY_COUNT=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items.length")
+          test "$SPECIALTY_COUNT" -ge 83
+          curl -fsS http://localhost:8080/api/v1/specialties/popular -H "Authorization: Bearer $TOKEN"
           SPECIALTY_ID=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items[0].id")
           curl -fsS -X PUT http://localhost:8080/api/v1/doctor/profile -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"specialtyId\":\"$SPECIALTY_ID\",\"licenseNumber\":\"CI-LICENSE-001\",\"yearsExperience\":5,\"city\":\"Daraa\",\"address\":\"Clinic Street\",\"clinicName\":\"CI Clinic\",\"consultationFee\":10000,\"startHour\":9,\"endHour\":17,\"slotMinutes\":30,\"dailyCapacity\":30,\"workDays\":[1,2,3,4,5,6,7]}"
           ADMIN_HASH=$(node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('AdminPassword123!', 12))")
@@ -97,10 +96,15 @@ jobs:
           curl -fsS "http://localhost:8080/api/v1/doctor/queues?date=$BOOK_DATE" -H "Authorization: Bearer $DOCTOR_TOKEN"
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/queues/next -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"date\":\"$BOOK_DATE\"}"
           curl -fsS "http://localhost:8080/api/v1/appointments/$APPOINTMENT_ID/queue-status" -H "Authorization: Bearer $TOKEN"
-          curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$PATIENT_ID\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}"
+          PRESCRIPTION_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$PATIENT_ID\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}")
+          PRESCRIPTION_ID=$(printf '%s' "$PRESCRIPTION_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
+          test -n "$PRESCRIPTION_ID"
           curl -fsS -X POST "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/summary" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"summary":"CI visit summary","diagnosis":"CI diagnosis","recommendations":"Follow-up"}'
           curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"done"}'
           curl -fsS http://localhost:8080/api/v1/prescriptions -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X DELETE "http://localhost:8080/api/v1/prescriptions/$PRESCRIPTION_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS "http://localhost:8080/api/v1/doctor/prescriptions" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          curl -fsS -X DELETE "http://localhost:8080/api/v1/doctor/prescriptions/$PRESCRIPTION_ID" -H "Authorization: Bearer $DOCTOR_TOKEN"
           FILE_ID=$(PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -q -tA -c "INSERT INTO sehati.medical_files(owner_user_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category) VALUES('$PATIENT_ID','$PATIENT_ID','ci/$PATIENT_ID/test.pdf','test.pdf','application/pdf',128,'medical') RETURNING id")
           test -n "$FILE_ID"
           curl -fsS -X POST "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
