@@ -26,6 +26,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore specialty artwork from main
+        working-directory: .
+        run: |
+          git fetch --depth=1 origin main
+          mkdir -p flutter_app/assets/specialties
+          for f in $(git ls-tree --name-only FETCH_HEAD app/src/main/res/drawable-nodpi/ | grep '/sp_'); do
+            git show "FETCH_HEAD:$f" > "flutter_app/assets/specialties/$(basename "$f")"
+          done
+          test "$(ls flutter_app/assets/specialties | wc -l)" -ge 57
       - name: Validate release secrets
         run: |
           test -n "$KS_PASS" || { echo "::error::GitHub secret KS_PASS is missing."; exit 1; }
