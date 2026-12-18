@@ -3,7 +3,7 @@
 Baseline checked: `main` (Kotlin) against `migration/ios-flutter-bootstrap` (Flutter).
 Audit rule: a Flutter screen or route is marked **جزئي** unless its complete user flow, persistence, authorization, error handling and platform behavior are verified. File-name similarity alone is not feature parity.
 
-## Kotlin source inventory (48 files)
+## Kotlin source inventory (53 files)
 
 | Kotlin source | Flutter counterpart / evidence | Status |
 |---|---|---|
