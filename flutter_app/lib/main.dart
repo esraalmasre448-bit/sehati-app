@@ -11,6 +11,7 @@ import 'features/patient/communication_pages.dart';
 import 'features/admin/admin_dashboard_page.dart';
 import 'features/patient/medical_files_page.dart';
 import 'features/patient/visit_preparation_page.dart';
+import 'features/patient/visit_summary_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -251,7 +252,7 @@ class _Dashboard extends StatelessWidget {
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.folder_copy_outlined, color: Color(0xff42d8ff))), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.favorite_border, color: Color(0xffb56bff))), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.assignment_outlined, color: Color(0xff42d8ff))), title: const Text('ملخصات الزيارات'), subtitle: const Text('راجع ملخصات الطبيب وتوصياته'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummariesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.assignment_outlined, color: Color(0xff42d8ff))), title: const Text('ملخص قبل زيارة الطبيب'), subtitle: const Text('جهّز الأعراض والأدوية والأسئلة'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummaryPage())))),
       const SizedBox(height: 12),
       const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
