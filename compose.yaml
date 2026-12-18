@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: sehati
       POSTGRES_USER: sehati
-      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes: [sehati_db:/var/lib/postgresql/data]
     networks: [private]
     healthcheck:
@@ -17,7 +17,7 @@ services:
     build: { context: ., dockerfile: server/Dockerfile }
     restart: "no"
     environment:
-      DATABASE_URL: postgres://sehati:\${POSTGRES_PASSWORD}@db:5432/sehati
+      DATABASE_URL: postgres://sehati:${POSTGRES_PASSWORD}@db:5432/sehati
       PGSSLMODE: disable
     command: ["node", "scripts/migrate.js"]
     depends_on:
@@ -29,9 +29,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: "8080"
-      DATABASE_URL: postgres://sehati:\${POSTGRES_PASSWORD}@db:5432/sehati
-      JWT_ACCESS_SECRET: \${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
-      CORS_ORIGINS: \${CORS_ORIGINS:-}
+      DATABASE_URL: postgres://sehati:${POSTGRES_PASSWORD}@db:5432/sehati
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     expose: ["8080"]
     depends_on:
       migrate: { condition: service_completed_successfully }
