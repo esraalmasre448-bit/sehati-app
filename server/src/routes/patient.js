@@ -34,9 +34,17 @@ router.get('/doctors', async (req,res,next) => {
     const specialty = String(req.query.specialty || '').trim().slice(0,100);
     const result = await query(`
       SELECT u.id AS uid,u.full_name AS name,dp.city,dp.address,dp.clinic_name AS "clinicName",
-             s.name_ar AS specialty,dp.bio,dp.consultation_fee AS "consultationFee"
+             s.name_ar AS specialty,dp.bio,dp.consultation_fee AS "consultationFee",
+             primary_branch.latitude,primary_branch.longitude
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+      LEFT JOIN LATERAL (
+        SELECT b.latitude,b.longitude
+        FROM sehati.doctor_branches b
+        WHERE b.doctor_id=u.id
+        ORDER BY b.is_primary DESC
+        LIMIT 1
+      ) primary_branch ON true
       WHERE u.is_active=true AND u.role='doctor' AND dp.approved=true
         AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
           AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))
