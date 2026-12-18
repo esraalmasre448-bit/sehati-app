@@ -12,6 +12,7 @@ import adminRoutes from './routes/admin.js';
 import communicationRoutes from './routes/communication.js';
 import medicalFileRoutes from './routes/medical-files.js';
 const app=express();
+app.set('trust proxy',1);
 app.disable('x-powered-by');
 app.use(helmet());
 const allowed=(process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
