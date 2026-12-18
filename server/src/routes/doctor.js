@@ -117,6 +117,27 @@ router.get('/doctors/:id/branches',async(req,res,next)=>{
  catch(e){next(e);}
 });
 
+router.get('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
+  try {
+    const r=await query(`SELECT p.id,p.diagnosis,p.instructions,p.issued_at AS "createdAt",
+      u.full_name AS "patientName",
+      COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
+      FROM sehati.prescriptions p
+      JOIN sehati.users u ON u.id=p.patient_id
+      LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
+      WHERE p.doctor_id=$1 AND p.doctor_deleted_at IS NULL
+      GROUP BY p.id,u.full_name ORDER BY p.issued_at DESC LIMIT 200`,[req.user.id]);
+    res.json({items:r.rows});
+  } catch(e){next(e);}
+});
+router.delete('/doctor/prescriptions/:id',requireRole('doctor'),async(req,res,next)=>{
+  try {
+    const r=await query(`UPDATE sehati.prescriptions SET doctor_deleted_at=now()
+      WHERE id=$1 AND doctor_id=$2 AND doctor_deleted_at IS NULL RETURNING id`,[req.params.id,req.user.id]);
+    if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الوصفة غير موجودة.'});
+    res.json({success:true,hiddenFor:'doctor'});
+  } catch(e){next(e);}
+});
 router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
   const client=await pool.connect();
   try{
