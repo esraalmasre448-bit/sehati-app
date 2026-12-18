@@ -10,6 +10,7 @@ import 'features/doctor/doctor_dashboard_page.dart';
 import 'features/patient/communication_pages.dart';
 import 'features/admin/admin_dashboard_page.dart';
 import 'features/patient/medical_files_page.dart';
+import 'features/patient/visit_preparation_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -238,6 +239,10 @@ class _Dashboard extends StatelessWidget {
       _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 1),
       _tile(context, Icons.health_and_safety, 'الملف الصحي', 'أدر معلوماتك الصحية', 2),
       _tile(context, Icons.receipt_long, 'الوصفات الطبية', 'راجع وصفاتك', 4),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.checklist, color: Color(0xff42d8ff))),
+        title: const Text('الاستعداد للزيارة', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('قائمة تجهيزاتك قبل موعد الطبيب'), trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => VisitPreparationPage(userId: (user['id'] ?? '').toString()))))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.family_restroom, color: Color(0xffb56bff))),
         title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)),
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
