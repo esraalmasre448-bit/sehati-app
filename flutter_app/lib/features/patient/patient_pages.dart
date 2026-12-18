@@ -9,8 +9,9 @@ import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
 
 class DoctorsPage extends StatefulWidget {
- const DoctorsPage({super.key, this.initialNearby = false});
+ const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});
  final bool initialNearby;
+ final Future<void> Function()? onLogout;
  @override State<DoctorsPage> createState()=>_DoctorsPageState();
 }
 class _DoctorsPageState extends State<DoctorsPage> {
@@ -204,6 +205,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
             onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())); }),
           ListTile(leading: const Icon(Icons.emergency_outlined), title: const Text('الطوارئ'),
             onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyPage())); }),
+          if (widget.onLogout != null) ListTile(leading: const Icon(Icons.logout), title: const Text('تسجيل الخروج'), onTap: () async { Navigator.pop(context); await widget.onLogout!(); }),
         ]),
       ),
       body: SafeArea(child: Column(children: [
