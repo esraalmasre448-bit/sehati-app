@@ -218,33 +218,69 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('elderly_mode', enabled);
   }
-  static const titles = ['الرئيسية', 'مواعيدي', 'ملفي الصحي', 'الأطباء', 'الوصفات', 'محادثاتي'];
+  static const titles = ['التخصصات الطبية', 'الأطباء القريبين', 'الرئيسية', 'مواعيدي', 'حسابي'];
   @override
   Widget build(BuildContext context) {
-    final pages = [ _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode),
-      const PatientAppointmentsPage(), const PatientHealthPage(), const DoctorsPage(),
-      const PatientPrescriptionsPage(), ConversationListPage(userId: (widget.user['id']??'').toString()) ];
+    final pages = [
+      DoctorsPage(onLogout: widget.onLogout),
+      DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
+      _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode),
+      const PatientAppointmentsPage(),
+      const PatientProfilePage(),
+    ];
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
       child: Theme(
         data: Theme.of(context).copyWith(visualDensity: _elderlyMode ? VisualDensity.comfortable : VisualDensity.standard),
         child: Scaffold(
-      appBar: AppBar(title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
-        actions: [IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+      appBar: index < 2 ? null : AppBar(
+        title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)),
+          IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
+        ],
+      ),
       body: pages[index],
-      bottomNavigationBar: NavigationBar(selectedIndex: index,
-        onDestinationSelected: (v) => setState(() => index = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'مواعيدي'),
-          NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'ملفي الصحي'),
-          NavigationDestination(icon: Icon(Icons.medical_services_outlined), label: 'الأطباء'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'الوصفات'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'المحادثات')]),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => setState(() => index = 2),
+        backgroundColor: const Color(0xff6c3fc5),
+        foregroundColor: Colors.white,
+        elevation: 5,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.home_rounded, size: 28),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: BottomAppBar(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        child: SizedBox(height: 62, child: Row(children: [
+          _navButton(0, Icons.grid_view_rounded, 'التخصصات'),
+          _navButton(1, Icons.near_me_outlined, 'القريبين'),
+          const SizedBox(width: 72),
+          _navButton(3, Icons.calendar_month_outlined, 'مواعيدي'),
+          _navButton(4, Icons.person_outline_rounded, 'حسابي'),
+        ])),
+      ),
         ),
       ),
     );
   }
+  Widget _navButton(int target, IconData icon, String label) {
+    final active = index == target;
+    return Expanded(child: InkWell(
+      onTap: () => setState(() => index = target),
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 22, color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f)),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+          color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f))),
+      ])),
+    ));
+  }
+
 }
 
 class _Dashboard extends StatelessWidget {
@@ -303,7 +339,7 @@ class _Dashboard extends StatelessWidget {
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.person_outline, color: Color(0xff42d8ff))), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientProfilePage())))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.folder_copy_outlined, color: Color(0xff42d8ff))), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => onSelect(5))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConversationListPage(userId: (user['id'] ?? '').toString()))))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.favorite_border, color: Color(0xffb56bff))), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.assignment_outlined, color: Color(0xff42d8ff))), title: const Text('ملخص قبل زيارة الطبيب'), subtitle: const Text('جهّز الأعراض والأدوية والأسئلة'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitSummaryPage())))),
       const SizedBox(height: 12),
