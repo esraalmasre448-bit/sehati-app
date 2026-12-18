@@ -46,6 +46,7 @@ jobs:
           p = Path("ios/Runner/Info.plist")
           data = plistlib.loads(p.read_bytes())
           data["CFBundleDisplayName"] = "طريق صحتي"
+          data["NSLocationWhenInUseUsageDescription"] = "نستخدم موقعك لعرض الأطباء والعيادات الأقرب إليك عند اختيارك ذلك."
           p.write_bytes(plistlib.dumps(data))
           PY
           mkdir -p assets/specialties
