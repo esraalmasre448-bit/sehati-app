@@ -45,7 +45,7 @@ jobs:
           from pathlib import Path
           p = Path("ios/Runner/Info.plist")
           data = plistlib.loads(p.read_bytes())
-          data["CFBundleDisplayName"] = "طريق صحتي"
+          data["CFBundleDisplayName"] = "Tareeq Sehati"
           p.write_bytes(plistlib.dumps(data))
           PY
           mkdir -p assets/specialties
@@ -112,7 +112,7 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
       - name: Build signed IPA
-        run: flutter build ipa --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --export-options-plist=ios/ExportOptions.plist --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+        run: flutter build ipa --release --build-name 1.1.0 --build-number "$((100000 + GITHUB_RUN_NUMBER))" --export-options-plist=ios/ExportOptions.plist --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
       - name: Verify IPA signature
         run: |
           mkdir -p /tmp/sehati-ipa
