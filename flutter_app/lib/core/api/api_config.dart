@@ -12,7 +12,7 @@ class ApiConfig {
     return !kReleaseMode&&uri.scheme=='http'&&localHosts.contains(uri.host);
   }
   static Uri endpoint(String path,[Map<String,String>? query]){
-    if(!isConfigured)throw const ApiConfigurationException('عنوان خادم صحتي غير مضبوط أو لا يستخدم اتصالاً آمناً.');
+    if(!isConfigured)throw const ApiConfigurationException('عنوان خادم طريق صحتي غير مضبوط أو لا يستخدم اتصالاً آمناً.');
     final normalized=path.startsWith('/')?path:'/'+path;
     return Uri.parse(baseUrl).resolve(normalized).replace(queryParameters:query);
   }
