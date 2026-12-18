@@ -44,7 +44,10 @@ jobs:
           PY
       - name: Extract original specialty artwork
         run: |
+          git fetch --depth=1 origin main
           mkdir -p assets/specialties
+          git show FETCH_HEAD:app/src/main/res/drawable-nodpi/sehati_specialties_hero.jpg > assets/specialties/sehati_specialties_hero.jpg
+          test -s assets/specialties/sehati_specialties_hero.jpg
           unzip -o ../icons.zip 'sp_*.png' -d /tmp/sehati-specialty-artwork
           cp /tmp/sehati-specialty-artwork/sp_*.png assets/specialties/
           test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
