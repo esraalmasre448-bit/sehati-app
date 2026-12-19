@@ -280,7 +280,7 @@ jobs:
           test -n "$FILE_ID" && test -n "$FAMILY_FILE_ID"
           request GET /api/v1/medical-files "$PATIENT_TOKEN" ""
           expect 200 "list patient and family medical files"
-          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member")' >/dev/null
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member Updated")' >/dev/null
           request POST "/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
           expect 201 "share patient-owned file with eligible doctor"
           request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
@@ -305,7 +305,7 @@ jobs:
           expect 201 "share family file after matching appointment"
           request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
           expect 200 "doctor reads explicitly shared family member file"
-          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member")' >/dev/null
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member Updated")' >/dev/null
           request DELETE "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
           expect 200 "patient revokes family member file access"
           psql "$DATABASE_URL" -v file_id="$FILE_ID" -v family_file_id="$FAMILY_FILE_ID" <<'SQL'
