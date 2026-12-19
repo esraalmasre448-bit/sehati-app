@@ -155,6 +155,9 @@ jobs:
           request GET "/api/v1/admin/accounts?query=$doctor_email" "$ADMIN_TOKEN" ""
           expect 200 "admin account search by email"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
+          request GET "/api/v1/admin/accounts?query=CI%20Patient" "$ADMIN_TOKEN" ""
+          expect 200 "provider account list scope"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
           request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
           expect 200 "admin overview profile statistics"
           echo "$RESPONSE" | jq -e '.overview.profiles >= 1 and .overview.clinics >= 1 and .overview.total_users == 2' >/dev/null
