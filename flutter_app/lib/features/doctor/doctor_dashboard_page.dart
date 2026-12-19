@@ -33,6 +33,41 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
   Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctor/appointments');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
   void _refresh()=>setState((){appointments=_load();queue=_loadQueue();});
   Future<void> _pollNewBookingRequests()async{if(_polling)return;_polling=true;try{final rows=await _load();final ids=rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()).where((id)=>id.isNotEmpty).toSet();if(_pendingBaselineReady&&ids.difference(_knownPendingIds).isNotEmpty){unawaited(BookingSoundCues.play('doctor_new_booking_request'));}_knownPendingIds..clear()..addAll(ids);_pendingBaselineReady=true;if(mounted)setState(()=>appointments=Future.value(rows));}catch(_){}finally{_polling=false;}}
+  Future<void> _recordPayment(Map<String,dynamic> appointment)async{
+    final amount=TextEditingController();
+    var currency='SYP',saving=false,error='';
+    final id=(appointment['id']??'').toString();
+    await showDialog<void>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setDialogState)=>AlertDialog(
+      title:const Text('تسجيل المبلغ المستلم'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Text('سجّل المبلغ الذي استلمته فعلياً. هذا إدخال يدوي وليس إثبات دفع إلكتروني.'),
+        TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المبلغ')),
+        DropdownButtonFormField<String>(value:currency,decoration:const InputDecoration(labelText:'العملة'),items:const[
+          DropdownMenuItem(value:'SYP',child:Text('SYP')),
+          DropdownMenuItem(value:'EUR',child:Text('EUR')),
+          DropdownMenuItem(value:'USD',child:Text('USD')),
+        ],onChanged:saving?null:(value)=>setDialogState(()=>currency=value??'SYP')),
+        if(error.isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Text(error,style:const TextStyle(color:Colors.red))),
+      ]),
+      actions:[
+        TextButton(onPressed:saving?null:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),
+        FilledButton(onPressed:saving?null:()async{
+          final value=double.tryParse(amount.text.trim().replaceAll(',','.'));
+          if(value==null||value<=0||value>100000000000){setDialogState(()=>error='أدخل مبلغاً صحيحاً أكبر من صفر.');return;}
+          setDialogState(()=>saving=true);
+          try{
+            await api.post('/api/v1/doctor/appointments/$id/payment',body:{'amount':value,'currency':currency});
+            if(dialogContext.mounted)Navigator.pop(dialogContext);
+            if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تسجيل المبلغ المستلم.')));_refresh();}
+          }on ApiException catch(e){setDialogState(()=>error=e.message);}
+          catch(_){setDialogState(()=>error='تعذر تسجيل المبلغ.');}
+          finally{if(dialogContext.mounted)setDialogState(()=>saving=false);}
+        },child:Text(saving?'جارٍ الحفظ...':'حفظ المبلغ')),
+      ],
+    )));
+    amount.dispose();
+  }
+
   Future<void> _change(String id,String status)async{
     try{await api.patch('/api/v1/doctor/appointments/$id/status',body:{'status':status});if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث حالة الموعد.')));_refresh();}}
     on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
@@ -78,6 +113,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
             if(status=='CONFIRMED')FilledButton.tonal(onPressed:()=>_change(id,'done'),child:const Text('إنهاء الزيارة')),
             if(status=='CONFIRMED'||status=='DONE')OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorClinicalActionsPage(appointment:a))),icon:const Icon(Icons.medical_information_outlined),label:const Text('وصفة / ملخص')),
             if(status=='CONFIRMED'||status=='DONE')OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorPatientFilesPage(patientId:(a['patientId']??'').toString(),patientName:(a['patientName']??'المريض').toString()))),icon:const Icon(Icons.folder_open_outlined),label:const Text('ملفات المريض')),
+            if(status=='DONE'&&a['paidAmount']!=null)Text('المبلغ المسجل: ${a['paidAmount']} ${a['paidCurrency']??''}',style:const TextStyle(color:Colors.green)),
+            if(status=='DONE'&&a['paidAmount']==null)OutlinedButton.icon(onPressed:()=>_recordPayment(a),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل المبلغ المستلم')),
           ])
         ])));})
       ]));
