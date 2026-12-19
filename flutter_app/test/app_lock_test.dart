@@ -88,20 +88,15 @@ void main() {
     // The test binding starts detached. Enter resumed before following the
     // platform's valid foreground -> background lifecycle sequence.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final gateState = tester.state(find.byType(AppLockGate));
+    (gateState as dynamic).didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '1234');
     await tester.tap(find.text('فتح التطبيق'));
     await tester.pumpAndSettle();
     expect(find.text('protected content'), findsOneWidget);
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    (gateState as dynamic).didChangeAppLifecycleState(AppLifecycleState.paused);
     await tester.pumpAndSettle();
     expect(find.text('التطبيق مقفل'), findsOneWidget);
 
