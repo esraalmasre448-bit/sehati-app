@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import 'doctor_branches_page.dart';
+import '../security/app_lock.dart';
 import 'doctor_workplaces_page.dart';
 
 class DoctorProfilePage extends StatefulWidget {
@@ -18,6 +19,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage>{
  Widget _field(TextEditingController c,String label,{int lines=1,TextInputType? type})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,maxLines:lines,keyboardType:type,decoration:InputDecoration(labelText:label)));
  @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('ملف الطبيب'),actions:[IconButton(tooltip:'موقع العمل',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorWorkplacesPage())),icon:const Icon(Icons.my_location)),IconButton(tooltip:'فروع العيادة',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorBranchesPage())),icon:const Icon(Icons.location_city_outlined))]),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('أكمل بياناتك المهنية ومواعيد العيادة لإرسالها للمراجعة.',style:TextStyle(height:1.5)),
+  const AppLockSettingsSection(),
   Card(child: ListTile(leading: const Icon(Icons.my_location), title: const Text('مواقع العمل'), subtitle: const Text('إعداد موقع العيادة والمشفى وصلاحيات الموقع'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DoctorWorkplacesPage())))),const SizedBox(height:14),
   DropdownButtonFormField<String>(value:specialties.any((s)=>s['id'].toString()==specialtyId)?specialtyId:null,decoration:const InputDecoration(labelText:'التخصص'),items:specialties.map((s)=>DropdownMenuItem(value:s['id'].toString(),child:Text((s['name']??'').toString()))).toList(),onChanged:(v)=>setState(()=>specialtyId=v)),
   const SizedBox(height:10),_field(license,'رقم الترخيص'),_field(years,'سنوات الخبرة',type:TextInputType.number),_field(city,'المدينة'),_field(clinic,'اسم العيادة'),_field(address,'عنوان العيادة',lines:2),_field(bio,'نبذة مهنية',lines:4),_field(fee,'أجرة المعاينة',type:TextInputType.number),
