@@ -104,6 +104,7 @@ jobs:
           admin_email="ci-admin-$suffix@example.test"
           patient_email="ci-patient-$suffix@example.test"
           doctor_email="ci-doctor-$suffix@example.test"
+          clinic_email="ci-clinic-$suffix@example.test"
           password="Integration-Test-Password-2026!"
 
           request POST /api/v1/auth/register "" "{\"name\":\"CI Admin\",\"email\":\"$admin_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
@@ -132,6 +133,11 @@ jobs:
           expect 201 "doctor registration"
           DOCTOR_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
           test -n "$DOCTOR_ID" && test "$DOCTOR_ID" != "null"
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Clinic\",\"email\":\"$clinic_email\",\"password\":\"$password\",\"accountType\":\"clinic\"}"
+          expect 201 "clinic registration"
+          CLINIC_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
+          test -n "$CLINIC_ID" && test "$CLINIC_ID" != "null"
+          echo "$RESPONSE" | jq -e '.user.role == "doctor" and .user.accountType == "clinic"' >/dev/null
 
           psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
           UPDATE sehati.doctor_profiles
@@ -152,6 +158,9 @@ jobs:
           request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
           expect 200 "admin account search"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id and .hasProfile == true and (.specialty | type == "string"))' >/dev/null
+          request GET "/api/v1/admin/accounts?query=CI%20Clinic" "$ADMIN_TOKEN" ""
+          expect 200 "admin clinic account search"
+          echo "$RESPONSE" | jq -e --arg id "$CLINIC_ID" '.items | any(.id == $id and .providerType == "clinic")' >/dev/null
           request GET "/api/v1/admin/accounts?query=$doctor_email" "$ADMIN_TOKEN" ""
           expect 200 "admin account search by email"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
@@ -160,7 +169,7 @@ jobs:
           echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
           request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
           expect 200 "admin overview profile statistics"
-          echo "$RESPONSE" | jq -e '.overview.profiles >= 1 and .overview.clinics >= 1 and .overview.total_users == 2' >/dev/null
+          echo "$RESPONSE" | jq -e '.overview.profiles >= 2 and .overview.doctors >= 1 and .overview.clinics >= 1 and .overview.total_users == 3' >/dev/null
           request GET /api/v1/admin/audit-logs "$ADMIN_TOKEN" ""
           expect 200 "admin audit log viewer API"
           echo "$RESPONSE" | jq -e '.items | any(.action == "doctor.approval.updated")' >/dev/null
