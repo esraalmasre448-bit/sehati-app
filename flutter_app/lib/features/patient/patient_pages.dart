@@ -488,9 +488,31 @@ class PatientHealthPage extends StatefulWidget {
  @override State<PatientHealthPage> createState()=>_PatientHealthPageState();
 }
 class _PatientHealthPageState extends State<PatientHealthPage> {
- final fields=List.generate(5,(_)=>TextEditingController()); bool loaded=false,busy=false; String msg='';
+ final fields=List.generate(5,(_)=>TextEditingController());
+ final ApiClient api=ApiClient();
+ late Future<List<Map<String,dynamic>>> sharing;
+ bool loaded=false,busy=false,sharingBusy=false; String msg='';
  static const labels=['فصيلة الدم','الحساسيات','الأمراض والحالات المزمنة','جهة اتصال للطوارئ','ملاحظات'];
- @override void dispose(){for(final f in fields){f.dispose();}super.dispose();}
+ @override void initState(){super.initState();sharing=_loadSharing();}
+ @override void dispose(){for(final f in fields){f.dispose();}api.close();super.dispose();}
+ Future<List<Map<String,dynamic>>> _loadSharing()async{
+  final r=await api.get('/api/v1/health-profile/shares');
+  final v=r['items'];
+  return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];
+ }
+ void _refreshSharing()=>setState(()=>sharing=_loadSharing());
+ Future<void> _toggleSharing(Map<String,dynamic> item)async{
+  if(sharingBusy)return;
+  final id=(item['doctorId']??'').toString(),active=item['shared']==true;
+  setState(()=>sharingBusy=true);
+  try{
+   if(active){await api.delete('/api/v1/health-profile/share/$id');}
+   else{await api.post('/api/v1/health-profile/share/$id');}
+   if(mounted){setState(()=>msg=active?'تم إلغاء مشاركة الملف الصحي.':'تمت مشاركة الملف الصحي لمدة 30 يوماً.');_refreshSharing();}
+  }on ApiException catch(e){if(mounted)setState(()=>msg=e.message);}
+  catch(_){if(mounted)setState(()=>msg='تعذر تحديث صلاحية مشاركة الملف.');}
+  finally{if(mounted)setState(()=>sharingBusy=false);}
+ }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('ملفي الصحي')),body:StreamBuilder<Map<String,dynamic>?>(stream:SehatiData.health(),builder:(context,s){
   if(s.hasData&&!loaded){final d=s.data??{};const keys=['bloodType','allergies','conditions','emergencyContact','notes'];for(var i=0;i<5;i++){fields[i].text=d[keys[i]]??'';}loaded=true;}
   return ListView(padding:const EdgeInsets.all(16),children:[
@@ -499,10 +521,26 @@ class _PatientHealthPageState extends State<PatientHealthPage> {
    Text(msg),
    FilledButton(onPressed:busy?null:()async{
     setState(()=>busy=true);
-    try{await SehatiData.saveHealth({'bloodType':fields[0].text.trim(),'allergies':fields[1].text.trim(),'conditions':fields[2].text.trim(),'emergencyContact':fields[3].text.trim(),'notes':fields[4].text.trim()});msg='تم الحفظ.';}
-    catch(_){msg='فشل الحفظ؛ تحقق من اتصال خادم صحتي.';}
+    try{await SehatiData.saveHealth({'bloodType':fields[0].text.trim(),'allergies':fields[1].text.trim(),'conditions':fields[2].text.trim(),'emergencyContact':fields[3].text.trim(),'notes':fields[4].text.trim()});if(mounted)setState(()=>msg='تم الحفظ.');}
+    catch(_){if(mounted)setState(()=>msg='فشل الحفظ؛ تحقق من اتصال خادم صحتي.');}
     finally{if(mounted)setState(()=>busy=false);}
    },child:Text(busy?'جارٍ الحفظ':'حفظ الملف الصحي')),
+   const Divider(height:32),
+   const Text('مشاركة الملف الصحي بموافقتك',style:TextStyle(fontWeight:FontWeight.bold)),
+   const Text('تظهر هنا فقط الأطباء الذين لديك معهم موعد مؤكد أو مكتمل. تنتهي المشاركة بعد 30 يوماً ويمكنك إلغاؤها بأي وقت.'),
+   FutureBuilder<List<Map<String,dynamic>>>(future:sharing,builder:(context,s){
+    if(s.hasError)return const Text('تعذر تحميل صلاحيات المشاركة.');
+    if(!s.hasData)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
+    if(s.data!.isEmpty)return const Text('لا يوجد طبيب مؤهل للمشاركة حالياً.');
+    return Column(children:s.data!.map((item){
+     final active=item['shared']==true;
+     return Card(child:ListTile(
+      title:Text((item['name']??'طبيب').toString()),
+      subtitle:Text('${item['specialty']??''}${active&&item['expiresAt']!=null?' • تنتهي: ${item['expiresAt']}':''}'),
+      trailing:OutlinedButton(onPressed:sharingBusy?null:()=>_toggleSharing(item),child:Text(active?'إلغاء المشاركة':'مشاركة 30 يوماً')),
+     ));
+    }).toList());
+   }),
   ]);
  }));
 }
