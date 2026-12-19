@@ -223,7 +223,11 @@ class _AppLockScreenState extends State<_AppLockScreen> {
   Future<void> _loadBiometrics() async {
     final available = await AppLockStore.biometricAvailable();
     final enabled = available && await AppLockStore.biometricEnabled();
-    if (mounted) setState(() { _biometricAvailable = available; _biometricEnabled = enabled; });
+    if (!mounted) return;
+    setState(() { _biometricAvailable = available; _biometricEnabled = enabled; });
+    // Match the legacy Android flow: offer the configured biometric method
+    // immediately when the lock screen appears, while keeping PIN fallback.
+    if (enabled) await _unlockBiometric();
   }
 
   Future<void> _unlockBiometric() async {
