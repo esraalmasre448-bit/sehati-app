@@ -115,7 +115,7 @@ jobs:
           cache = Path.home() / ".pub-cache/hosted/pub.dev"
           for gradle in cache.glob("*/android/build.gradle*"):
               plugin_source = gradle.read_text()
-              plugin_source = re.sub(r'(?m)^(\\s*compileSdkVersion\\s+).+
+              plugin_source = re.sub(r'(?m)^(\s*compileSdkVersion\s+).+
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -232,8 +232,8 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-, r'\\g<1>36', plugin_source)
-              plugin_source = re.sub(r'(?m)^(\\s*compileSdk\\s*=\\s*).+
+, r'\g<1>36', plugin_source)
+              plugin_source = re.sub(r'(?m)^(\s*compileSdk\s*=\s*).+
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -350,7 +350,7 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-, r'\\g<1>36', plugin_source)
+, r'\g<1>36', plugin_source)
               gradle.write_text(plugin_source)
           PY
       - name: Configure resilient Maven mirrors

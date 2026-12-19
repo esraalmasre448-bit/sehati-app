@@ -150,7 +150,7 @@ jobs:
           cache = Path.home() / ".pub-cache/hosted/pub.dev"
           for gradle in cache.glob("*/android/build.gradle*"):
               plugin_source = gradle.read_text()
-              plugin_source = re.sub(r'(?m)^(\\s*compileSdkVersion\\s+).+
+              plugin_source = re.sub(r'(?m)^(\s*compileSdkVersion\s+).+
           text = manifest.read_text()
           text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
           permissions = """
@@ -321,8 +321,8 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f android/app/sehati.keystore
-, r'\\g<1>36', plugin_source)
-              plugin_source = re.sub(r'(?m)^(\\s*compileSdk\\s*=\\s*).+
+, r'\g<1>36', plugin_source)
+              plugin_source = re.sub(r'(?m)^(\s*compileSdk\s*=\s*).+
           text = manifest.read_text()
           text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
           permissions = """
@@ -493,7 +493,7 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f android/app/sehati.keystore
-, r'\\g<1>36', plugin_source)
+, r'\g<1>36', plugin_source)
               gradle.write_text(plugin_source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
