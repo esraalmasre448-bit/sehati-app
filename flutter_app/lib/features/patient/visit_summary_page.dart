@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,6 +16,7 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
   static const draftFields = ['symptoms','duration','medicines','allergies','questions','notes'];
   bool draftLoading = true;
   bool draftSaving = false;
+  Timer? _saveDebounce;
   final symptoms = TextEditingController();
   final duration = TextEditingController();
   final medicines = TextEditingController();
@@ -36,6 +38,11 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
       controllers[i].text = await storage.read(key: keyFor(draftFields[i])) ?? '';
     }
     if (mounted) setState(() => draftLoading = false);
+  }
+
+  void _queueSave() {
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 350), _saveDraft);
   }
 
   Future<void> _saveDraft() async {
@@ -71,6 +78,7 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
 
   @override
   void dispose() {
+    _saveDebounce?.cancel();
     for (final controller in [
       symptoms, duration, medicines, allergies, questions, notes,
     ]) {
@@ -94,6 +102,7 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
         controller: controller,
+        onChanged: (_) => _queueSave(),
         minLines: 2,
         maxLines: 5,
         textAlign: TextAlign.right,
