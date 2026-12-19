@@ -173,3 +173,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added direct admin access to the existing account notifications screen.
 - Added PostgreSQL HTTP integration coverage proving the audit endpoint returns the recorded doctor-approval action.
 - Developer image upload remains deferred because the server storage provider is not configured; no Firebase image write was carried forward.
+
+
+## Admin payment information follow-up (2026-12-19)
+
+- Migrated the legacy payment instruction note into centralized `app_settings` as `contact_notes`, exposed to doctors through the authenticated settings read route, and displayed it on the Flutter renewal page.
+- Admin settings now load/edit/save the note with the Sham Cash code and subscription price text.
+- Added PostgreSQL 16 HTTP integration coverage for admin save and doctor read.
+- QR image upload/display remains deferred until a real server-side storage service is configured; the old Firestore base64 image path was not copied into the central database.
