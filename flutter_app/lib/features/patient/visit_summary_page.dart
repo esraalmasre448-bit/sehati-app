@@ -35,18 +35,20 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
   Future<void> _loadDraft() async {
     final controllers = [symptoms, duration, medicines, allergies, questions, notes];
     for (var i = 0; i < controllers.length; i++) {
-      controllers[i].text = await storage.read(key: keyFor(draftFields[i])) ?? '';
+      final value = await storage.read(key: keyFor(draftFields[i]));
+      if (!mounted) return;
+      controllers[i].text = value ?? '';
     }
     if (mounted) setState(() => draftLoading = false);
   }
 
   void _queueSave() {
     _saveDebounce?.cancel();
-    _saveDebounce = Timer(const Duration(milliseconds: 350), _saveDraft);
+    _saveDebounce = Timer(const Duration(milliseconds: 350), () { _saveDraft(); });
   }
 
   Future<void> _saveDraft() async {
-    if (draftLoading) return;
+    if (draftLoading || !mounted) return;
     setState(() => draftSaving = true);
     final controllers = [symptoms, duration, medicines, allergies, questions, notes];
     for (var i = 0; i < controllers.length; i++) {
@@ -68,6 +70,7 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
       ),
     );
     if (confirm != true) return;
+    _saveDebounce?.cancel();
     final controllers = [symptoms, duration, medicines, allergies, questions, notes];
     for (var i = 0; i < controllers.length; i++) {
       controllers[i].clear();
