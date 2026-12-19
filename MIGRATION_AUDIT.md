@@ -292,3 +292,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added authenticated, expiring S3-compatible upload sessions for payment QR and developer profile images. Uploads are limited to JPEG/PNG/WEBP, with a 2 MiB QR limit and 5 MiB developer image limit; server verifies the uploaded object's MIME type and exact byte count before activation.
 - The admin settings page can upload, preview, replace and delete both assets. Doctor renewal settings expose only a short-lived signed QR preview URL, never the underlying storage key.
 - If S3 credentials/configuration are absent, upload returns HTTP 503 and does not report success. No secrets were read, created or changed. Real bucket upload, replacement and deletion remain unverified until S3-compatible storage is configured.
+
+
+## Workplace presence lifecycle hardening (2026-12-19)
+
+- The Flutter workplace monitor now stops its foreground location stream when the app is paused/detached and writes an authenticated `OFFSITE` presence update, preventing an old `AT_WORK` state from remaining indefinitely while location is no longer observed.
+- On resume it reloads the doctor's configured workplaces and restarts monitoring only if location permission is already granted; it does not repeatedly prompt. A location-stream error also stops monitoring and attempts to clear presence.
+- The doctor dashboard now awaits the `OFFSITE` update before performing an explicit logout.
+- This remains **foreground-only** monitoring. It does not claim background geofencing, reboot restoration, or device-level location verification; those remain pending.
