@@ -147,7 +147,7 @@ jobs:
           expect 200 "restore doctor approval"
           request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
           expect 200 "admin account search"
-          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id and .hasProfile == true and (.specialty | type == "string"))' >/dev/null
           request GET "/api/v1/admin/accounts?query=$doctor_email" "$ADMIN_TOKEN" ""
           expect 200 "admin account search by email"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
