@@ -334,3 +334,6 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Migrated the legacy doctor-entered appointment payment amount to a central PostgreSQL ledger. Only the owning doctor can record a positive amount in SYP/EUR/USD, only after an appointment is completed, and each appointment accepts one immutable entry.
 - Doctor appointment cards can record and display the manually received amount; clinic analytics totals recorded revenue separately by currency and appointment count. UI/API wording explicitly says this is manual reporting, not electronic payment verification.
 - PostgreSQL CI covers completed-appointment restriction, recording, duplicate rejection, list persistence and analytics aggregation.
+
+
+- Emergency doctor discovery now matches the legacy eligibility rule: approved doctor plus explicit emergency availability. It does not incorrectly hide an emergency contact solely because the doctor subscription is inactive; booking eligibility remains separately enforced.

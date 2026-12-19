@@ -17,9 +17,6 @@ router.get('/emergency/doctors', requireRole('patient'), async (req,res,next) =>
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
       WHERE u.is_active=true AND u.role='doctor' AND dp.approved=true
         AND dp.profile_data->>'emergency'='true'
-        AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
-          AND (sub.starts_at IS NULL OR sub.starts_at<=now())
-          AND (sub.expires_at IS NULL OR sub.expires_at>now()))
       ORDER BY u.full_name
       LIMIT 50
     `);
