@@ -181,7 +181,7 @@ router.post('/medication-plans', requireRole('patient'), async(req,res,next)=>{
     if(!medicine||!dose||!validTimes)return res.status(400).json({error:'VALIDATION_ERROR',message:'أدخل اسم الدواء والجرعة وما يصل إلى أربعة أوقات صحيحة بصيغة HH:mm.'});
     if(endDate){const parsed=new Date(endDate+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(endDate)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==endDate)return res.status(400).json({error:'INVALID_END_DATE',message:'تاريخ انتهاء الخطة غير صالح.'});}
     if(familyId){const member=await query('SELECT 1 FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[familyId,req.user.id]);if(!member.rowCount)return res.status(404).json({error:'FAMILY_MEMBER_NOT_FOUND',message:'فرد العائلة غير موجود.'});}
-    const r=await query('INSERT INTO sehati.medication_plans(owner_user_id,family_member_id,medicine,dose,time_label,end_date) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,to_char(end_date,'YYYY-MM-DD') AS "endDate",active,archived',[req.user.id,familyId,medicine,dose,time,endDate]);res.status(201).json({item:r.rows[0]});}
+    const r=await query(`INSERT INTO sehati.medication_plans(owner_user_id,family_member_id,medicine,dose,time_label,end_date) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,to_char(end_date,'YYYY-MM-DD') AS "endDate",active,archived`,[req.user.id,familyId,medicine,dose,time,endDate]);res.status(201).json({item:r.rows[0]});}
   catch(e){next(e);}
 });
 router.patch('/medication-plans/:id', requireRole('patient'), async(req,res,next)=>{
