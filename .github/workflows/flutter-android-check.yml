@@ -167,11 +167,11 @@ jobs:
           for path in cache.glob("*/android/build.gradle*"):
               source = path.read_text()
               updated = re.sub(
-                  r'(?m)^(\s*compileSdkVersion\s+)\d+',
+                  r'(?m)^(\s*compileSdkVersion\s+)(?:\d+|flutter\.compileSdkVersion)',
                   r'\g<1>36', source
               )
               updated = re.sub(
-                  r'(?m)^(\s*compileSdk\s*=\s*)\d+',
+                  r'(?m)^(\s*compileSdk\s*=\s*)(?:\d+|flutter\.compileSdkVersion)',
                   r'\g<1>36', updated
               )
               if updated != source:
