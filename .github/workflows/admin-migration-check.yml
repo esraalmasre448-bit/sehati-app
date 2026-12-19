@@ -242,6 +242,11 @@ jobs:
           echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
           request POST /api/v1/family-members "$PATIENT_TOKEN" '{"name":"CI Family Member","relation":"child"}'
           expect 201 "create family member for medical file ownership"
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" '{"name":"CI Family Member Updated","relation":"parent"}'
+          expect 200 "update owned family member"
+          echo "$RESPONSE" | jq -e '.item.name == "CI Family Member Updated" and .item.relation == "parent"' >/dev/null
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID" "$DOCTOR_TOKEN" '{"name":"Unauthorized","relation":"other"}'
+          expect 403 "reject doctor editing patient family member"
           FAMILY_MEMBER_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
           request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" '{"bloodType":"O+","allergies":"CI allergy","conditions":"CI condition","medicalHistory":"CI history","surgeries":"","notes":"CI family profile","emergencyContact":"+963900000001"}'
           expect 200 "save family member health profile"

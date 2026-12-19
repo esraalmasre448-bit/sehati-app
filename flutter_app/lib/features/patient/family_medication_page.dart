@@ -242,6 +242,47 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     }
   }
 
+  Future<void> editFamily(Map<String,dynamic> member) async {
+    final memberName=TextEditingController(text:(member['name']??'').toString());
+    final memberRelation=TextEditingController(text:(member['relation']??'').toString());
+    try {
+      final result=await showDialog<bool>(
+        context:context,
+        builder:(dialogContext)=>AlertDialog(
+          title:const Text('تعديل فرد العائلة'),
+          content:Column(mainAxisSize:MainAxisSize.min,children:[
+            TextField(controller:memberName,maxLength:100,decoration:const InputDecoration(labelText:'الاسم')),
+            TextField(controller:memberRelation,maxLength:40,decoration:const InputDecoration(labelText:'صلة القرابة')),
+          ]),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('إلغاء')),
+            FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('حفظ')),
+          ],
+        ),
+      );
+      if(result!=true)return;
+      if(memberName.text.trim().isEmpty||memberRelation.text.trim().isEmpty){
+        if(mounted)setState(()=>message='الاسم وصلة القرابة مطلوبان.');
+        return;
+      }
+      setState(()=>busy=true);
+      await api.put('/api/v1/family-members/${member['id']}',body:{
+        'name':memberName.text.trim(),
+        'relation':memberRelation.text.trim(),
+      });
+      await _loadFamily();
+      if(mounted)setState(()=>message='تم تحديث بيانات فرد العائلة.');
+    } on ApiException catch(e) {
+      if(mounted)setState(()=>message=e.message);
+    } catch(_) {
+      if(mounted)setState(()=>message='تعذر تعديل بيانات فرد العائلة.');
+    } finally {
+      if(mounted)setState(()=>busy=false);
+      memberName.dispose();
+      memberRelation.dispose();
+    }
+  }
+
   Future<void> deleteFamily(String id) async {
     try {
       await api.delete('/api/v1/family-members/$id');
@@ -303,11 +344,18 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
                 name: memberName,
               ),
             )),
-            trailing: IconButton(
-              tooltip: 'حذف',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => deleteFamily(id),
-            ),
+            trailing: Wrap(mainAxisSize:MainAxisSize.min,children:[
+              IconButton(
+                tooltip:'تعديل',
+                icon:const Icon(Icons.edit_outlined),
+                onPressed:busy?null:()=>editFamily(member),
+              ),
+              IconButton(
+                tooltip:'حذف',
+                icon:const Icon(Icons.delete_outline),
+                onPressed:busy?null:()=>deleteFamily(id),
+              ),
+            ]),
           ));
         }).toList());
       },

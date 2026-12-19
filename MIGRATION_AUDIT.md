@@ -256,3 +256,9 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added doctor profile controls for opting into the emergency-doctor list and setting a dedicated emergency contact number, with validated persistence in the central profile_data JSONB field.
 - The patient emergency list now reads the doctor-configured flag and emergency number from PostgreSQL; it still filters to approved doctors with active subscriptions. Existing map and dial actions remain in Flutter.
 - Added PostgreSQL HTTP integration assertions for doctor emergency opt-in/contact, patient discovery and invalid phone rejection.
+
+
+## Family profile management parity (2026-12-19)
+
+- Added authenticated owner-scoped family member editing (name and relationship) to the central PostgreSQL API and Flutter family list. The edit endpoint rejects empty/oversized values and prevents doctors or other patients from modifying another account's family members.
+- Added PostgreSQL-backed CI assertions for successful owner update and forbidden doctor update. Family member deletion remains owner-scoped; health profile and appointment linkage continue to use the same family member ID.

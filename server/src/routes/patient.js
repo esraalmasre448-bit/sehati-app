@@ -137,6 +137,16 @@ router.post('/family-members', requireRole('patient'), async(req,res,next)=>{
     const r=await query('INSERT INTO sehati.family_members(owner_user_id,full_name,relation) VALUES($1,$2,$3) RETURNING id,full_name AS name,relation',[req.user.id,name,relation]);res.status(201).json({item:r.rows[0]});}
   catch(e){next(e);}
 });
+router.put('/family-members/:id', requireRole('patient'), async(req,res,next)=>{
+  try {
+    const name=String(req.body?.name||'').trim().slice(0,100);
+    const relation=String(req.body?.relation||'').trim().slice(0,40);
+    if(!name||!relation)return res.status(400).json({error:'VALIDATION_ERROR',message:'الاسم وصلة القرابة مطلوبان.'});
+    const r=await query('UPDATE sehati.family_members SET full_name=$3,relation=$4,updated_at=now() WHERE id=$1 AND owner_user_id=$2 RETURNING id,full_name AS name,relation,birth_date AS "birthDate",gender',[req.params.id,req.user.id,name,relation]);
+    if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'فرد العائلة غير موجود.'});
+    res.json({item:r.rows[0]});
+  } catch(e){next(e);}
+});
 router.delete('/family-members/:id', requireRole('patient'), async(req,res,next)=>{
   try {const r=await query('DELETE FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'فرد العائلة غير موجود.'});res.json({success:true});}
   catch(e){next(e);}
