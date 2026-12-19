@@ -10,7 +10,7 @@ import { storageReady, deleteStoredObject } from '../services/storage.js';
 const router=Router();
 const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sha256=(value)=>createHash('sha256').update(value).digest('hex');
-function publicUser(row){return{id:row.id,uid:row.id,name:row.full_name,fullName:row.full_name,email:row.email,phone:row.phone,role:row.role,accountType:row.role};}
+function publicUser(row){return{id:row.id,uid:row.id,name:row.full_name,fullName:row.full_name,email:row.email,phone:row.phone,role:row.role,accountType:row.provider_type||row.role};}
 function issueAccessToken(user){return jwt.sign({role:user.role},process.env.JWT_ACCESS_SECRET,{subject:user.id,expiresIn:process.env.JWT_ACCESS_TTL||'15m',algorithm:'HS256'});}
 function refreshExpiry(){const days=Math.min(90,Math.max(1,Number(process.env.JWT_REFRESH_DAYS||30)));return new Date(Date.now()+days*86400000);}
 async function createSession(user){
@@ -28,7 +28,8 @@ router.post('/register',async(req,res,next)=>{
   const created=await client.query('INSERT INTO sehati.users(email,phone,password_hash,full_name,role) VALUES($1,$2,$3,$4,$5) RETURNING id,full_name,email,phone,role',[email,phone,passwordHash,name,role]);
   const user=created.rows[0];
   if(role==='patient')await client.query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
-  if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,approval_status,approved) VALUES($1,'pending',false)",[user.id]);
+  if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,provider_type,approval_status,approved) VALUES($1,$2,'pending',false)",[user.id,requested]);
+  user.provider_type=requested;
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
     SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3::text)
     FROM sehati.users WHERE role='admin'`,[name,user.id,role]);
@@ -40,7 +41,7 @@ router.post('/register',async(req,res,next)=>{
 router.post('/login',async(req,res,next)=>{
  try{
   const email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'');
-  const r=await query('SELECT id,full_name,email,phone,role,password_hash,is_active FROM sehati.users WHERE email=$1',[email]),user=r.rows[0];
+  const r=await query('SELECT u.id,u.full_name,u.email,u.phone,u.role,u.password_hash,u.is_active,dp.provider_type FROM sehati.users u LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.email=$1',[email]),user=r.rows[0];
   if(!user||!user.is_active||!(await bcrypt.compare(password,user.password_hash)))return res.status(401).json({error:'INVALID_CREDENTIALS',message:'البريد الإلكتروني أو كلمة المرور غير صحيحة.'});
   await query('UPDATE sehati.users SET last_login_at=now() WHERE id=$1',[user.id]);
   return res.json(await createSession(user));
@@ -51,8 +52,8 @@ router.post('/refresh',async(req,res,next)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
-  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active
-   FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
+  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active,dp.provider_type
+   FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
   const row=found.rows[0];
   if(row.revoked_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=$1',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_REUSE_DETECTED',message:'تم إنهاء الجلسة لأسباب أمنية. سجّل الدخول مجدداً.'});}
@@ -61,7 +62,7 @@ router.post('/refresh',async(req,res,next)=>{
   const refreshToken=randomBytes(48).toString('base64url'),expiresAt=refreshExpiry();
   await client.query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[row.user_id,sha256(refreshToken),row.family_id,expiresAt]);
   await client.query('COMMIT');
-  const user={id:row.user_id,full_name:row.full_name,email:row.email,phone:row.phone,role:row.role};
+  const user={id:row.user_id,full_name:row.full_name,email:row.email,phone:row.phone,role:row.role,provider_type:row.provider_type};
   res.json({accessToken:issueAccessToken(user),refreshToken,refreshExpiresAt:expiresAt.toISOString(),user:publicUser(user)});
  }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
  finally{client.release();}
