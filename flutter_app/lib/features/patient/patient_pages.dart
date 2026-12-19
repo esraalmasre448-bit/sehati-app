@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../security/app_lock.dart';
 import 'privacy_page.dart';
 import '../security/account_deletion_section.dart';
+import '../security/account_deletion_section.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});
@@ -579,7 +580,8 @@ class _PatientPrescriptionsPageState extends State<PatientPrescriptionsPage> {
 }
 
 class PatientProfilePage extends StatefulWidget {
- const PatientProfilePage({super.key});
+ const PatientProfilePage({super.key, required this.onAccountDeleted});
+ final Future<void> Function() onAccountDeleted;
  @override State<PatientProfilePage> createState()=>_PatientProfilePageState();
 }
 class _PatientProfilePageState extends State<PatientProfilePage>{
@@ -593,6 +595,7 @@ class _PatientProfilePageState extends State<PatientProfilePage>{
  @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('بياناتي الشخصية')),body:ListView(padding:const EdgeInsets.all(16),children:[
   ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(name),subtitle:Text(email)),
   const AppLockSettingsSection(),
+  AccountDeletionSection(onDeleted: widget.onAccountDeleted),
   Card(child: ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('سياسة الخصوصية'), subtitle: const Text('البيانات واستخدامها وحقوقك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPage())))),
   field(birth,'تاريخ الميلاد (YYYY-MM-DD)'),
   DropdownButtonFormField<String>(initialValue:const ['male','female'].contains(gender)?gender:null,decoration:const InputDecoration(labelText:'الجنس'),items:const[DropdownMenuItem(value:'male',child:Text('ذكر')),DropdownMenuItem(value:'female',child:Text('أنثى'))],onChanged:(v)=>setState(()=>gender=v??'')),
