@@ -242,13 +242,13 @@ jobs:
           request GET "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" ""
           expect 200 "read family member health profile"
           echo "$RESPONSE" | jq -e '.profile.bloodType == "O+" and .profile.allergies == "CI allergy" and .profile.emergencyContact == "+963900000001"' >/dev/null
-          FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -At <<'SQL'
+          FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
           INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
           VALUES (:'patient_id',NULL,:'patient_id','ci/medical/patient-file.pdf','CI Patient File','application/pdf',1234,'medical')
           RETURNING id;
           SQL
           )"
-          FAMILY_FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -v family_id="$FAMILY_MEMBER_ID" -At <<'SQL'
+          FAMILY_FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -v family_id="$FAMILY_MEMBER_ID" -qAt <<'SQL'
           INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
           VALUES (:'patient_id',:'family_id',:'patient_id','ci/medical/family-file.pdf','CI Family File','application/pdf',1234,'medical')
           RETURNING id;
@@ -293,12 +293,12 @@ jobs:
           echo "$RESPONSE" | jq -e '.success == true and .anonymized == true and .medicalHistoryRetained == true' >/dev/null
           request GET /api/v1/auth/me "$PATIENT_TOKEN" ""
           expect 401 "reject deleted patient session"
-          deleted_patient_count="$(psql "$DATABASE_URL" -At <<'SQL'
+          deleted_patient_count="$(psql "$DATABASE_URL" -qAt <<'SQL'
           SELECT count(*) FROM sehati.users WHERE email IS NULL AND full_name='حساب محذوف' AND is_active=false AND deleted_at IS NOT NULL;
           SQL
           )"
           test "$deleted_patient_count" -ge 1
-          retained_appointments="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -At <<'SQL'
+          retained_appointments="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
           SELECT count(*) FROM sehati.appointments WHERE patient_id=:'patient_id' AND patient_name_snapshot='حساب محذوف';
           SQL
           )"
@@ -313,15 +313,15 @@ jobs:
           request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
           expect 200 "cancel subscription"
 
-          doctor_count="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -At <<'SQL'
+          doctor_count="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
           SELECT count(*) FROM sehati.users WHERE id=:'doctor_id' AND role='doctor';
           SQL
           )"
-          subscription_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -At <<'SQL'
+          subscription_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -qAt <<'SQL'
           SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled';
           SQL
           )"
-          audit_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -At <<'SQL'
+          audit_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -qAt <<'SQL'
           SELECT count(*) FROM sehati.audit_logs WHERE action='subscription.cancelled' AND entity_type='subscription' AND entity_id=:'sub_id';
           SQL
           )"
