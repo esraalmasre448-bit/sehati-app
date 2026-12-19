@@ -106,7 +106,9 @@ jobs:
 
           request POST /api/v1/auth/register "" "{\"name\":\"CI Admin\",\"email\":\"$admin_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
           expect 201 "register admin seed"
-          psql "$DATABASE_URL" -v email="$admin_email" -c "UPDATE sehati.users SET role='admin' WHERE email=:'email'"
+          psql "$DATABASE_URL" -v email="$admin_email" <<'SQL'
+UPDATE sehati.users SET role='admin' WHERE email=:'email';
+SQL
           request POST /api/v1/auth/login "" "{\"email\":\"$admin_email\",\"password\":\"$password\"}"
           expect 200 "admin login"
           ADMIN_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
@@ -119,7 +121,13 @@ jobs:
           DOCTOR_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
           test -n "$DOCTOR_ID" && test "$DOCTOR_ID" != "null"
 
-          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -c "UPDATE sehati.doctor_profiles SET license_number='CI-LICENSE', specialty_id=(SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order LIMIT 1), city='CI City', address='CI Address', clinic_name='CI Clinic' WHERE user_id=:'doctor_id'"
+          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
+UPDATE sehati.doctor_profiles
+SET license_number='CI-LICENSE',
+    specialty_id=(SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order LIMIT 1),
+    city='CI City', address='CI Address', clinic_name='CI Clinic'
+WHERE user_id=:'doctor_id';
+SQL
 
           request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
           expect 200 "doctor approval"
@@ -145,9 +153,21 @@ jobs:
           request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
           expect 200 "cancel subscription"
 
-          test "$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -Atc "SELECT count(*) FROM sehati.users WHERE id=:'doctor_id' AND role='doctor'")" = "1"
-          test "$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -Atc "SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled'")" = "1"
-          test "$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -Atc "SELECT count(*) FROM sehati.audit_logs WHERE entity_type='subscription' AND entity_id=:'sub_id'")" = "1"
+          doctor_count="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -At <<'SQL'
+SELECT count(*) FROM sehati.users WHERE id=:'doctor_id' AND role='doctor';
+SQL
+)"
+          subscription_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -At <<'SQL'
+SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled';
+SQL
+)"
+          audit_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -At <<'SQL'
+SELECT count(*) FROM sehati.audit_logs WHERE entity_type='subscription' AND entity_id=:'sub_id';
+SQL
+)"
+          test "$doctor_count" = "1"
+          test "$subscription_count" = "1"
+          test "$audit_count" = "1"
           echo "PASS PostgreSQL-backed admin integration flows"
 
   flutter-check:
