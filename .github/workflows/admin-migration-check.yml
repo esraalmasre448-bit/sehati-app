@@ -1,0 +1,48 @@
+name: Admin migration validation
+on:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
+    paths:
+      - ".github/workflows/admin-migration-check.yml"
+      - "server/**"
+      - "database/migrations/**"
+      - "flutter_app/**"
+      - "MIGRATION_AUDIT.md"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server JavaScript syntax
+        run: |
+          cd server
+          node --check src/index.js
+          node --check src/routes/admin.js
+          node --check src/routes/auth.js
+          node --check src/routes/doctor.js
+          node --check src/middleware/auth.js
+          node --check scripts/migrate.js
+  flutter-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Widget tests
+        run: flutter test
