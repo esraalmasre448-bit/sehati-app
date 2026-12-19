@@ -109,3 +109,7 @@ Scope: Kotlin sources `Admin.kt`, `AdminPlus.kt`, `AdminPayment.kt`, `AdminTools
 ### Test evidence boundary
 
 No claim is made that `flutter analyze`, `flutter test`, server syntax checks, database migrations, 403 role tests, transaction rollback tests, cancellation retention tests, monitoring privacy tests, or audit coverage tests have passed. GitHub Actions runs were observed starting for the Flutter changes; final conclusions must be based on their completed results. No deployment was performed.
+
+### Follow-up CI observation
+
+A GitHub Actions run against Flutter commit `64cff3dc0cb6f33854429700df886a2f21da3a15` completed its Android analyze step with one fatal analyzer error: duplicate declaration of `ApiClient.put` at `lib/core/api/api_client.dart:23`. The duplicate declaration was removed in commit `2e8efbd9545edc9475565c1dbb6b2e579a2e6378`. The earlier run's widget tests and APK build were skipped because analysis failed. This correction has **not yet been verified by a completed run on the corrected branch head**. A dedicated validation workflow was added in commit `45cb7e2ab437e959868fe402f779f7714a27e94b`; no status checks were returned for that commit at audit time.
