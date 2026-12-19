@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/branding/brand_identity.dart';
+import 'features/security/app_lock.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
@@ -168,12 +169,12 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
       if (role == 'admin') {
-        return AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); });
+        return AppLockGate(child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
       }
       if (role == 'doctor' || role == 'clinic') {
-        return DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); });
+        return AppLockGate(child: DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); }));
       }
-      return SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); });
+      return AppLockGate(child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
     },
   );
 }

@@ -7,6 +7,7 @@ import 'appointment_booking_page.dart';
 import 'emergency_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
+import '../security/app_lock.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});

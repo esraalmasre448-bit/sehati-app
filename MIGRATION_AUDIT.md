@@ -140,3 +140,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - [Admin migration validation run #11](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915680).
 - Additional checks on the same correction commit: [API checks #124](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915738) and [API container check #34](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915748) both completed successfully.
 - The preceding run #10 failed only at the JavaScript syntax check because the URL-matching regular expression had invalid delimiters; commit `27ff2d18` replaced it with explicit URL-prefix checks. The corrected commit is the one verified by run #11.
+
+
+## App lock migration batch (2026-12-19)
+
+- Added Flutter local app-lock implementation backed by `flutter_secure_storage`; PIN hashes use PBKDF2-HMAC-SHA256 with a random per-PIN salt and constant-time digest comparison.
+- Added enable/change/disable flows, PIN validation (4–32 characters), failed-attempt tracking with five-attempt lockout state, and an app lifecycle gate for authenticated patient/doctor/admin sessions.
+- Added settings controls to the patient profile page.
+- Verification status: source and unit/widget tests added; CI result must be checked on the exact commit. Biometric unlock is **not yet migrated**; Android/iOS device lifecycle and biometric tests remain pending. The app-lock secret remains local and is not sent to the server.
