@@ -10,7 +10,6 @@ import '../../core/api/api_client.dart';
 import '../security/app_lock.dart';
 import 'privacy_page.dart';
 import '../security/account_deletion_section.dart';
-import '../security/account_deletion_section.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});
