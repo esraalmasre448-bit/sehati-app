@@ -145,6 +145,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _ready = false;
   bool _enabled = false;
   bool _locked = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -163,11 +164,17 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   }
 
   Future<void> _load() async {
-    final enabled = await AppLockStore.isEnabled();
-    if (!mounted) return;
-    AppLockStore.enabledNotifier.value = enabled;
-    if (!mounted) return;
-    setState(() { _enabled = enabled; _locked = enabled; _ready = true; });
+    try {
+      final enabled = await AppLockStore.isEnabled();
+      if (!mounted) return;
+      AppLockStore.enabledNotifier.value = enabled;
+      if (!mounted) return;
+      setState(() { _enabled = enabled; _locked = enabled; _ready = true; });
+    } catch (_) {
+      // Fail closed: never reveal protected content when secure storage cannot
+      // confirm whether a local lock is configured.
+      if (mounted) setState(() { _loadFailed = true; _ready = true; });
+    }
   }
 
   @override
@@ -188,6 +195,31 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (!_ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loadFailed) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.security, size: 56, color: Colors.redAccent),
+                const SizedBox(height: 16),
+                const Text(
+                  'تعذّر التحقق من حالة قفل التطبيق. حفاظاً على بياناتك، لن نعرض المحتوى.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () { widget.onMaxAttempts(); },
+                  child: const Text('تسجيل الخروج'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (!_enabled || !_locked) return widget.child;
     return _AppLockScreen(
       onUnlocked: () => setState(() => _locked = false),
