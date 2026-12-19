@@ -211,7 +211,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () { widget.onMaxAttempts(); },
+                  onPressed: () async { await widget.onMaxAttempts(); },
                   child: const Text('تسجيل الخروج'),
                 ),
               ],
@@ -343,7 +343,7 @@ class _AppLockScreenState extends State<_AppLockScreen> {
                 child: Text(_busy ? 'جارٍ التحقق...' : 'فتح التطبيق'),
               )),
               TextButton(
-                onPressed: () => widget.onForgot(),
+                onPressed: () async { await widget.onForgot(); },
                 child: const Text('نسيت الرمز؟ سجّل خروج'),
               ),
             ]),
