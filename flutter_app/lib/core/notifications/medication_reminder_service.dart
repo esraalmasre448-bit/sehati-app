@@ -27,20 +27,20 @@ class MedicationReminderService {
   tzdata.initializeTimeZones();
   final zone=await FlutterTimezone.getLocalTimezone();
   tz.setLocalLocation(tz.getLocation(zone));
-  const actions=<DarwinNotificationAction>[
+  final actions=<DarwinNotificationAction>[
    DarwinNotificationAction.plain('taken','تم تناولها'),
    DarwinNotificationAction.plain('snooze','غفوة 10 دقائق'),
   ];
-  const categories=<DarwinNotificationCategory>[
+  final categories=<DarwinNotificationCategory>[
    DarwinNotificationCategory('medication_reminder',actions:actions),
   ];
   const android=AndroidInitializationSettings('@mipmap/ic_launcher');
-  const darwin=DarwinInitializationSettings(
+  final darwin=DarwinInitializationSettings(
    requestAlertPermission:true,requestBadgePermission:true,requestSoundPermission:true,
    notificationCategories:categories,
   );
   await _plugin.initialize(
-   const InitializationSettings(android:android,iOS:darwin),
+   InitializationSettings(android:android,iOS:darwin),
    onDidReceiveNotificationResponse:handleNotificationResponse,
    onDidReceiveBackgroundNotificationResponse:medicationReminderBackgroundResponse,
   );
@@ -154,7 +154,7 @@ class MedicationReminderService {
   await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
  }
  static Future<void> handleNotificationResponse(NotificationResponse response) async {
-  final action=response.actionId;
+  final action=response.actionId ?? '';
   if(action!='taken'&&action!='snooze')return;
   final raw=response.payload;
   if(raw==null||raw.isEmpty)return;
