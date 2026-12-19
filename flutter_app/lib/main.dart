@@ -225,9 +225,9 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
     final pages = [
       DoctorsPage(onLogout: widget.onLogout),
       DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
-      _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode),
+      _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode, onLogout: widget.onLogout),
       const PatientAppointmentsPage(),
-      PatientProfilePage(onAccountDeleted: widget.onLogout),
+      PatientProfilePage(onAccountDeleted: onLogout),
     ];
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
@@ -285,11 +285,12 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.user, required this.onSelect, required this.elderlyMode, required this.onElderlyModeChanged});
+  const _Dashboard({required this.user, required this.onSelect, required this.elderlyMode, required this.onElderlyModeChanged, required this.onLogout});
   final Map<String, dynamic> user;
   final ValueChanged<int> onSelect;
   final bool elderlyMode;
   final ValueChanged<bool> onElderlyModeChanged;
+  final Future<void> Function() onLogout;
   @override
   Widget build(BuildContext context) {
     final displayName = (user['name'] ?? user['fullName'] ?? '').toString();
