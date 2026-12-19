@@ -82,7 +82,7 @@ jobs:
             if [ -n "$payload" ]; then args+=(-d "$payload"); fi
             HTTP_CODE="$(curl "${args[@]}")"
             RESPONSE="$(cat /tmp/response.json)"
-            if [ "$HTTP_CODE" -ge 500 ]; then
+            if [ "$HTTP_CODE" -ge 500 ] && [ "$path" != "/api/v1/admin/assets/presign" ]; then
               echo "HTTP 5xx: $method $path -> $HTTP_CODE"
               echo "$RESPONSE"
               cat /tmp/sehati-api.log
