@@ -15,6 +15,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     let beneficiaryName=String(req.body?.beneficiaryName||'').trim().slice(0,100);
     let beneficiaryRelation=String(req.body?.beneficiaryRelation||'').trim().slice(0,40);
     const familyMemberId=req.body?.familyMemberId==null||req.body.familyMemberId===''?null:String(req.body.familyMemberId);
+    if(familyMemberId&&!/^[0-9a-f-]{36}$/i.test(familyMemberId))return res.status(400).json({status:'INVALID_FAMILY_MEMBER',message:'معرّف فرد العائلة غير صالح.'});
     if(!/^[0-9a-f-]{36}$/i.test(doctorId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['CONSULTATION','FOLLOW_UP'].includes(visitType)){
       return res.status(400).json({status:'INVALID',error:'invalid_booking',message:'بيانات الحجز غير صحيحة.'});
     }
