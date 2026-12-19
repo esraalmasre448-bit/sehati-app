@@ -155,7 +155,7 @@ jobs:
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
           request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
           expect 200 "admin overview profile statistics"
-          echo "$RESPONSE" | jq -e '.overview.profiles >= 1 and .overview.clinics >= 1' >/dev/null
+          echo "$RESPONSE" | jq -e '.overview.profiles >= 1 and .overview.clinics >= 1 and .overview.total_users == 2' >/dev/null
           request GET /api/v1/admin/audit-logs "$ADMIN_TOKEN" ""
           expect 200 "admin audit log viewer API"
           echo "$RESPONSE" | jq -e '.items | any(.action == "doctor.approval.updated")' >/dev/null
