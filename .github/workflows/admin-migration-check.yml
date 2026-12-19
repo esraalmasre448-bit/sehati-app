@@ -138,6 +138,17 @@ jobs:
           CLINIC_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
           test -n "$CLINIC_ID" && test "$CLINIC_ID" != "null"
           echo "$RESPONSE" | jq -e '.user.role == "doctor" and .user.accountType == "clinic"' >/dev/null
+          request POST /api/v1/auth/login "" "{\"email\":\"$clinic_email\",\"password\":\"$password\"}"
+          expect 200 "clinic login"
+          CLINIC_REFRESH="$(echo "$RESPONSE" | jq -r '.refreshToken')"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request POST /api/v1/auth/refresh "" "{\"refreshToken\":\"$CLINIC_REFRESH\"}"
+          expect 200 "clinic session refresh"
+          CLINIC_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request GET /api/v1/auth/me "$CLINIC_TOKEN" ""
+          expect 200 "clinic authenticated profile"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
 
           psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
           UPDATE sehati.doctor_profiles
