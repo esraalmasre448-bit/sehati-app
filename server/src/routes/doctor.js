@@ -70,6 +70,27 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   }catch(e){next(e);}
 });
 
+
+function parseWorkplace(body){
+ const name=String(body.name||'').trim().slice(0,120),latitude=Number(body.latitude),longitude=Number(body.longitude),radiusMeters=Number(body.radiusMeters??180);
+ if(!name||!Number.isFinite(latitude)||latitude< -90||latitude>90||!Number.isFinite(longitude)||longitude< -180||longitude>180||!Number.isInteger(radiusMeters)||radiusMeters<50||radiusMeters>1000)return null;
+ return {name,latitude,longitude,radiusMeters};
+}
+router.get('/doctor/workplaces',requireRole('doctor'),async(req,res,next)=>{try{const r=await query(`SELECT id,workplace_type AS "workplaceType",name,latitude,longitude,radius_meters AS "radiusMeters",is_enabled AS "isEnabled" FROM sehati.doctor_workplaces WHERE doctor_id=$1 ORDER BY workplace_type`,[req.user.id]);res.json({items:r.rows});}catch(e){next(e);}});
+router.put('/doctor/workplaces/:type',requireRole('doctor'),async(req,res,next)=>{try{
+ const type=String(req.params.type);if(!['clinic','hospital'].includes(type))return res.status(400).json({error:'INVALID_WORKPLACE_TYPE',message:'نوع مكان العمل غير صالح.'});
+ const v=parseWorkplace(req.body||{});if(!v)return res.status(400).json({error:'INVALID_WORKPLACE',message:'تحقق من الاسم والإحداثيات ونطاق نصف القطر.'});
+ const r=await query(`INSERT INTO sehati.doctor_workplaces(doctor_id,workplace_type,name,latitude,longitude,radius_meters,is_enabled) VALUES($1,$2,$3,$4,$5,$6,true)
+ ON CONFLICT(doctor_id,workplace_type) DO UPDATE SET name=EXCLUDED.name,latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,radius_meters=EXCLUDED.radius_meters,is_enabled=true,updated_at=now()
+ RETURNING id,workplace_type AS "workplaceType",name,latitude,longitude,radius_meters AS "radiusMeters",is_enabled AS "isEnabled"`,[req.user.id,type,v.name,v.latitude,v.longitude,v.radiusMeters]);res.json({item:r.rows[0]});
+ }catch(e){next(e);}});
+router.delete('/doctor/workplaces/:type',requireRole('doctor'),async(req,res,next)=>{try{if(!['clinic','hospital'].includes(String(req.params.type)))return res.status(400).json({error:'INVALID_WORKPLACE_TYPE',message:'نوع مكان العمل غير صالح.'});await query('DELETE FROM sehati.doctor_workplaces WHERE doctor_id=$1 AND workplace_type=$2',[req.user.id,req.params.type]);res.json({success:true});}catch(e){next(e);}});
+router.post('/doctor/workplace-presence',requireRole('doctor'),async(req,res,next)=>{try{
+ const status=String(req.body?.status||''),workplaceId=req.body?.workplaceId==null?null:String(req.body.workplaceId);
+ if(!['AT_WORK','OFFSITE'].includes(status)||(status==='AT_WORK'&&!workplaceId)||(status==='OFFSITE'&&workplaceId))return res.status(400).json({error:'INVALID_WORKPLACE_PRESENCE',message:'حالة موقع العمل غير صالحة.'});
+ if(workplaceId){const owned=await query('SELECT 1 FROM sehati.doctor_workplaces WHERE id=$1 AND doctor_id=$2 AND is_enabled=true',[workplaceId,req.user.id]);if(!owned.rowCount)return res.status(404).json({error:'WORKPLACE_NOT_FOUND',message:'مكان العمل غير موجود.'});}
+ const r=await query(`INSERT INTO sehati.doctor_workplace_presence(doctor_id,workplace_id,status,updated_at) VALUES($1,$2,$3,now()) ON CONFLICT(doctor_id) DO UPDATE SET workplace_id=EXCLUDED.workplace_id,status=EXCLUDED.status,updated_at=now() RETURNING workplace_id AS "workplaceId",status,updated_at AS "updatedAt"`,[req.user.id,workplaceId,status]);res.json({presence:r.rows[0]});
+ }catch(e){next(e);}});
 router.get('/doctor/analytics',requireRole('doctor'),async(req,res,next)=>{
  try{
   const active=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true

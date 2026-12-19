@@ -156,3 +156,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added the app-lock settings card to the patient profile (the initial wiring was missing and is corrected in this batch).
 - Privacy screen is informational only: granular consent controls, data export/deletion workflow, and a legally reviewed published policy remain unimplemented.
 - App lock currently uses a local PIN only. Biometric unlock remains outstanding; device-level lifecycle validation is still required.
+
+
+## Doctor workplace data/API migration batch (2026-12-19)
+
+- Added PostgreSQL migration 014 for doctor-owned clinic/hospital workplace coordinates, configurable radius (50–1000m), enablement, and current presence state.
+- Added authenticated doctor-only API to list/upsert/delete workplace types and record presence transitions while rejecting workplace IDs not owned by the doctor.
+- Added PostgreSQL 16 HTTP integration assertions for create/read, enter/exit state, and invalid coordinate rejection.
+- Flutter profile links to workplace configuration. The dedicated page and platform permission lifecycle are included in this batch; background geofence monitoring remains outstanding and is not claimed.

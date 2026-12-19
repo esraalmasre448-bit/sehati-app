@@ -42,7 +42,7 @@ jobs:
       - name: Install server dependencies
         working-directory: server
         run: npm install --no-audit --no-fund
-      - name: Apply migrations 001 through 013 to PostgreSQL 16
+      - name: Apply all schema migrations to PostgreSQL 16
         working-directory: server
         run: npm run migrate
       - name: Check server JavaScript syntax
@@ -149,6 +149,20 @@ jobs:
           expect 200 "save doctor schedule availability and logo path"
           request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
           expect 200 "read doctor schedule and logo path"
+          request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"CI Clinic Workplace","latitude":33.5138,"longitude":36.2765,"radiusMeters":180}'
+          expect 200 "save clinic geofence configuration"
+          WORKPLACE_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$WORKPLACE_ID" && test "$WORKPLACE_ID" != "null"
+          request GET /api/v1/doctor/workplaces "$DOCTOR_TOKEN" ""
+          expect 200 "read doctor workplace configuration"
+          echo "$RESPONSE" | jq -e --arg id "$WORKPLACE_ID" '.items | any(.id == $id and .workplaceType == "clinic" and .radiusMeters == 180)' >/dev/null
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" "{\"workplaceId\":\"$WORKPLACE_ID\",\"status\":\"AT_WORK\"}"
+          expect 200 "record doctor entering configured workplace"
+          echo "$RESPONSE" | jq -e --arg id "$WORKPLACE_ID" '.presence.workplaceId == $id and .presence.status == "AT_WORK"' >/dev/null
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" '{"workplaceId":null,"status":"OFFSITE"}'
+          expect 200 "record doctor leaving workplace"
+          request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"Invalid coordinates","latitude":91,"longitude":0,"radiusMeters":180}'
+          expect 400 "reject invalid workplace coordinates"
           echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
           request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
           expect 201 "create clinic branch with weekly schedule"
