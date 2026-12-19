@@ -101,6 +101,8 @@ void main() {
     expect(find.text('التطبيق مقفل'), findsOneWidget);
 
     await AppLockStore.disable();
+    await tester.pumpAndSettle();
+    expect(find.text('protected content'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
