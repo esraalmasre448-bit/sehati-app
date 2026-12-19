@@ -421,30 +421,32 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const ListTile(title: Text('قفل التطبيق'), trailing: CircularProgressIndicator());
-    return Card(child: ListTile(
-      leading: Icon(_enabled ? Icons.lock : Icons.lock_open),
-      title: const Text('قفل التطبيق'),
-      subtitle: Text(_enabled ? 'مفعّل على هذا الجهاز' : 'حماية التطبيق برمز محلي'),
-      trailing: _enabled
-        ? PopupMenuButton<String>(
-            onSelected: (value) => value == 'change' ? _configure(changing: true) : _disable(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'change', child: Text('تغيير الرمز')),
-              PopupMenuItem(value: 'disable', child: Text('إيقاف القفل')),
-            ],
-          )
-        : IconButton(icon: const Icon(Icons.add_moderator), onPressed: () => _configure(changing: false)),
-    ));
-    if (_enabled && _biometricAvailable) ...[
-      const SizedBox(height: 4),
-      SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        secondary: const Icon(Icons.fingerprint),
-        title: const Text('فتح بالبصمة أو الوجه'),
-        subtitle: const Text('يتطلب تحققاً حيوياً على الجهاز'),
-        value: _biometric,
-        onChanged: _toggleBiometric,
-      ),
-    ],
+    return Column(
+      children: [
+        Card(child: ListTile(
+          leading: Icon(_enabled ? Icons.lock : Icons.lock_open),
+          title: const Text('قفل التطبيق'),
+          subtitle: Text(_enabled ? 'مفعّل على هذا الجهاز' : 'حماية التطبيق برمز محلي'),
+          trailing: _enabled
+            ? PopupMenuButton<String>(
+                onSelected: (value) => value == 'change' ? _configure(changing: true) : _disable(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'change', child: Text('تغيير الرمز')),
+                  PopupMenuItem(value: 'disable', child: Text('إيقاف القفل')),
+                ],
+              )
+            : IconButton(icon: const Icon(Icons.add_moderator), onPressed: () => _configure(changing: false)),
+        )),
+        if (_enabled && _biometricAvailable)
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            secondary: const Icon(Icons.fingerprint),
+            title: const Text('فتح بالبصمة أو الوجه'),
+            subtitle: const Text('يتطلب تحققاً حيوياً على الجهاز'),
+            value: _biometric,
+            onChanged: _toggleBiometric,
+          ),
+      ],
+    );
   }
 }

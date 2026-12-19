@@ -77,6 +77,17 @@ jobs:
           """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           path.write_text(text)
+          main_activity = Path("android/app/src/main/kotlin/com/sehati/app/MainActivity.kt")
+          if not main_activity.exists():
+              candidates = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+              if not candidates:
+                  raise SystemExit("Generated MainActivity.kt was not found.")
+              main_activity = candidates[0]
+          activity_source = main_activity.read_text()
+          activity_source = activity_source.replace("import io.flutter.embedding.android.FlutterActivity", "import io.flutter.embedding.android.FlutterFragmentActivity")
+          activity_source = activity_source.replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
+          activity_source = activity_source.replace("class MainActivity : FlutterActivity()", "class MainActivity : FlutterFragmentActivity()")
+          main_activity.write_text(activity_source)
           PY
       - name: Configure Android SDK and core library desugaring
         run: |
