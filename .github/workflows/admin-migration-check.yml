@@ -254,6 +254,19 @@ jobs:
           request GET "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" ""
           expect 200 "read family member health profile"
           echo "$RESPONSE" | jq -e '.profile.bloodType == "O+" and .profile.allergies == "CI allergy" and .profile.emergencyContact == "+963900000001"' >/dev/null
+          request PUT /api/v1/health-profile "$PATIENT_TOKEN" '{"bloodType":"A+","allergies":"Patient CI allergy","conditions":"Patient CI condition","medicalHistory":"Patient CI history","surgeries":"Patient CI surgery","notes":"Patient CI notes","emergencyContact":"+963900000003"}'
+          expect 200 "save patient health profile"
+          request GET /api/v1/health-profile/shares "$PATIENT_TOKEN" ""
+          expect 200 "list eligible health profile sharing doctors"
+          request POST "/api/v1/health-profile/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "patient grants health profile access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/health-profile" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads health profile with active patient consent"
+          echo "$RESPONSE" | jq -e '.profile.bloodType == "A+" and .profile.allergies == "Patient CI allergy"' >/dev/null
+          request DELETE "/api/v1/health-profile/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes health profile access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/health-profile" "$DOCTOR_TOKEN" ""
+          expect 403 "doctor loses health profile access after revocation"
           request GET /api/v1/favorites "$PATIENT_TOKEN" ""
           expect 200 "list patient favorite doctors"
           request POST "/api/v1/favorites/$DOCTOR_ID" "$PATIENT_TOKEN" ""
