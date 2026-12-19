@@ -227,7 +227,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
       _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode, onLogout: widget.onLogout),
       const PatientAppointmentsPage(),
-      PatientProfilePage(onAccountDeleted: onLogout),
+      PatientProfilePage(onAccountDeleted: widget.onLogout),
     ];
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
