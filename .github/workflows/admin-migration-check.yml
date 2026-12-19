@@ -149,6 +149,13 @@ jobs:
           request GET /api/v1/auth/me "$CLINIC_TOKEN" ""
           expect 200 "clinic authenticated profile"
           echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request GET /api/v1/notifications "$ADMIN_TOKEN" ""
+          expect 200 "admin notifications list"
+          echo "$RESPONSE" | jq -e '.items | any(.data.accountType == "clinic")' >/dev/null
+          CLINIC_NOTIFICATION_ID="$(echo "$RESPONSE" | jq -r '.items[] | select(.data.accountType == "clinic") | .id' | head -n 1)"
+          test -n "$CLINIC_NOTIFICATION_ID"
+          request PATCH "/api/v1/notifications/$CLINIC_NOTIFICATION_ID/read" "$ADMIN_TOKEN" '{}'
+          expect 200 "admin mark notification read"
 
           psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
           UPDATE sehati.doctor_profiles
