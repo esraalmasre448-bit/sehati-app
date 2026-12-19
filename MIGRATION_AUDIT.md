@@ -131,3 +131,12 @@ Scope: `DoctorHome.kt`, `DoctorProfileUi.kt`, `WorkDays.kt`, `ClinicBranches.kt`
 | CI coverage | PostgreSQL 16 workflow applies migrations through 013 and tests profile/logo parameters, branch schedule insert/update/read, availability rejection, booking creation, acceptance and notification sound keys | Run must be green on the exact commit before this batch is CI-verified |
 
 Actual FCM/APNs background push delivery and configured custom audio files remain unverified. The three cues in this batch use platform system sounds, not uploaded audio assets. No deployment was performed.
+
+
+### Batch 1 CI result (verified)
+
+- Code correction commit: `27ff2d18df1f567642bd72610152500353db9029`.
+- Admin migration validation run **#11**: **SUCCESS** — PostgreSQL 16 integration and Flutter checks both passed. The run applied migrations 001–013, passed Node syntax checks, exercised doctor profile/logo path parameters, branch schedule create/update/read, availability rejection, booking creation/acceptance and all three notification sound keys; `flutter analyze` and `flutter test` also passed.
+- [Admin migration validation run #11](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915680).
+- Additional checks on the same correction commit: [API checks #124](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915738) and [API container check #34](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915748) both completed successfully.
+- The preceding run #10 failed only at the JavaScript syntax check because the URL-matching regular expression had invalid delimiters; commit `27ff2d18` replaced it with explicit URL-prefix checks. The corrected commit is the one verified by run #11.
