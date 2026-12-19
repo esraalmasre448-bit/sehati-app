@@ -170,6 +170,9 @@ jobs:
           expect 201 "grant cash subscription"
           GRANTED_SUBSCRIPTION_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
           test -n "$GRANTED_SUBSCRIPTION_ID" && test "$GRANTED_SUBSCRIPTION_ID" != "null"
+          request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
+          expect 200 "admin overview subscription metrics"
+          echo "$RESPONSE" | jq -e '.overview.active_subscriptions >= 1 and .overview.paid_operations_last_100 >= 1 and .overview.expired_subscriptions >= 0 and .overview.expiring_soon >= 0 and .overview.renewal_operations >= 0' >/dev/null
 
           request POST /api/v1/auth/login "" "{\"email\":\"$doctor_email\",\"password\":\"$password\"}"
           expect 200 "doctor login"
