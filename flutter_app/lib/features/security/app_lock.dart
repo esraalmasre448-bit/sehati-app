@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class AppLockStore {
   AppLockStore._();
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(false);
   static const _enabledKey = 'app_lock_enabled_v1';
   static const _saltKey = 'app_lock_salt_v1';
   static const _hashKey = 'app_lock_hash_v1';
@@ -31,9 +32,11 @@ class AppLockStore {
     await _storage.write(key: _hashKey, value: base64UrlEncode(digest));
     await _storage.write(key: _failsKey, value: '0');
     await _storage.write(key: _enabledKey, value: 'true');
+    enabledNotifier.value = true;
   }
 
   static Future<bool> verify(String pin) async {
+    if (await failedAttempts() >= maxAttempts) return false;
     final saltText = await _storage.read(key: _saltKey);
     final hashText = await _storage.read(key: _hashKey);
     if (saltText == null || hashText == null) return false;
@@ -63,6 +66,7 @@ class AppLockStore {
     await _storage.delete(key: _saltKey);
     await _storage.delete(key: _hashKey);
     await _storage.delete(key: _failsKey);
+    enabledNotifier.value = false;
   }
 
   static List<int> _pbkdf2(List<int> password, List<int> salt, int rounds, int length) {
@@ -96,8 +100,9 @@ class AppLockStore {
 }
 
 class AppLockGate extends StatefulWidget {
-  const AppLockGate({super.key, required this.child});
+  const AppLockGate({super.key, required this.child, required this.onMaxAttempts});
   final Widget child;
+  final Future<void> Function() onMaxAttempts;
 
   @override
   State<AppLockGate> createState() => _AppLockGateState();
@@ -107,14 +112,21 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _ready = false;
   bool _enabled = false;
   bool _locked = false;
-  bool _checking = false;
-  bool _settingsRefresh = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLockStore.enabledNotifier.addListener(_onEnabledChanged);
     _load();
+  }
+
+  void _onEnabledChanged() {
+    if (!mounted) return;
+    setState(() {
+      _enabled = AppLockStore.enabledNotifier.value;
+      _locked = _enabled;
+    });
   }
 
   Future<void> _load() async {
@@ -123,6 +135,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     setState(() {
       _enabled = enabled;
       _locked = enabled;
+      AppLockStore.enabledNotifier.value = enabled;
       _ready = true;
     });
   }
@@ -141,13 +154,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     setState(() {
       _enabled = enabled;
       _locked = enabled;
-      _settingsRefresh = !_settingsRefresh;
     });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppLockStore.enabledNotifier.removeListener(_onEnabledChanged);
     super.dispose();
   }
 
@@ -157,33 +170,16 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     if (!_enabled || !_locked) return widget.child;
     return _AppLockScreen(
       onUnlocked: () => setState(() => _locked = false),
-      onForgot: () => _showSignOut(context),
+      onForgot: widget.onMaxAttempts,
     );
   }
 
-  Future<void> _showSignOut(BuildContext context) async {
-    final shouldSignOut = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('تعذر فتح التطبيق'),
-        content: const Text('وصلت إلى الحد الأقصى للمحاولات. سجّل الخروج ثم أعد تسجيل الدخول.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context, true),
-          child: const Text('تسجيل الخروج'))],
-      ),
-    );
-    if (shouldSignOut == true && mounted) {
-      await AppLockStore.resetFailedAttempts();
-      // Force the authenticated shell to be left; the auth gate will be shown by logout.
-      await SystemChannels.platform.invokeMethod<void>('SystemNavigator.pop');
-    }
-  }
 }
 
 class _AppLockScreen extends StatefulWidget {
   const _AppLockScreen({required this.onUnlocked, required this.onForgot});
   final VoidCallback onUnlocked;
-  final VoidCallback onForgot;
+  final Future<void> Function() onForgot;
 
   @override
   State<_AppLockScreen> createState() => _AppLockScreenState();
@@ -211,8 +207,9 @@ class _AppLockScreenState extends State<_AppLockScreen> {
       final remaining = await AppLockStore.remainingAttempts();
       _pin.clear();
       setState(() => _message = remaining == 0
-          ? 'انتهت المحاولات. سجّل الخروج من التطبيق.'
+          ? 'انتهت المحاولات. سيتم تسجيل الخروج.'
           : 'الرمز غير صحيح. المحاولات المتبقية: $remaining');
+      if (remaining == 0) await widget.onForgot();
     }
     if (mounted) setState(() => _busy = false);
   }

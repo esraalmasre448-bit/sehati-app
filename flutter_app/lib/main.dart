@@ -169,12 +169,12 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
       if (role == 'admin') {
-        return AppLockGate(child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
+        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
       }
       if (role == 'doctor' || role == 'clinic') {
-        return AppLockGate(child: DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); }));
+        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); }));
       }
-      return AppLockGate(child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
+      return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
     },
   );
 }
