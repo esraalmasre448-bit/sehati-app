@@ -29,8 +29,8 @@ router.post('/register',async(req,res,next)=>{
   if(role==='patient')await client.query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
   if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,approval_status,approved) VALUES($1,'pending',false)",[user.id]);
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-    SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$2,jsonb_build_object('type','new_user','userId',$3::text,'role',$4)
-    FROM sehati.users WHERE role='admin'`,[null,name,user.id,role]).catch(async()=>{});
+    SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3)
+    FROM sehati.users WHERE role='admin'`,[name,user.id,role]);
   await client.query('COMMIT');
   return res.status(201).json(await createSession(user));
  }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return res.status(409).json({error:'ACCOUNT_EXISTS',message:'البريد أو رقم الهاتف مستخدم مسبقاً.'});next(e);}
