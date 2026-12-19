@@ -22,7 +22,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | DoctorHome.kt | doctor_dashboard_page.dart | جزئي |
 | DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي |
 | DoctorSearchUi.kt | patient patient_pages.dart / DoctorsPage | جزئي |
-| DoctorSharedHealthProfile.kt | doctor_patient_files_page.dart; medical-files routes | جزئي — sharing/consent audit required |
+| DoctorSharedHealthProfile.kt | medical-files routes and patient/doctor file pages | جزئي — explicit 30-day share, revoke, active subscription/appointment checks and family-member matching are implemented; S3 download needs storage |
 | DoctorWorkplaceGeofencing.kt | foreground geofence monitor using configured workplace radii and central presence API | جزئي — Android/iOS background geofencing and reboot restoration remain outstanding |
 | DoctorWorkplacePermissionGate.kt | foreground location permission prompt is wired from doctor dashboard only when workplaces exist | جزئي — background permission lifecycle and device behavior remain unverified |
 | Doctors.kt | patient patient_pages.dart; doctor API | جزئي |
@@ -46,7 +46,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
 | PatientVisitSummary.kt | visit_summary_page.dart | جزئي |
 | PatientsUi.kt | patient_pages.dart | جزئي |
-| Photo.kt | medical_files_page.dart / file_picker | جزئي — photo capture/upload parity unverified |
+| Photo.kt | medical_files_page.dart / file_picker | جزئي — image/document selection and family ownership exist; camera capture and S3 upload/download need device/storage verification |
 | Prescriptions.kt | patient prescriptions / doctor clinical actions | جزئي |
 | Privacy.kt | privacy information page and authenticated account deletion/anonymization flow | جزئي — granular consent, export, retention policy review and storage-backed deletion tests remain |
 | PushNotifications.kt | central notification rows and device-token endpoints exist; Flutter background provider delivery is not implemented | ناقص — no verified FCM/APNs delivery without introducing a push provider |
