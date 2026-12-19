@@ -206,23 +206,31 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("android/settings.gradle.kts")
           source = path.read_text()
-          mirrors = """
-                  maven { url = uri("https://maven.aliyun.com/repository/google") }
-                  maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
-                  maven { url = uri("https://maven.aliyun.com/repository/public") }
-          """
-          if "maven.aliyun.com/repository/public" not in source:
-              source = source.replace("repositories {", "repositories {\n" + mirrors, 1)
-              # Add the mirrors to the dependency repositories block too, if present.
-              marker = "dependencyResolutionManagement {"
-              if marker in source:
-                  head, tail = source.split(marker, 1)
-                  if "repositories {" in tail:
-                      tail = tail.replace("repositories {", "repositories {\n" + mirrors, 1)
-                      source = head + marker + tail
-              path.write_text(source)
+          mirrors = [
+              'maven { url = uri("https://maven.aliyun.com/repository/google") }',
+              'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }',
+              'maven { url = uri("https://maven.aliyun.com/repository/public") }',
+          ]
+          def add_fallbacks(match):
+              body = match.group(2)
+              if "maven.aliyun.com/repository/public" in body:
+                  return match.group(0)
+              lines = body.splitlines()
+              standard = [
+                  i for i, line in enumerate(lines)
+                  if line.strip() in {"google()", "mavenCentral()", "gradlePluginPortal()"}
+              ]
+              insert = max(standard) + 1 if standard else 0
+              reference = next((line for line in lines if line.strip()), "    ")
+              indent = re.match(r"\\s*", reference).group(0)
+              fallback_lines = [indent + item for item in mirrors]
+              lines[insert:insert] = fallback_lines
+              return match.group(1) + "\\n".join(lines) + match.group(3)
+          source = re.sub(r"(repositories\\s*\\{)([^{}]*)(\\})", add_fallbacks, source)
+          path.write_text(source)
           PY
       - name: Extract original specialty artwork
         run: |
