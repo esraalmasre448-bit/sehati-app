@@ -50,4 +50,24 @@ void main() {
     await AppLockStore.disable();
     expect(await AppLockStore.isEnabled(), isFalse);
   });
+  test('locks after five failed attempts and does not accept a correct PIN until reset', () async {
+    await AppLockStore.enable('secure123');
+    for (var i = 0; i < AppLockStore.maxAttempts; i++) {
+      expect(await AppLockStore.verify('wrong-pin'), isFalse);
+    }
+    expect(await AppLockStore.failedAttempts(), AppLockStore.maxAttempts);
+    expect(await AppLockStore.remainingAttempts(), 0);
+    expect(await AppLockStore.verify('secure123'), isFalse);
+    await AppLockStore.resetFailedAttempts();
+    expect(await AppLockStore.verify('secure123'), isTrue);
+  });
+
+  test('biometric preference is local and is removed when app lock is disabled', () async {
+    await AppLockStore.enable('secure123');
+    await AppLockStore.setBiometricEnabled(false);
+    expect(await AppLockStore.biometricEnabled(), isFalse);
+    await AppLockStore.disable();
+    expect(values.containsKey('app_lock_biometric_v1'), isFalse);
+  });
+
 }

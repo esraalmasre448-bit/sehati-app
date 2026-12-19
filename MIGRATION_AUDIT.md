@@ -181,3 +181,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Admin settings now load/edit/save the note with the Sham Cash code and subscription price text.
 - Added PostgreSQL 16 HTTP integration coverage for admin save and doctor read.
 - QR image upload/display remains deferred until a real server-side storage service is configured; the old Firestore base64 image path was not copied into the central database.
+
+
+## Biometric app-lock migration batch (2026-12-19)
+
+- Added cross-platform biometric unlock through the Flutter `local_auth` plugin, covering enrolled biometrics supported by the device (fingerprint/face as exposed by the OS).
+- Biometric unlock is opt-in, requires successful biometric verification before enabling, and always retains PIN fallback. The preference is stored locally in secure storage and cleared when app lock is disabled.
+- Added Android biometric permission and configured generated Android runners to use `FlutterFragmentActivity`; iOS CI runner receives the Face ID usage description.
+- Added tests for five-attempt lockout and local biometric preference cleanup. Real-device Android/iOS biometric prompts and lifecycle behavior remain pending; CI build/test is not a substitute for device validation.
