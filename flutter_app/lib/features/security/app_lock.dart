@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
 
 /// Local-only application lock. The PIN and its derived key never leave the device.
 class AppLockStore {
@@ -14,6 +15,38 @@ class AppLockStore {
   static const _saltKey = 'app_lock_salt_v1';
   static const _hashKey = 'app_lock_hash_v1';
   static const _failsKey = 'app_lock_fails_v1';
+  static const _biometricKey = 'app_lock_biometric_v1';
+  static final LocalAuthentication _localAuth = LocalAuthentication();
+
+  static Future<bool> biometricEnabled() async =>
+      (await _storage.read(key: _biometricKey)) == 'true';
+
+  static Future<bool> biometricAvailable() async {
+    try {
+      return await _localAuth.isDeviceSupported() &&
+          await _localAuth.canCheckBiometrics &&
+          (await _localAuth.getAvailableBiometrics()).isNotEmpty;
+    } catch (_) { return false; }
+  }
+
+  static Future<bool> authenticateBiometric() async {
+    try {
+      if (!await biometricAvailable()) return false;
+      return await _localAuth.authenticate(
+        localizedReason: 'تحقق من هويتك لفتح تطبيق طريق صحتي',
+        options: const AuthenticationOptions(
+          biometricOnly: true, stickyAuth: true, useErrorDialogs: true,
+        ),
+      );
+    } catch (_) { return false; }
+  }
+
+  static Future<void> setBiometricEnabled(bool enabled) async {
+    if (enabled && !await biometricAvailable()) {
+      throw StateError('Biometric authentication is not available.');
+    }
+    await _storage.write(key: _biometricKey, value: enabled ? 'true' : 'false');
+  }
   static const int maxAttempts = 5;
   static const int _iterations = 120000;
   static const int _keyLength = 32;
@@ -65,6 +98,7 @@ class AppLockStore {
     await _storage.delete(key: _saltKey);
     await _storage.delete(key: _hashKey);
     await _storage.delete(key: _failsKey);
+    await _storage.delete(key: _biometricKey);
     enabledNotifier.value = false;
   }
 
@@ -175,7 +209,36 @@ class _AppLockScreen extends StatefulWidget {
 class _AppLockScreenState extends State<_AppLockScreen> {
   final _pin = TextEditingController();
   bool _busy = false;
+  bool _biometricEnabled = false;
+  bool _biometricAvailable = false;
+  bool _biometricBusy = false;
   String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometrics();
+  }
+
+  Future<void> _loadBiometrics() async {
+    final available = await AppLockStore.biometricAvailable();
+    final enabled = available && await AppLockStore.biometricEnabled();
+    if (mounted) setState(() { _biometricAvailable = available; _biometricEnabled = enabled; });
+  }
+
+  Future<void> _unlockBiometric() async {
+    if (_biometricBusy || !_biometricEnabled) return;
+    setState(() { _biometricBusy = true; _message = null; });
+    final ok = await AppLockStore.authenticateBiometric();
+    if (!mounted) return;
+    if (ok) {
+      await AppLockStore.resetFailedAttempts();
+      widget.onUnlocked();
+    } else {
+      setState(() => _message = 'تعذر التحقق بالبصمة أو الوجه. استخدم رمز القفل.');
+    }
+    if (mounted) setState(() => _biometricBusy = false);
+  }
 
   @override
   void dispose() {
@@ -230,6 +293,15 @@ class _AppLockScreenState extends State<_AppLockScreen> {
                 Text(_message!, style: const TextStyle(color: Colors.redAccent), textAlign: TextAlign.center),
               ],
               const SizedBox(height: 16),
+              if (_biometricAvailable && _biometricEnabled) ...[
+                const SizedBox(height: 10),
+                SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                  onPressed: _biometricBusy ? null : _unlockBiometric,
+                  icon: const Icon(Icons.fingerprint),
+                  label: Text(_biometricBusy ? 'جارٍ التحقق...' : 'فتح بالبصمة أو الوجه'),
+                )),
+              ],
+              const SizedBox(height: 10),
               SizedBox(width: double.infinity, child: FilledButton(
                 onPressed: _busy ? null : _unlock,
                 child: Text(_busy ? 'جارٍ التحقق...' : 'فتح التطبيق'),
@@ -250,13 +322,17 @@ class AppLockSettingsSection extends StatefulWidget {
 
 class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
   bool _enabled = false;
+  bool _biometric = false;
+  bool _biometricAvailable = false;
   bool _loading = true;
   @override
   void initState() { super.initState(); _refresh(); }
 
   Future<void> _refresh() async {
     final enabled = await AppLockStore.isEnabled();
-    if (mounted) setState(() { _enabled = enabled; _loading = false; });
+    final available = await AppLockStore.biometricAvailable();
+    final biometric = available && await AppLockStore.biometricEnabled();
+    if (mounted) setState(() { _enabled = enabled; _biometricAvailable = available; _biometric = biometric; _loading = false; });
   }
 
   Future<void> _configure({required bool changing}) async {
@@ -299,6 +375,18 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
     );
     current.dispose(); next.dispose(); repeat.dispose();
     if (saved == true) await _refresh();
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    if (value) {
+      final verified = await AppLockStore.authenticateBiometric();
+      if (!verified) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لم يتم التحقق. لم يتم تفعيل فتح البصمة.')));
+        return;
+      }
+    }
+    await AppLockStore.setBiometricEnabled(value);
+    if (mounted) setState(() => _biometric = value);
   }
 
   Future<void> _disable() async {
@@ -347,5 +435,16 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
           )
         : IconButton(icon: const Icon(Icons.add_moderator), onPressed: () => _configure(changing: false)),
     ));
+    if (_enabled && _biometricAvailable) ...[
+      const SizedBox(height: 4),
+      SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        secondary: const Icon(Icons.fingerprint),
+        title: const Text('فتح بالبصمة أو الوجه'),
+        subtitle: const Text('يتطلب تحققاً حيوياً على الجهاز'),
+        value: _biometric,
+        onChanged: _toggleBiometric,
+      ),
+    ],
   }
 }
