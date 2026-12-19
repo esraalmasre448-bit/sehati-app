@@ -70,4 +70,32 @@ void main() {
     expect(values.containsKey('app_lock_biometric_v1'), isFalse);
   });
 
+
+  testWidgets('lock gate hides protected content and relocks after backgrounding',
+      (tester) async {
+    await AppLockStore.enable('1234');
+    await tester.pumpWidget(MaterialApp(
+      home: AppLockGate(
+        onMaxAttempts: () async {},
+        child: const Scaffold(body: Text('protected content')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('التطبيق مقفل'), findsOneWidget);
+    expect(find.text('protected content'), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.enterText(find.byType(TextField), '1234');
+    await tester.tap(find.text('فتح التطبيق'));
+    await tester.pumpAndSettle();
+    expect(find.text('protected content'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+    expect(find.text('التطبيق مقفل'), findsOneWidget);
+
+    await AppLockStore.disable();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
