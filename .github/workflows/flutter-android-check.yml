@@ -152,11 +152,11 @@ jobs:
               ]
               insert = max(standard) + 1 if standard else 0
               reference = next((line for line in lines if line.strip()), "    ")
-              indent = re.match(r"\\s*", reference).group(0)
+              indent = re.match(r"\s*", reference).group(0)
               fallback_lines = [indent + item for item in mirrors]
               lines[insert:insert] = fallback_lines
-              return match.group(1) + "\\n".join(lines) + match.group(3)
-          source = re.sub(r"(repositories\\s*\\{)([^{}]*)(\\})", add_fallbacks, source)
+              return match.group(1) + "\n".join(lines) + match.group(3)
+          source = re.sub(r"(repositories\s*\{)([^{}]*)(\})", add_fallbacks, source)
           path.write_text(source)
           PY
       - name: Extract original specialty artwork
