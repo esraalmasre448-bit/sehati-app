@@ -149,6 +149,7 @@ jobs:
           expect 200 "save doctor schedule availability and logo path"
           request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
           expect 200 "read doctor schedule and logo path"
+          echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"CI Clinic Workplace","latitude":33.5138,"longitude":36.2765,"radiusMeters":180}'
           expect 200 "save clinic geofence configuration"
           WORKPLACE_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
@@ -170,7 +171,6 @@ jobs:
           echo "$RESPONSE" | jq -e '([.items[] | select(.workplaceType == "clinic")]|length) == 0' >/dev/null
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"Invalid coordinates","latitude":91,"longitude":0,"radiusMeters":180}'
           expect 400 "reject invalid workplace coordinates"
-          echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
           request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
           expect 201 "create clinic branch with weekly schedule"
           BRANCH_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
