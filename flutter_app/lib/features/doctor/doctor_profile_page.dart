@@ -27,7 +27,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage>{
   DropdownButtonFormField<String>(value:specialties.any((s)=>s['id'].toString()==specialtyId)?specialtyId:null,decoration:const InputDecoration(labelText:'التخصص'),items:specialties.map((s)=>DropdownMenuItem(value:s['id'].toString(),child:Text((s['name']??'').toString()))).toList(),onChanged:(v)=>setState(()=>specialtyId=v)),
   const SizedBox(height:10),_field(license,'رقم الترخيص'),_field(years,'سنوات الخبرة',type:TextInputType.number),_field(city,'المدينة'),_field(clinic,'اسم العيادة'),_field(address,'عنوان العيادة',lines:2),_field(bio,'نبذة مهنية',lines:4),_field(fee,'أجرة المعاينة',type:TextInputType.number),
   const Text('استقبال حالات الطوارئ',style:TextStyle(fontWeight:FontWeight.bold)),
-  SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('إظهار العيادة ضمن أطباء الطوارئ'),subtitle:const Text('لن يظهر حسابك في قائمة الطوارئ إلا إذا كان معتمداً واشتراكه فعالاً.'),value:emergencyAvailable,onChanged:saving?(v)=>{}:(v)=>setState(()=>emergencyAvailable=v)),
+  SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('إظهار العيادة ضمن أطباء الطوارئ'),subtitle:const Text('لن يظهر حسابك في قائمة الطوارئ إلا إذا كان معتمداً واشتراكه فعالاً.'),value:emergencyAvailable,onChanged:saving?null:(v)=>setState(()=>emergencyAvailable=v)),
   _field(emergencyPhone,'رقم الاتصال للطوارئ',type:TextInputType.phone),
   const SizedBox(height:8),
   const Text('أيام العمل'),Wrap(spacing:4,children:[for(final d in const [1,2,3,4,5,6,7])FilterChip(label:Text(['','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d]),selected:days.contains(d),onSelected:(v)=>setState(()=>v?days.add(d):days.remove(d)))]),
