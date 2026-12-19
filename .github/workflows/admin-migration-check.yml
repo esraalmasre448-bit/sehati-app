@@ -404,6 +404,9 @@ jobs:
           )"
           test "$expired_status_count" = "1"
           test "$expired_audit_count" = "1"
+          request GET /api/v1/admin/subscriptions/history "$ADMIN_TOKEN" ""
+          expect 200 "read expiry action history"
+          echo "$RESPONSE" | jq -e --arg id "$EXPIRED_SUBSCRIPTION_ID" '.items | any(.id == $id and .lastAction == "subscription.expired")' >/dev/null
           request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
           expect 200 "cancel subscription"
           request GET /api/v1/admin/subscriptions/history "$ADMIN_TOKEN" ""
