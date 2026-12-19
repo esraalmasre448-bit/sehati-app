@@ -300,3 +300,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - On resume it reloads the doctor's configured workplaces and restarts monitoring only if location permission is already granted; it does not repeatedly prompt. A location-stream error also stops monitoring and attempts to clear presence.
 - The doctor dashboard now awaits the `OFFSITE` update before performing an explicit logout.
 - This remains **foreground-only** monitoring. It does not claim background geofencing, reboot restoration, or device-level location verification; those remain pending.
+
+
+## App lock regression coverage (2026-12-19)
+
+- Added Flutter regression coverage for PIN length policy, salted-hash-only storage, wrong/correct PIN handling, five-attempt lockout, reset behavior and local credential cleanup.
+- Added a widget lifecycle test proving protected content stays hidden until unlock and the gate re-locks after the app is backgrounded.
+- Biometric behavior, secure-storage behavior on physical Android/iOS devices, and lifecycle edge cases still require device verification.
