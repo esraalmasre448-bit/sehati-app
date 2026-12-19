@@ -7,7 +7,7 @@ export async function requireAuth(req, res, next) {
     if (!match) return res.status(401).json({ error: 'UNAUTHENTICATED', message: 'يلزم تسجيل الدخول.' });
     const claims = jwt.verify(match[1], process.env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
     const result = await query(
-      'SELECT id, full_name, email, phone, role, is_active FROM sehati.users WHERE id=$1',
+      'SELECT u.id,u.full_name,u.email,u.phone,u.role,u.is_active,dp.provider_type FROM sehati.users u LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.id=$1',
       [claims.sub]
     );
     const user = result.rows[0];
