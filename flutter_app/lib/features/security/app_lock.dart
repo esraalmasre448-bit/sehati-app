@@ -310,6 +310,10 @@ class _AppLockScreenState extends State<_AppLockScreen> {
                 onPressed: _busy ? null : _unlock,
                 child: Text(_busy ? 'جارٍ التحقق...' : 'فتح التطبيق'),
               )),
+              TextButton(
+                onPressed: () => widget.onForgot(),
+                child: const Text('نسيت الرمز؟ سجّل خروج'),
+              ),
             ]),
           ),
         ),
