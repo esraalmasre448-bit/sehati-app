@@ -150,7 +150,15 @@ jobs:
           cache = Path.home() / ".pub-cache/hosted/pub.dev"
           for gradle in cache.glob("*/android/build.gradle*"):
               plugin_source = gradle.read_text()
-              plugin_source = re.sub(r'(?m)^(\s*compileSdkVersion\s+).+
+              plugin_lines = plugin_source.splitlines()
+              for index, line in enumerate(plugin_lines):
+                  stripped = line.strip()
+                  indent = line[:len(line) - len(line.lstrip())]
+                  if stripped.startswith("compileSdkVersion"):
+                      plugin_lines[index] = indent + "compileSdkVersion 36"
+                  elif stripped.startswith("compileSdk") and "=" in stripped:
+                      plugin_lines[index] = indent + "compileSdk = 36"
+              gradle.write_text("\n".join(plugin_lines) + "\n")
           text = manifest.read_text()
           text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
           permissions = """
