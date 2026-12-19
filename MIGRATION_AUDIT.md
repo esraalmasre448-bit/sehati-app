@@ -269,3 +269,8 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Replaced the Flutter favorites data calls' previously missing server endpoints with PostgreSQL-backed list/add/remove routes. Only active, approved doctor accounts can be saved or returned; the patient can only modify their own list, duplicate additions are idempotent, and self-favoriting is rejected.
 - Added migration 018 and CI integration assertions for list, add, persistence, remove and missing-item behavior.
 - Fixed the family-member CI test ordering so the created member ID is captured before update and health-profile assertions.
+
+
+## Visit summary privacy and draft persistence improvement (2026-12-19)
+
+- Improved the pre-visit summary from an in-memory-only form to an account-scoped local encrypted draft using Flutter secure storage. Draft fields restore when the same account opens the page, are never automatically sent to the server, and can be explicitly cleared. Sharing remains a user-controlled review-and-copy action.

@@ -41,7 +41,7 @@ class PatientServicesPage extends StatelessWidget {
         _ServiceItem('الاستعداد للزيارة', 'قائمة التجهيز قبل الموعد', Icons.checklist,
             () => _open(context, VisitPreparationPage(userId: userId))),
         _ServiceItem('ملخص الزيارة', 'جهّز الأعراض والأدوية والأسئلة', Icons.assignment,
-            () => _open(context, const VisitSummaryPage())),
+            () => _open(context, VisitSummaryPage(userId: userId))),
       ]),
       _ServiceGroup('التواصل والخدمات', Icons.support_agent, [
         _ServiceItem('أطبائي المفضلون', 'قائمة الأطباء المحفوظين', Icons.favorite_border,

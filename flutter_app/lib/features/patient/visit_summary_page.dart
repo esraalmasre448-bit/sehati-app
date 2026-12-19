@@ -1,20 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class VisitSummaryPage extends StatefulWidget {
-  const VisitSummaryPage({super.key});
+  const VisitSummaryPage({super.key, required this.userId});
+  final String userId;
 
   @override
   State<VisitSummaryPage> createState() => _VisitSummaryPageState();
 }
 
 class _VisitSummaryPageState extends State<VisitSummaryPage> {
+  static const storage = FlutterSecureStorage();
+  static const draftFields = ['symptoms','duration','medicines','allergies','questions','notes'];
+  bool draftLoading = true;
+  bool draftSaving = false;
   final symptoms = TextEditingController();
   final duration = TextEditingController();
   final medicines = TextEditingController();
   final allergies = TextEditingController();
   final questions = TextEditingController();
   final notes = TextEditingController();
+
+  String keyFor(String field) => 'visit_summary_${widget.userId}_$field';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDraft();
+  }
+
+  Future<void> _loadDraft() async {
+    final controllers = [symptoms, duration, medicines, allergies, questions, notes];
+    for (var i = 0; i < controllers.length; i++) {
+      controllers[i].text = await storage.read(key: keyFor(draftFields[i])) ?? '';
+    }
+    if (mounted) setState(() => draftLoading = false);
+  }
+
+  Future<void> _saveDraft() async {
+    if (draftLoading) return;
+    setState(() => draftSaving = true);
+    final controllers = [symptoms, duration, medicines, allergies, questions, notes];
+    for (var i = 0; i < controllers.length; i++) {
+      await storage.write(key: keyFor(draftFields[i]), value: controllers[i].text);
+    }
+    if (mounted) setState(() => draftSaving = false);
+  }
+
+  Future<void> _clearDraft() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('مسح المسودة؟'),
+        content: const Text('سيتم حذف المعلومات المحفوظة محلياً لهذا الحساب من هذا الجهاز.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('مسح')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    final controllers = [symptoms, duration, medicines, allergies, questions, notes];
+    for (var i = 0; i < controllers.length; i++) {
+      controllers[i].clear();
+      await storage.delete(key: keyFor(draftFields[i]));
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
@@ -88,14 +141,24 @@ class _VisitSummaryPageState extends State<VisitSummaryPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('ملخص قبل زيارة الطبيب')),
-      body: ListView(
+      body: draftLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
             'اكتب المعلومات التي تريد تذكّرها أثناء المقابلة. '
             'لا يُرسل هذا النموذج تلقائياً إلى أي جهة.',
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
+          Row(children:[
+            Icon(draftSaving ? Icons.sync : Icons.lock_outline, size:16),
+            const SizedBox(width:6),
+            Text(draftSaving ? 'جارٍ حفظ المسودة...' : 'تُحفظ المسودة محلياً بشكل آمن لهذا الحساب.'),
+            const Spacer(),
+            TextButton(onPressed:_clearDraft,child:const Text('مسح المسودة')),
+          ]),
+          const SizedBox(height: 10),
           field('ما الأعراض التي تريد مناقشتها؟', symptoms),
           field('منذ متى بدأت؟', duration),
           field('الأدوية الحالية والجرعات إن عُرفت', medicines),
