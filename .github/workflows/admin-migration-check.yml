@@ -13,22 +13,143 @@ on:
 permissions:
   contents: read
 jobs:
-  server-check:
+  postgres-integration:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sehati_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sehati_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/sehati_test
+      JWT_ACCESS_SECRET: ci-only-integration-secret-at-least-32-bytes
+      PORT: 8080
+      CORS_ORIGINS: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install server dependencies
+        working-directory: server
+        run: npm install --no-audit --no-fund
+      - name: Apply migrations 001 through 012 to PostgreSQL 16
+        working-directory: server
+        run: npm run migrate
       - name: Check server JavaScript syntax
+        working-directory: server
         run: |
-          cd server
           node --check src/index.js
-          node --check src/routes/admin.js
           node --check src/routes/auth.js
+          node --check src/routes/admin.js
           node --check src/routes/doctor.js
-          node --check src/middleware/auth.js
           node --check scripts/migrate.js
+      - name: Run API and exercise admin flows over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd server
+          npm start > /tmp/sehati-api.log 2>&1 &
+          API_PID=$!
+          cleanup() {
+            kill "$API_PID" 2>/dev/null || true
+            wait "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 40); do
+            code="$(curl -sS -o /tmp/health.json -w '%{http_code}' http://127.0.0.1:8080/healthz || true)"
+            if [ "$code" = "200" ]; then break; fi
+            sleep 2
+          done
+          test "${code:-}" = "200" || { cat /tmp/sehati-api.log; exit 1; }
+
+          request() {
+            local method="$1" path="$2" token="$3" payload="$4"
+            local args=(-sS -o /tmp/response.json -w '%{http_code}' -X "$method" "http://127.0.0.1:8080$path" -H "Content-Type: application/json")
+            if [ -n "$token" ]; then args+=(-H "Authorization: Bearer $token"); fi
+            if [ -n "$payload" ]; then args+=(-d "$payload"); fi
+            HTTP_CODE="$(curl "${args[@]}")"
+            RESPONSE="$(cat /tmp/response.json)"
+            if [ "$HTTP_CODE" -ge 500 ]; then
+              echo "HTTP 5xx: $method $path -> $HTTP_CODE"
+              echo "$RESPONSE"
+              cat /tmp/sehati-api.log
+              exit 1
+            fi
+          }
+          expect() {
+            local wanted="$1" label="$2"
+            if [ "$HTTP_CODE" != "$wanted" ]; then
+              echo "$label expected HTTP $wanted, got $HTTP_CODE"
+              echo "$RESPONSE"
+              cat /tmp/sehati-api.log
+              exit 1
+            fi
+            echo "PASS $label HTTP $HTTP_CODE"
+          }
+
+          suffix="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          admin_email="ci-admin-$suffix@example.test"
+          patient_email="ci-patient-$suffix@example.test"
+          doctor_email="ci-doctor-$suffix@example.test"
+          password="Integration-Test-Password-2026!"
+
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Admin\",\"email\":\"$admin_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
+          expect 201 "register admin seed"
+          psql "$DATABASE_URL" -v email="$admin_email" -c "UPDATE sehati.users SET role='admin' WHERE email=:'email'"
+          request POST /api/v1/auth/login "" "{\"email\":\"$admin_email\",\"password\":\"$password\"}"
+          expect 200 "admin login"
+          ADMIN_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          test -n "$ADMIN_TOKEN" && test "$ADMIN_TOKEN" != "null"
+
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Patient\",\"email\":\"$patient_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
+          expect 201 "patient registration"
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Doctor\",\"email\":\"$doctor_email\",\"password\":\"$password\",\"accountType\":\"doctor\"}"
+          expect 201 "doctor registration"
+          DOCTOR_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
+          test -n "$DOCTOR_ID" && test "$DOCTOR_ID" != "null"
+
+          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -c "UPDATE sehati.doctor_profiles SET license_number='CI-LICENSE', specialty_id=(SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order LIMIT 1), city='CI City', address='CI Address', clinic_name='CI Clinic' WHERE user_id=:'doctor_id'"
+
+          request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
+          expect 200 "doctor approval"
+          request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
+          expect 200 "admin account search"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
+
+          request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":100,"currency":"SYP"}'
+          expect 201 "grant cash subscription"
+          GRANTED_SUBSCRIPTION_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$GRANTED_SUBSCRIPTION_ID" && test "$GRANTED_SUBSCRIPTION_ID" != "null"
+
+          request POST /api/v1/auth/login "" "{\"email\":\"$doctor_email\",\"password\":\"$password\"}"
+          expect 200 "doctor login"
+          DOCTOR_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request POST /api/v1/doctor/renewal-requests "$DOCTOR_TOKEN" '{"months":1,"amountDeclared":150,"currency":"SYP","note":"CI renewal"}'
+          expect 201 "doctor renewal request"
+          RENEWAL_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$RENEWAL_ID" && test "$RENEWAL_ID" != "null"
+
+          request POST "/api/v1/admin/renewal-requests/$RENEWAL_ID/confirm" "$ADMIN_TOKEN" '{}'
+          expect 200 "confirm renewal request"
+          request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
+          expect 200 "cancel subscription"
+
+          test "$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -Atc "SELECT count(*) FROM sehati.users WHERE id=:'doctor_id' AND role='doctor'")" = "1"
+          test "$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -Atc "SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled'")" = "1"
+          test "$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -Atc "SELECT count(*) FROM sehati.audit_logs WHERE entity_type='subscription' AND entity_id=:'sub_id'")" = "1"
+          echo "PASS PostgreSQL-backed admin integration flows"
+
   flutter-check:
     runs-on: ubuntu-latest
     defaults:
