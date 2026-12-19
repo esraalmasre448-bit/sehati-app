@@ -181,6 +181,20 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Prepare specialty artwork for Flutter analysis
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="app/src/main/res/drawable-nodpi"
+          target_dir="flutter_app/assets/specialties"
+          mkdir -p "$target_dir"
+          cp "$source_dir"/sp_*.png "$target_dir"/
+          cp "$source_dir/sehati_specialties_hero.jpg" "$target_dir/"
+          specialty_count="$(find "$target_dir" -maxdepth 1 -type f -name 'sp_*.png' | wc -l)"
+          echo "Prepared specialty artwork: $specialty_count PNG files"
+          test "$specialty_count" -ge 57
+          test -s "$target_dir/sehati_specialties_hero.jpg"
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
