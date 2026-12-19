@@ -161,6 +161,13 @@ jobs:
           echo "$RESPONSE" | jq -e --arg id "$WORKPLACE_ID" '.presence.workplaceId == $id and .presence.status == "AT_WORK"' >/dev/null
           request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" '{"workplaceId":null,"status":"OFFSITE"}'
           expect 200 "record doctor leaving workplace"
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" '{"workplaceId":"00000000-0000-0000-0000-000000000001","status":"AT_WORK"}'
+          expect 404 "reject workplace not owned by doctor"
+          request DELETE /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" ""
+          expect 200 "delete doctor workplace configuration"
+          request GET /api/v1/doctor/workplaces "$DOCTOR_TOKEN" ""
+          expect 200 "verify workplace deletion"
+          echo "$RESPONSE" | jq -e '([.items[] | select(.workplaceType == "clinic")]|length) == 0' >/dev/null
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"Invalid coordinates","latitude":91,"longitude":0,"radiusMeters":180}'
           expect 400 "reject invalid workplace coordinates"
           echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
