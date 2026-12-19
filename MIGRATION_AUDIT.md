@@ -189,3 +189,9 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Biometric unlock is opt-in, requires successful biometric verification before enabling, and always retains PIN fallback. The preference is stored locally in secure storage and cleared when app lock is disabled.
 - Added Android biometric permission and configured generated Android runners to use `FlutterFragmentActivity`; iOS CI runner receives the Face ID usage description.
 - Added tests for five-attempt lockout and local biometric preference cleanup. Real-device Android/iOS biometric prompts and lifecycle behavior remain pending; CI build/test is not a substitute for device validation.
+
+
+## Admin statistics parity follow-up (2026-12-19)
+
+- Added the professional-profile count to both admin overview and stats API responses, and exposed it as a metric in the Flutter admin dashboard.
+- Added PostgreSQL HTTP integration coverage asserting that the approved CI doctor is counted in both professional profiles and clinics.
