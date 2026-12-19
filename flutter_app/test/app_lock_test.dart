@@ -72,6 +72,23 @@ void main() {
   });
 
 
+  testWidgets('forgot PIN action invokes the logout callback', (tester) async {
+    await AppLockStore.enable('1234');
+    var loggedOut = false;
+    await tester.pumpWidget(MaterialApp(
+      home: AppLockGate(
+        onMaxAttempts: () async { loggedOut = true; },
+        child: const Scaffold(body: Text('protected content')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('نسيت الرمز؟ سجّل خروج'));
+    await tester.pump();
+    expect(loggedOut, isTrue);
+    await AppLockStore.disable();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('lock gate hides protected content and relocks after backgrounding',
       (tester) async {
     await AppLockStore.enable('1234');
