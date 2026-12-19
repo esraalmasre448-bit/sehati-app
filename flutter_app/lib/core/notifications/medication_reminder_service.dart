@@ -104,14 +104,25 @@ class MedicationReminderService {
    if(!next.isAfter(now))next=next.add(const Duration(days:1));
    final key='$id|$value';
    final payload=jsonEncode({'id':id,'medicine':medicine,'dose':dose,'time':value,'endDate':endDate??''});
-   await _plugin.zonedSchedule(
-    _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
-    _notificationDetails,
-    androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
-    uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
-    matchDateTimeComponents:DateTimeComponents.time,
-    payload:payload,
-   );
+   try {
+    await _plugin.zonedSchedule(
+     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
+     _notificationDetails,
+     androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
+     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
+     matchDateTimeComponents:DateTimeComponents.time,
+     payload:payload,
+    );
+   } catch (_) {
+    await _plugin.zonedSchedule(
+     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
+     _notificationDetails,
+     androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
+     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
+     matchDateTimeComponents:DateTimeComponents.time,
+     payload:payload,
+    );
+   }
   }
  }
  static const NotificationDetails _notificationDetails=NotificationDetails(
