@@ -8,30 +8,30 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Kotlin source | Flutter counterpart / evidence | Status |
 |---|---|---|
 | Account.kt | auth/account flows | جزئي — audit individual profile/settings flows |
-| Admin.kt | features/admin/admin_dashboard_page.dart; server routes/admin.js | جزئي — doctor review only |
-| AdminPayment.kt | no complete admin payment/QR screen or API | ناقص |
+| Admin.kt | admin dashboard, account search, approval, subscriptions, renewals, audit logs, settings and monitoring | جزئي — major admin workflows are implemented and CI-tested; some operational/storage tools remain |
+| AdminPayment.kt | admin settings, contact/payment instructions, cash subscription grant and payment history | جزئي — QR image upload/storage remains unavailable |
 | AdminPlus.kt | admin_dashboard_page.dart | جزئي — subscription creation only |
-| AdminTools.kt | no complete tools/audit/settings equivalent | ناقص |
-| AppLock.kt | no verified equivalent | ناقص |
+| AdminTools.kt | admin overview, monitoring, audit-log viewer, notifications and settings | جزئي — developer photo upload and QR storage remain outstanding |
+| AppLock.kt | security/app_lock.dart; secure local PIN, lifecycle gate and optional biometric unlock | جزئي — CI tests/build checks exist; real-device biometrics/lifecycle still pending |
 | AuthScreen.kt | features/auth | جزئي — registration/login exists; full parity unverified |
 | Booking.kt | patient appointment_booking_page.dart; server appointments.js | جزئي |
 | Booking2.kt | patient appointment booking | جزئي — compare alternate booking rules |
 | ClinicBranches.kt | doctor_branches_page.dart; doctor routes | جزئي |
-| DevCard.kt | branding developer credit | جزئي — no full developer card/dashboard parity |
+| DevCard.kt | admin developer name, biography and HTTPS photo URL settings | جزئي — no S3 image upload or public developer card verified |
 | DoctorAnalytics.kt | doctor_analytics_page.dart; doctor analytics API | جزئي |
 | DoctorHome.kt | doctor_dashboard_page.dart | جزئي |
 | DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي |
 | DoctorSearchUi.kt | patient patient_pages.dart / DoctorsPage | جزئي |
 | DoctorSharedHealthProfile.kt | doctor_patient_files_page.dart; medical-files routes | جزئي — sharing/consent audit required |
-| DoctorWorkplaceGeofencing.kt | no verified background geofencing equivalent | ناقص |
-| DoctorWorkplacePermissionGate.kt | no verified equivalent | ناقص |
+| DoctorWorkplaceGeofencing.kt | foreground geofence monitor using configured workplace radii and central presence API | جزئي — Android/iOS background geofencing and reboot restoration remain outstanding |
+| DoctorWorkplacePermissionGate.kt | foreground location permission prompt is wired from doctor dashboard only when workplaces exist | جزئي — background permission lifecycle and device behavior remain unverified |
 | Doctors.kt | patient patient_pages.dart; doctor API | جزئي |
 | Emergency.kt | patient emergency_page.dart | جزئي — emergency contacts/actions need parity test |
 | FamilyProfiles.kt | patient family_health_profile_page.dart | جزئي |
 | Home.kt | main.dart / patient dashboard | جزئي |
 | MainActivity.kt | Flutter Android runner generated in workflow | جزئي — Android build exists; iOS runner generated in CI only |
-| MedicationPlans.kt | patient family_medication_page.dart | جزئي |
-| MedicationReminderScheduler.kt | local notification dependencies present | جزئي — scheduling, reboot, permissions and iOS behavior need device tests |
+| MedicationPlans.kt | patient family_medication_page.dart; multi-time schedules, dose text, optional end date and central API persistence | جزئي — family/medication lifecycle and device reminders need further verification |
+| MedicationReminderScheduler.kt | local notification service with multi-time daily reminders, taken/snooze actions and dose log | جزئي — end-date cancellation after prolonged inactivity, reboot, DST and device tests remain |
 | Messages.kt | communication_pages.dart; communication API | جزئي |
 | MessagesUi.kt | ConversationListPage / ConversationPage | جزئي |
 | MyAppointmentsUi.kt | PatientAppointmentsPage | جزئي |
@@ -48,12 +48,12 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PatientsUi.kt | patient_pages.dart | جزئي |
 | Photo.kt | medical_files_page.dart / file_picker | جزئي — photo capture/upload parity unverified |
 | Prescriptions.kt | patient prescriptions / doctor clinical actions | جزئي |
-| Privacy.kt | no verified full privacy controls equivalent | ناقص |
-| PushNotifications.kt | server stores device tokens/notifications; no verified FCM/APNs delivery | ناقص |
+| Privacy.kt | privacy information page and authenticated account deletion/anonymization flow | جزئي — granular consent, export, retention policy review and storage-backed deletion tests remain |
+| PushNotifications.kt | central notification rows and device-token endpoints exist; Flutter background provider delivery is not implemented | ناقص — no verified FCM/APNs delivery without introducing a push provider |
 | QueueBooking.kt | patient queue status + doctor queue APIs/UI | جزئي |
-| Renewal.kt | no renewal request/payment verification workflow | ناقص |
+| Renewal.kt | doctor renewal requests, admin confirm/reject, subscription/payment records and Flutter pages | جزئي — full payment-provider verification and broader concurrency/device tests remain |
 | SehatiTheme.kt | main.dart theme | جزئي — specialty page now has the requested light-purple visual structure; app-wide theme parity remains |
-| Settings.kt | doctor profile/settings and auth | جزئي — full patient/doctor/developer settings audit required |
+| Settings.kt | patient/doctor profile settings, app lock, privacy, developer and payment settings | جزئي — photo upload and remaining legacy preferences need parity review |
 | SpecIcons.kt | specialty_catalog.dart + original sp_*.png restored in build | جزئي — generated 12-icon 3D PNG set exists in the working session but is not yet committed as app assets; app currently uses restored original sp_*.png files |
 | Specialties.kt | specialty_catalog.dart contains 83 entries | جزئي — 83-item catalog, ordered featured specialties, Arabic-normalized search, live appointment-backed popular filter, location-backed nearby filter, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation are implemented; CI/device verification pending |
 | ToothIcon.kt | specialty asset/fallback icon | جزئي |
@@ -63,19 +63,19 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 
 ## High-priority gaps confirmed from current Flutter/server source
 
-1. **Specialty discovery UI:** catalog contains exactly 83 entries and existing Arabic aliases; current DoctorsPage still uses a dark-blue/grouped layout, not the requested light-purple 3-column card design. Required 12-item default order, working chips, real unread badge and bottom navigation are not all implemented.
+1. **Specialty discovery UI:** current source contains the 83-item catalog, Arabic-normalized search, live popular/nearby filters, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation. Exact pixel parity with the supplied reference image still needs device/screenshot verification.
 2. **Specialty assets:** build restores original `sp_*.png` files from Kotlin and `icons.zip`; the requested 12 new 3D transparent PNG illustrations are not present as dedicated generated assets.
-3. **Doctor/clinic:** dashboard includes pending booking requests with accept/reject actions, queue, branches, analytics, profile and clinical actions. The doctor profile now persists weekly schedule, explicit booking availability and a path-only logo reference; branch weekly schedules are editable and API-validated. Doctor-issued prescriptions have a list and doctor-only hide action.
-4. **Patient:** family profiles, health profile, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments have Flutter counterparts. Prescription hiding is now one-sided: patient deletion only sets patient_deleted_at and doctor deletion only sets doctor_deleted_at, with migration 010 and separate API/UI actions. Other CRUD, sharing and authorization flows still need full parity tests.
-5. **Notifications/audio:** server creates notification rows for bookings/status changes, but actual FCM/APNs delivery is not verified. Booking/acceptance/new-request audio cues are not verified or implemented as a complete flow.
-6. **Admin/developer:** current admin page/API only supports doctor listing/status and subscription creation. Payment/QR verification, renewal queue, audit/history, settings, notification management and complete developer account management are missing.
-7. **Backend:** added migration 009 with all 83 catalog specialties, migration 010 for one-sided prescription hiding, a sequential migration runner, Docker Compose services for private Postgres/API/Caddy, reverse-proxy trust, backup script, admin-promotion CLI and smoke script. These are repository changes only: deployment to Sham Cloud has not been run or verified. The API still needs production security, storage, delivery and operational review.
-8. **iOS:** Flutter source is shared, but iOS runner is generated by a macOS workflow. Signed IPA workflow requires Apple distribution certificate, provisioning profile, Team ID and API URL secrets. No successful IPA/TestFlight installation is evidenced by this audit.
+3. **Doctor/clinic:** weekly schedule, availability enforcement, path-only logo reference, branch working hours, booking accept/reject, analytics and workplace configuration are implemented. Foreground workplace entry/exit is wired; background geofencing, device permission behavior and real image storage remain incomplete.
+4. **Patient:** Flutter counterparts exist for family profiles, health, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments. Medication supports multiple times/end dates and central persistence; account deletion anonymizes identity while retaining clinical/financial records. Other CRUD, sharing and authorization flows remain partially verified.
+5. **Notifications/audio:** booking notification rows and foreground sound cues exist; medication local notifications support daily times and action buttons. Background FCM/APNs delivery and custom event-specific sounds remain incomplete.
+6. **Admin/developer:** dashboard includes overview/stats, account search by name/email/phone/ID, doctor approval, subscription grant/cancel/history, renewal decisions, settings, monitoring, audit logs and account notifications. Developer name/bio/manual HTTPS image URL are editable; S3 photo upload and QR upload remain deferred.
+7. **Backend:** PostgreSQL migrations 001–016 have passed the CI integration workflow, including doctor workplaces, medication end dates and account deletion. Deployment to Sham Cloud has not been run or verified. S3-backed files, push delivery, production security and operational review remain.
+8. **iOS:** Flutter iOS foundation check passed on commit 462c6f5. No signed IPA/TestFlight installation is evidenced; native background location/push and real-device validation remain pending.
 9. **Upgrade compatibility:** Android workflow preserves `applicationId=com.sehati.app`, restores the fixed signing key from the existing secrets, sets `versionCode=GITHUB_RUN_NUMBER`, and now sets the installed display name to `طريق صحتي`. Final signature continuity and APK installation over the old app must still be verified from the successful release artifact/device install.
 
 ## Build evidence boundary
 
-A previously successful signed APK run was recorded for baseline commit `a1f850e140daf1adf1bd83b800c6fd54d58b43aa`. That is not evidence that later review changes, this audit, or the final migration build passed. Only the exact workflow run and artifact tied to the final branch commit can certify the final APK.
+Admin migration validation and Flutter iOS foundation passed on commit `462c6f550f677da0ab65234d42b52bff9bc88f61`; Android build/release checks are being rerun after fixing plugin compileSdk workflow setup. No APK installation over the existing app is verified. Only a completed run and artifact tied to the final branch head can certify the final APK.
 
 ## Admin/developer migration update (2026-12-19)
 
@@ -104,7 +104,7 @@ Scope: Kotlin sources `Admin.kt`, `AdminPlus.kt`, `AdminPayment.kt`, `AdminTools
 
 ### Migration 012
 
-`database/migrations/012_admin_renewals_settings.sql` creates `sehati.renewal_requests` and `sehati.app_settings`, including status/amount/month constraints, query indexes and a partial unique index for one pending renewal per doctor. It is idempotent through `IF NOT EXISTS` and records its schema version. It has been committed but **has not been applied to any database**.
+`database/migrations/012_admin_renewals_settings.sql` creates `sehati.renewal_requests` and `sehati.app_settings`, including the partial unique index for one pending renewal per doctor. It has been applied successfully in the PostgreSQL CI integration workflow; no production database migration has been run.
 
 ### Test evidence boundary
 
@@ -146,16 +146,15 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 
 - Added Flutter local app-lock implementation backed by `flutter_secure_storage`; PIN hashes use PBKDF2-HMAC-SHA256 with a random per-PIN salt and constant-time digest comparison.
 - Added enable/change/disable flows, PIN validation (4–32 characters), failed-attempt tracking with five-attempt lockout state, and an app lifecycle gate for authenticated patient/doctor/admin sessions.
-- Added settings controls to the patient profile page.
-- Verification status: source and unit/widget tests added; CI result must be checked on the exact commit. Biometric unlock is **not yet migrated**; Android/iOS device lifecycle and biometric tests remain pending. The app-lock secret remains local and is not sent to the server.
+- Added settings controls to patient and doctor profiles. Biometric unlock is implemented with PIN fallback; CI Flutter tests pass on commit 462c6f5. Android/iOS device lifecycle and biometric prompts remain pending. The app-lock secret remains local and is not sent to the server.
 
 
 ## Privacy and app-lock follow-up (2026-12-19)
 
 - Added a Flutter privacy information page and linked it from the patient profile. Its wording deliberately avoids unverified claims about hosting region, retention periods, completed deletion, or Firebase storage.
 - Added the app-lock settings card to the patient profile (the initial wiring was missing and is corrected in this batch).
-- Privacy screen is informational only: granular consent controls, data export/deletion workflow, and a legally reviewed published policy remain unimplemented.
-- App lock currently uses a local PIN only. Biometric unlock remains outstanding; device-level lifecycle validation is still required.
+- Privacy screen remains informational, but an authenticated account deletion/anonymization endpoint and patient/doctor UI controls have since been added. Granular consent, data export, retention schedule and a legally reviewed published policy remain unimplemented.
+- App lock now supports opt-in fingerprint/face authentication through local_auth with PIN fallback. Real-device biometric prompts and lifecycle behavior remain to be verified.
 
 
 ## Doctor workplace data/API migration batch (2026-12-19)
@@ -226,3 +225,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 
 - Added the total account count to the admin overview and dashboard, alongside the existing patient, doctor, clinic, professional-profile and appointment metrics.
 - Expanded admin account search to match email and phone as well as name and exact account ID; added an authenticated API integration assertion for email search.
+
+
+## Developer settings parity follow-up (2026-12-19)
+
+- Added editable developer biography alongside the developer name and optional HTTPS image URL in the admin settings API and Flutter form.
+- The API rejects non-HTTPS developer image URLs. S3 image upload is still not implemented because no configured storage service has been verified; QR upload remains deferred.
+- Admin account search now matches email and phone as well as name and exact account ID, and the dashboard includes total account count.
