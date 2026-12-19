@@ -268,6 +268,18 @@ jobs:
           request GET "/api/v1/medical-files/eligible-doctors?familyMemberId=$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" ""
           expect 200 "list eligible doctors for family member"
           echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\",\"familyMemberId\":\"$FAMILY_MEMBER_ID\"}"
+          expect 201 "create appointment for family member"
+          FAMILY_APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
+          request PATCH "/api/v1/doctor/appointments/$FAMILY_APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
+          expect 200 "doctor confirms family member appointment"
+          request POST "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "share family file after matching appointment"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads explicitly shared family member file"
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member")' >/dev/null
+          request DELETE "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes family member file access"
           psql "$DATABASE_URL" -v file_id="$FILE_ID" -v family_file_id="$FAMILY_FILE_ID" <<'SQL'
           DELETE FROM sehati.medical_files WHERE id IN (:'file_id',:'family_file_id');
           SQL

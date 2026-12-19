@@ -12,8 +12,9 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     const date=String(req.body?.date||'');
     const visitType=String(req.body?.visitType||'CONSULTATION').toUpperCase();
     const note=String(req.body?.note||'').trim().slice(0,300);
-    const beneficiaryName=String(req.body?.beneficiaryName||'').trim().slice(0,100);
-    const beneficiaryRelation=String(req.body?.beneficiaryRelation||'').trim().slice(0,40);
+    let beneficiaryName=String(req.body?.beneficiaryName||'').trim().slice(0,100);
+    let beneficiaryRelation=String(req.body?.beneficiaryRelation||'').trim().slice(0,40);
+    const familyMemberId=req.body?.familyMemberId==null||req.body.familyMemberId===''?null:String(req.body.familyMemberId);
     if(!/^[0-9a-f-]{36}$/i.test(doctorId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['CONSULTATION','FOLLOW_UP'].includes(visitType)){
       return res.status(400).json({status:'INVALID',error:'invalid_booking',message:'بيانات الحجز غير صحيحة.'});
     }
@@ -22,6 +23,12 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       return res.status(400).json({status:'INVALID',error:'invalid_date',message:'تاريخ الموعد غير صالح.'});
     }
     await client.query('BEGIN');
+    if(familyMemberId){
+      const family=await client.query('SELECT full_name,relation FROM sehati.family_members WHERE id=$1 AND owner_user_id=$2 FOR UPDATE',[familyMemberId,req.user.id]);
+      if(!family.rowCount){await client.query('ROLLBACK');return res.status(404).json({status:'FAMILY_MEMBER_NOT_FOUND',message:'فرد العائلة غير موجود في حسابك.'});}
+      beneficiaryName=family.rows[0].full_name;
+      beneficiaryRelation=family.rows[0].relation;
+    }
     const doctorResult=await client.query(`
       SELECT u.id,u.full_name,dp.approved,dp.is_available,dp.city,dp.address,dp.clinic_name,
              COALESCE(dp.work_days,'{}'::smallint[]) AS work_days,
@@ -46,8 +53,8 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       ON CONFLICT(doctor_id,queue_date) DO NOTHING`,[doctorId,date]);
     const q=await client.query('SELECT last_number,current_number FROM sehati.daily_queues WHERE doctor_id=$1 AND queue_date=$2 FOR UPDATE',[doctorId,date]);
     const duplicate=await client.query(`SELECT queue_number,appointment_time,status FROM sehati.appointments
-      WHERE patient_id=$1 AND doctor_id=$2 AND appointment_date=$3 AND status IN ('pending','confirmed')
-      ORDER BY created_at DESC LIMIT 1`,[req.user.id,doctorId,date]);
+      WHERE patient_id=$1 AND doctor_id=$2 AND appointment_date=$3 AND family_member_id IS NOT DISTINCT FROM $4 AND status IN ('pending','confirmed')
+      ORDER BY created_at DESC LIMIT 1`,[req.user.id,doctorId,date,familyMemberId]);
     if(duplicate.rowCount){
       const d=duplicate.rows[0];await client.query('ROLLBACK');
       return res.json({status:d.status==='confirmed'?'EXIST':'PENDING_EXIST',number:d.queue_number,time:d.appointment_time});
@@ -61,10 +68,10 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     const patient=await client.query('SELECT full_name,phone FROM sehati.users WHERE id=$1',[req.user.id]);
     const p=patient.rows[0];
     const inserted=await client.query(`INSERT INTO sehati.appointments(
-      patient_id,doctor_id,appointment_date,slot_minutes_from_midnight,appointment_time,queue_number,
+      patient_id,doctor_id,family_member_id,appointment_date,slot_minutes_from_midnight,appointment_time,queue_number,
       status,visit_type,note,patient_name_snapshot,doctor_name_snapshot,clinic_snapshot,address_snapshot)
-      VALUES($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10,$11,$12) RETURNING id`,
-      [req.user.id,doctorId,date,slot,timeLabel(slot),next,visitType==='FOLLOW_UP'?'follow_up':'consultation',note,
+      VALUES($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10,$11,$12,$13) RETURNING id`,
+      [req.user.id,doctorId,familyMemberId,date,slot,timeLabel(slot),next,visitType==='FOLLOW_UP'?'follow_up':'consultation',note,
        beneficiaryName||p.full_name,doctor.full_name,doctor.clinic_name,doctor.address]);
     await client.query('UPDATE sehati.daily_queues SET last_number=$3,updated_at=now() WHERE doctor_id=$1 AND queue_date=$2',[doctorId,date,next]);
     await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
