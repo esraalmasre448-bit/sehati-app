@@ -181,6 +181,9 @@ jobs:
           request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
           expect 200 "admin overview profile statistics"
           echo "$RESPONSE" | jq -e '.overview.profiles >= 2 and .overview.doctors >= 1 and .overview.clinics >= 1 and .overview.total_users == 3' >/dev/null
+          request GET /api/v1/admin/stats "$ADMIN_TOKEN" ""
+          expect 200 "stats api"
+          echo "$RESPONSE" | jq -e '.stats.total_users == 3 and .stats.clinics >= 1' >/dev/null
           request GET /api/v1/admin/audit-logs "$ADMIN_TOKEN" ""
           expect 200 "admin audit log viewer API"
           echo "$RESPONSE" | jq -e '.items | any(.action == "doctor.approval.updated")' >/dev/null
