@@ -19,6 +19,8 @@ CREATE INDEX IF NOT EXISTS renewal_requests_status_created_idx
   ON sehati.renewal_requests(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS renewal_requests_doctor_created_idx
   ON sehati.renewal_requests(doctor_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS renewal_requests_one_pending_per_doctor_idx
+  ON sehati.renewal_requests(doctor_id) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS sehati.app_settings (
   key varchar(100) PRIMARY KEY,
   value jsonb NOT NULL DEFAULT '{}'::jsonb,
