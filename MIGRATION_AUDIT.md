@@ -220,3 +220,9 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - The user row becomes an inactive tombstone with null email/phone, replacement password hash and deleted_at; existing JWT access tokens are rejected by the active-account check.
 - Appointment identity snapshots are anonymized. Prescription/visit-summary and financial history are retained against the tombstone for continuity; active doctor subscriptions are cancelled and pending renewals rejected.
 - Added PostgreSQL HTTP integration coverage for patient deletion, token invalidation and anonymization. Real storage-backed deletion and doctor-account deletion still require integration tests with an actual S3-compatible test bucket; no live storage credentials were read or changed.
+
+
+## Admin account search and overview parity (2026-12-19)
+
+- Added the total account count to the admin overview and dashboard, alongside the existing patient, doctor, clinic, professional-profile and appointment metrics.
+- Expanded admin account search to match email and phone as well as name and exact account ID; added an authenticated API integration assertion for email search.
