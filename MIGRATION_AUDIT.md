@@ -274,3 +274,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 ## Visit summary privacy and draft persistence improvement (2026-12-19)
 
 - Improved the pre-visit summary from an in-memory-only form to an account-scoped local encrypted draft using Flutter secure storage. Draft fields restore when the same account opens the page, are never automatically sent to the server, and can be explicitly cleared. Sharing remains a user-controlled review-and-copy action.
+
+
+## Shared patient health profile consent migration (2026-12-19)
+
+- Added PostgreSQL consent records for patient health profiles. Sharing is restricted to approved, actively subscribed doctors with a confirmed/completed appointment; consent expires after 30 days and can be revoked at any time.
+- Added doctor-side authorization on every health-profile read. Revoked, expired, or otherwise ineligible access returns 403; profile fields are not exposed through the file-list endpoint.
+- Added patient grant/revoke controls and a doctor-side consent-gated profile viewer. PostgreSQL CI now exercises grant, authorized read, revocation and denial after revocation.
+- Device-level verification and any historical Firestore data migration are not included; no Firebase dependency was added to the new flow.
