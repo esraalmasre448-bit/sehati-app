@@ -211,3 +211,12 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Central API now validates and stores up to four distinct daily times in the existing time label, returns the end date, and rejects malformed time/date values.
 - Flutter synchronizes the optional end date and multiple times with the central API; PostgreSQL HTTP integration tests create/read the multi-time plan and reject invalid times.
 - This does not change a prescription or recommend a dose; the patient enters the schedule provided by their clinician.
+
+
+## Account deletion and anonymization batch (2026-12-19)
+
+- Added authenticated DELETE /api/v1/auth/me requiring current-password reauthentication. Admin accounts are protected from self-deletion.
+- The transaction removes account profiles, family/health/medication data, favorites, notifications, device tokens, refresh/reset/verification credentials, conversations and medical-file metadata. When medical objects exist, storage must be configured and every object deletion must succeed before the account transaction can complete.
+- The user row becomes an inactive tombstone with null email/phone, replacement password hash and deleted_at; existing JWT access tokens are rejected by the active-account check.
+- Appointment identity snapshots are anonymized. Prescription/visit-summary and financial history are retained against the tombstone for continuity; active doctor subscriptions are cancelled and pending renewals rejected.
+- Added PostgreSQL HTTP integration coverage for patient deletion, token invalidation and anonymization. Real storage-backed deletion and doctor-account deletion still require integration tests with an actual S3-compatible test bucket; no live storage credentials were read or changed.

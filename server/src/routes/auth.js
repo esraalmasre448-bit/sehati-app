@@ -5,6 +5,7 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import { pool, query } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendPasswordResetCode } from '../services/email.js';
+import { storageReady, deleteStoredObject } from '../services/storage.js';
 
 const router=Router();
 const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -66,6 +67,61 @@ router.post('/refresh',async(req,res,next)=>{
  finally{client.release();}
 });
 router.get('/me',requireAuth,async(req,res)=>res.json({user:publicUser(req.user)}));
+
+/** Preserve clinical history while removing account credentials and private data. */
+router.delete('/me',requireAuth,async(req,res,next)=>{
+ const password=String(req.body?.password||'');
+ if(!password)return res.status(400).json({error:'PASSWORD_REQUIRED',message:'أدخل كلمة المرور لتأكيد حذف الحساب.'});
+ if(req.user.role==='admin')return res.status(403).json({error:'ADMIN_ACCOUNT_PROTECTED',message:'لا يمكن حذف حساب الإدارة من داخل التطبيق.'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query('SELECT id,email,password_hash,role FROM sehati.users WHERE id=$1 AND is_active=true FOR UPDATE',[req.user.id]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'ACCOUNT_NOT_FOUND',message:'الحساب غير موجود أو محذوف مسبقاً.'});}
+  const account=found.rows[0];
+  if(!(await bcrypt.compare(password,account.password_hash))){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_PASSWORD',message:'كلمة المرور غير صحيحة.'});}
+  const objects=await client.query("SELECT storage_key FROM sehati.medical_files WHERE owner_user_id=$1 OR uploaded_by=$1 UNION SELECT storage_key FROM sehati.medical_file_uploads WHERE owner_user_id=$1 OR uploaded_by=$1",[account.id]);
+  if(objects.rowCount&&!storageReady()){
+   await client.query('ROLLBACK');
+   return res.status(503).json({error:'STORAGE_NOT_CONFIGURED',message:'لا يمكن إكمال الحذف بأمان لأن خدمة الملفات غير متاحة حالياً. لم يُحذف الحساب.'});
+  }
+  for(const item of objects.rows){
+   try{await deleteStoredObject(item.storage_key);}
+   catch(_){await client.query('ROLLBACK');return res.status(503).json({error:'STORAGE_DELETE_FAILED',message:'تعذر حذف أحد الملفات من التخزين. لم يُحذف الحساب؛ حاول مجدداً.'});}
+  }
+  await client.query('DELETE FROM sehati.medical_file_shares WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.medical_files WHERE owner_user_id=$1 OR uploaded_by=$1',[account.id]);
+  await client.query('DELETE FROM sehati.medical_file_uploads WHERE owner_user_id=$1 OR uploaded_by=$1',[account.id]);
+  await client.query('DELETE FROM sehati.conversations WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.patient_favorites WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.device_tokens WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.notifications WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.refresh_tokens WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.email_verification_codes WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.password_reset_codes WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.medication_plans WHERE owner_user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.health_profiles WHERE owner_user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.family_members WHERE owner_user_id=$1',[account.id]);
+  if(account.role==='patient'){
+   await client.query("UPDATE sehati.appointments SET patient_name_snapshot='حساب محذوف',note=NULL WHERE patient_id=$1",[account.id]);
+  }else if(account.role==='doctor'){
+   await client.query("UPDATE sehati.appointments SET doctor_name_snapshot='حساب محذوف',clinic_snapshot=NULL,address_snapshot=NULL WHERE doctor_id=$1",[account.id]);
+   await client.query("UPDATE sehati.subscriptions SET status='cancelled',updated_at=now() WHERE doctor_id=$1 AND status IN ('active','pending')",[account.id]);
+   await client.query("UPDATE sehati.renewal_requests SET status='rejected',decided_by=NULL,decided_at=now() WHERE doctor_id=$1 AND status='pending'",[account.id]);
+   await client.query('DELETE FROM sehati.doctor_workplace_presence WHERE doctor_id=$1',[account.id]);
+   await client.query('DELETE FROM sehati.doctor_workplaces WHERE doctor_id=$1',[account.id]);
+   await client.query('DELETE FROM sehati.doctor_branches WHERE doctor_id=$1',[account.id]);
+  }
+  await client.query('DELETE FROM sehati.patient_profiles WHERE user_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.doctor_profiles WHERE user_id=$1',[account.id]);
+  await client.query('UPDATE sehati.audit_logs SET actor_user_id=NULL WHERE actor_user_id=$1',[account.id]);
+  const replacementHash=await bcrypt.hash(randomBytes(48).toString('base64url'),12);
+  await client.query("UPDATE sehati.users SET full_name='حساب محذوف',email=NULL,phone=NULL,password_hash=$2,is_active=false,email_verified_at=NULL,phone_verified_at=NULL,deleted_at=now(),updated_at=now() WHERE id=$1",[account.id,replacementHash]);
+  await client.query('COMMIT');
+  res.json({success:true,anonymized:true,medicalHistoryRetained:true,message:'تم حذف بيانات الحساب الشخصية وتعطيل الدخول، مع الاحتفاظ بسجلات المواعيد والوصفات الطبية اللازمة للسجل الصحي.'});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
+ finally{client.release();}
+});
 router.post('/logout',requireAuth,async(req,res,next)=>{
  try{const token=String(req.body?.refreshToken||'');if(token)await query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE user_id=$1 AND token_hash=$2',[req.user.id,sha256(token)]);else await query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL',[req.user.id]);res.json({success:true});}
  catch(e){next(e);}
