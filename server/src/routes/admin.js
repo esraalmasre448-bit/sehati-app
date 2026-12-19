@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import { storageReady, createUploadUrl, verifyUploadedObject, createDownloadUrl, deleteStoredObject } from '../services/storage.js';
 import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router=Router();
@@ -6,8 +8,14 @@ router.use('/admin',requireAuth,requireRole('admin'));
 const audit=async(client,actor,action,type,id,metadata={})=>client.query(
   'INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)',
   [actor,action,type,String(id??''),JSON.stringify(metadata)]);
-const settingsKeys=['contact_name','contact_phone','sham_cash_code','contact_notes','subscription_prices','developer_name','developer_bio','developer_photo_url'];
-const getContact=async()=>{const r=await query("SELECT key,value FROM sehati.app_settings WHERE key=ANY($1::varchar[])",[['contact_name','contact_phone','sham_cash_code','contact_notes','subscription_prices']]);return Object.fromEntries(r.rows.map(x=>[x.key,x.value]));};
+const settingsKeys=['contact_name','contact_phone','sham_cash_code','contact_notes','subscription_prices','developer_name','developer_bio','developer_photo_url','developer_photo_storage_key','payment_qr_storage_key'];
+const getContact=async()=>{
+ const r=await query("SELECT key,value FROM sehati.app_settings WHERE key=ANY($1::varchar[])",[['contact_name','contact_phone','sham_cash_code','contact_notes','subscription_prices','payment_qr_storage_key']]);
+ const settings=Object.fromEntries(r.rows.map(x=>[x.key,x.value]));
+ const key=settings.payment_qr_storage_key;
+ if(key&&storageReady())settings.payment_qr_preview_url=await createDownloadUrl(key);
+ return settings;
+};
 
 router.get('/settings/contact',requireAuth,requireRole('doctor'),async(_req,res,next)=>{try{res.json({settings:await getContact()});}catch(e){next(e);}});
 router.get('/admin/doctors',async(req,res,next)=>{
@@ -42,7 +50,68 @@ async function decideRenewal(req,res,next,status){const client=await pool.connec
 await client.query("UPDATE sehati.renewal_requests SET status=$2,decided_by=$3,decided_at=now() WHERE id=$1",[x.id,status,req.user.id]);await audit(client,req.user.id,'renewal.'+status,'renewal_request',x.id,{doctorId:x.doctor_id,months:x.months,subscriptionId:sub?.id??null});await client.query("INSERT INTO sehati.notifications(user_id,title,body,data) VALUES($1,$2,$3,$4::jsonb)",[x.doctor_id,status==='confirmed'?'تم تفعيل الاشتراك':'تم رفض طلب التجديد',status==='confirmed'?'تم تأكيد الدفع وتفعيل اشتراكك.':'تم رفض طلب التجديد. تواصل مع الإدارة عند الحاجة.',JSON.stringify({type:'renewal',requestId:x.id,status})]);await client.query('COMMIT');res.json({success:true,status,subscriptionId:sub?.id??null});}catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}}
 router.post('/admin/renewal-requests/:id/confirm',(req,res,next)=>decideRenewal(req,res,next,'confirmed'));
 router.post('/admin/renewal-requests/:id/reject',(req,res,next)=>decideRenewal(req,res,next,'rejected'));
-router.get('/admin/settings/contact',async(_req,res,next)=>{try{const r=await query('SELECT key,value FROM sehati.app_settings ORDER BY key');res.json({settings:Object.fromEntries(r.rows.map(x=>[x.key,x.value]))});}catch(e){next(e);}});
+router.get('/admin/settings/contact',async(_req,res,next)=>{try{
+ const r=await query('SELECT key,value FROM sehati.app_settings ORDER BY key');
+ const settings=Object.fromEntries(r.rows.map(x=>[x.key,x.value]));
+ for(const [key,target] of [['payment_qr_storage_key','payment_qr_preview_url'],['developer_photo_storage_key','developer_photo_preview_url']]){
+  if(settings[key]&&storageReady())settings[target]=await createDownloadUrl(settings[key]);
+ }
+ res.json({settings,storageConfigured:storageReady()});
+ }catch(e){next(e);}});
+router.post('/admin/assets/presign',async(req,res,next)=>{
+ try{
+  if(!storageReady())return res.status(503).json({error:'STORAGE_NOT_CONFIGURED',message:'تخزين الصور غير مهيأ على الخادم.'});
+  const b=req.body||{},assetType=String(b.assetType||''),mimeType=String(b.mimeType||''),sizeBytes=Number(b.sizeBytes);
+  const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+  const maxBytes=assetType==='payment_qr'?2*1024*1024:5*1024*1024;
+  if(!['payment_qr','developer_photo'].includes(assetType)||!extensions[mimeType]||!Number.isInteger(sizeBytes)||sizeBytes<1||sizeBytes>maxBytes)
+   return res.status(400).json({error:'INVALID_IMAGE',message:'صيغة الصورة أو حجمها غير صالح.'});
+  const id=randomUUID(),key='admin-assets/'+req.user.id+'/'+assetType+'/'+id+'.'+extensions[mimeType];
+  const uploadUrl=await createUploadUrl(key,mimeType,sizeBytes);
+  await query('INSERT INTO sehati.admin_asset_uploads(id,uploaded_by,asset_type,storage_key,mime_type,size_bytes,expires_at) VALUES($1,$2,$3,$4,$5,$6,now()+interval \'10 minutes\')',[id,req.user.id,assetType,key,mimeType,sizeBytes]);
+  res.status(201).json({uploadId:id,uploadUrl,requiredHeaders:{'Content-Type':mimeType}});
+ }catch(e){next(e);}
+});
+router.post('/admin/assets/complete',async(req,res,next)=>{
+ const client=await pool.connect();let oldKey=null,newKey=null;
+ try{
+  if(!storageReady())return res.status(503).json({error:'STORAGE_NOT_CONFIGURED',message:'تخزين الصور غير مهيأ على الخادم.'});
+  await client.query('BEGIN');
+  const pending=await client.query('SELECT id,asset_type,storage_key,mime_type,size_bytes FROM sehati.admin_asset_uploads WHERE id=$1 AND uploaded_by=$2 AND completed_at IS NULL AND expires_at>now() FOR UPDATE',[req.body?.uploadId,req.user.id]);
+  if(!pending.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'UPLOAD_NOT_FOUND',message:'طلب رفع الصورة غير موجود أو انتهت صلاحيته.'});}
+  const upload=pending.rows[0];newKey=upload.storage_key;
+  const object=await verifyUploadedObject(newKey);
+  if(object.sizeBytes!==Number(upload.size_bytes)||object.mimeType!==upload.mime_type){
+   await client.query('ROLLBACK');await deleteStoredObject(newKey).catch(()=>{});
+   return res.status(400).json({error:'INVALID_UPLOADED_IMAGE',message:'الملف المرفوع لا يطابق بيانات الصورة المطلوبة.'});
+  }
+  const settingKey=upload.asset_type==='payment_qr'?'payment_qr_storage_key':'developer_photo_storage_key';
+  const previous=await client.query('SELECT value #>> \'{}\' AS value FROM sehati.app_settings WHERE key=$1',[settingKey]);
+  oldKey=previous.rows[0]?.value||null;
+  await client.query('INSERT INTO sehati.app_settings(key,value,updated_by,updated_at) VALUES($1,$2::jsonb,$3,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()',[settingKey,JSON.stringify(newKey),req.user.id]);
+  if(upload.asset_type==='developer_photo')await client.query("INSERT INTO sehati.app_settings(key,value,updated_by,updated_at) VALUES('developer_photo_url','\"\"'::jsonb,$1,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()",[req.user.id]);
+  await client.query('UPDATE sehati.admin_asset_uploads SET completed_at=now() WHERE id=$1',[upload.id]);
+  await audit(client,req.user.id,'admin.asset.updated','app_settings',upload.asset_type,{mimeType:upload.mime_type,sizeBytes:upload.size_bytes});
+  await client.query('COMMIT');
+  if(oldKey&&oldKey!==newKey)await deleteStoredObject(oldKey).catch(()=>{});
+  res.json({success:true,assetType:upload.asset_type,previewUrl:await createDownloadUrl(newKey)});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
+ finally{client.release();}
+});
+router.delete('/admin/assets/:assetType',async(req,res,next)=>{
+ try{
+  const assetType=String(req.params.assetType||'');
+  if(!['payment_qr','developer_photo'].includes(assetType))return res.status(400).json({error:'INVALID_ASSET_TYPE'});
+  const settingKey=assetType==='payment_qr'?'payment_qr_storage_key':'developer_photo_storage_key';
+  const previous=await query('SELECT value #>> \'{}\' AS value FROM sehati.app_settings WHERE key=$1',[settingKey]);
+  await query('DELETE FROM sehati.app_settings WHERE key=$1',[settingKey]);
+  if(assetType==='developer_photo')await query("UPDATE sehati.app_settings SET value='\"\"'::jsonb,updated_by=$1,updated_at=now() WHERE key='developer_photo_url'",[req.user.id]);
+  const key=previous.rows[0]?.value;
+  if(key&&storageReady())await deleteStoredObject(key).catch(()=>{});
+  await query('INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)',[req.user.id,'admin.asset.deleted','app_settings',assetType,JSON.stringify({assetType})]);
+  res.json({success:true});
+ }catch(e){next(e);}
+});
 router.put('/admin/settings/contact',async(req,res,next)=>{const client=await pool.connect();try{const b=req.body||{},photoUrl=String(b.developerPhotoUrl||'').trim();if(photoUrl){try{if(new URL(photoUrl).protocol!=='https:')throw new Error('invalid protocol');}catch(_){return res.status(400).json({error:'INVALID_DEVELOPER_PHOTO_URL',message:'رابط صورة المطوّر يجب أن يبدأ بـ HTTPS.'});}}const values={'contact_name':String(b.name||'').trim().slice(0,160),'contact_phone':String(b.phone||'').trim().slice(0,32),'sham_cash_code':String(b.shamCashCode||'').trim().slice(0,160),'contact_notes':String(b.notes||'').trim().slice(0,1000),'subscription_prices':String(b.subscriptionPrices||'').slice(0,3000),'developer_name':String(b.developerName||'').trim().slice(0,160),'developer_bio':String(b.developerBio||'').trim().slice(0,500),'developer_photo_url':photoUrl.slice(0,1000)};await client.query('BEGIN');for(const [key,value] of Object.entries(values))await client.query('INSERT INTO sehati.app_settings(key,value,updated_by,updated_at) VALUES($1,$2::jsonb,$3,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()',[key,JSON.stringify(value),req.user.id]);await audit(client,req.user.id,'admin.settings.updated','app_settings','contact',{keys:Object.keys(values)});await client.query('COMMIT');res.json({success:true});}catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}});
 router.get('/admin/monitoring',async(_req,res,next)=>{try{await query('SELECT 1');const r=await query("SELECT role,count(*)::int AS count FROM sehati.users GROUP BY role");res.json({database:'connected',counts:r.rows});}catch(e){res.status(503).json({database:'unavailable',counts:[]});}});
 router.get('/admin/audit-logs',async(req,res,next)=>{try{const limit=Math.min(100,Math.max(1,Number(req.query.limit)||50)),offset=Math.max(0,Number(req.query.offset)||0);const r=await query('SELECT id,actor_user_id AS "actorUserId",action,entity_type AS "entityType",entity_id AS "entityId",metadata,created_at AS "createdAt" FROM sehati.audit_logs ORDER BY created_at DESC LIMIT $1 OFFSET $2',[limit,offset]);res.json({items:r.rows,limit,offset});}catch(e){next(e);}});
