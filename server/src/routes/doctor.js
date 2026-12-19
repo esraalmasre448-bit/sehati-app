@@ -40,7 +40,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const isAvailable=typeof b.isAvailable==='boolean'?b.isAvailable:null;
     const emergencyAvailable=typeof b.emergencyAvailable==='boolean'?b.emergencyAvailable:null;
     const emergencyPhone=b.emergencyPhone===undefined?undefined:String(b.emergencyPhone||'').trim().slice(0,32);
-    if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\\+?[0-9\\s()\\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
+    if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\+?[0-9\s()\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
     const profileDataPatch={};if(emergencyAvailable!==null)profileDataPatch.emergency=emergencyAvailable;if(emergencyPhone!==undefined)profileDataPatch.emergencyPhone=emergencyPhone;
     const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
     if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||logoPath.startsWith('http://')||logoPath.startsWith('https://')))
