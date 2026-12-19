@@ -12,7 +12,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | AdminPayment.kt | admin settings, contact/payment instructions, cash subscription grant, payment history and S3 QR upload/preview | جزئي — upload pipeline and doctor preview exist; live bucket operations await S3 configuration |
 | AdminPlus.kt | admin dashboard cash subscription grant, cancellation, renewal and history flows | جزئي — payment-provider verification and remaining edge cases need testing |
 | AdminTools.kt | admin overview, monitoring, audit-log viewer, notifications, settings and S3 asset upload controls | جزئي — live storage operations and public developer card remain unverified |
-| AppLock.kt | security/app_lock.dart; secure local PIN, lifecycle gate and optional biometric unlock | جزئي — CI tests/build checks exist; real-device biometrics/lifecycle still pending |
+| AppLock.kt | security/app_lock.dart; secure local PIN, PBKDF2 salted hash, five-attempt lockout, optional biometric unlock, lifecycle relock, forgot-PIN logout and fail-closed storage error handling | منقول بالكود واختبارات Flutter ناجحة على `f16940b7`؛ Android APK builds وiOS foundation build قيد التحقق، واختبار الأجهزة الفعلية غير منفذ |
 | AuthScreen.kt | features/auth | جزئي — registration/login exists; full parity unverified |
 | Booking.kt | patient appointment_booking_page.dart; server appointments.js | جزئي |
 | Booking2.kt | patient appointment booking | جزئي — compare alternate booking rules |
@@ -316,3 +316,14 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Patient health-profile sharing is explicit, expires after 30 days, and is revocable. Every doctor read rechecks consent, appointment, subscription, approval and patient account state; account deletion clears consent.
 - Pre-visit summary drafts are saved per account in Flutter secure storage, restored locally and explicitly clearable; no automatic server upload occurs.
 - Admin QR and developer-photo upload pipelines are implemented with short-lived signed URLs and object verification. S3 storage is not configured in CI, so actual bucket operations remain unverified.
+
+
+### App lock completion update (2026-12-19)
+
+- Flutter stores the PIN-derived PBKDF2-HMAC-SHA256 hash and random salt in platform secure storage; plaintext PIN is never persisted.
+- Five failed attempts block further PIN verification until the logout/reset path. A correct PIN resets the counter.
+- Optional biometric unlock is checked against device capability, prompted when the lock screen appears, and retains PIN fallback.
+- The gate hides protected content while locked and relocks on app lifecycle transitions. Patient and doctor settings expose enable/change/disable and biometric preference; the authenticated app gate covers patient, doctor/clinic and admin sessions.
+- Forgot-PIN logout is available from the lock screen. If secure storage cannot be read, the gate fails closed and offers logout instead of showing protected content.
+- Flutter analyze and widget tests passed on commit `f16940b7`, including PIN validation/storage, attempt lockout, lifecycle relock, unlock/disable, forgot-PIN logout and secure-storage read failure. Android release APK builds and the latest iOS foundation build were still running/queued at the time of this note; no physical-device biometric or lifecycle test is claimed.
+- Android generated runners disable backup and cleartext traffic; iOS runner configuration includes the Face ID usage description. Signed iOS distribution was not run.
