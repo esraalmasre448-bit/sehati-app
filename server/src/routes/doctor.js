@@ -39,7 +39,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const fee=b.consultationFee==null?null:Number(b.consultationFee);
     const isAvailable=typeof b.isAvailable==='boolean'?b.isAvailable:null;
     const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
-    if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||/^https?:\\/\\//i.test(logoPath)))
+    if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||logoPath.startsWith('http://')||logoPath.startsWith('https://')))
       return res.status(400).json({error:'INVALID_LOGO_PATH',message:'مسار الشعار يجب أن يكون مساراً داخلياً تابعاً لحساب الطبيب.'});
     if((start!==null&&(start<0||start>23))||(end!==null&&(end<1||end>24))||(start!==null&&end!==null&&end<=start)||(slot!==null&&(slot<10||slot>180))||(capacity!==null&&(capacity<1||capacity>500))||(fee!==null&&(!Number.isFinite(fee)||fee<0||fee>100000000))||(b.yearsExperience!=null&&(!Number.isInteger(b.yearsExperience)||b.yearsExperience<0||b.yearsExperience>80)))
       return res.status(400).json({error:'VALIDATION_ERROR',message:'أوقات العمل أو سعة الحجوزات غير صحيحة.'});
