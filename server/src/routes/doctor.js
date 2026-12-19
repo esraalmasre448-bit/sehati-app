@@ -227,6 +227,7 @@ router.get('/doctor/patients/:patientId/health-profile',requireRole('doctor'),as
  try{
   const access=await query(`SELECT 1 FROM sehati.health_profile_shares hs
    WHERE hs.patient_id=$1 AND hs.doctor_id=$2 AND hs.revoked_at IS NULL AND hs.expires_at>now()
+   AND EXISTS(SELECT 1 FROM sehati.users pu WHERE pu.id=$1 AND pu.is_active=true AND pu.deleted_at IS NULL)
    AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.patient_id=$1 AND a.doctor_id=$2 AND a.status IN ('confirmed','done'))
    AND EXISTS(SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$2 AND dp.approved=true)
    AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=$2 AND sub.status='active'

@@ -282,3 +282,6 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added doctor-side authorization on every health-profile read. Revoked, expired, or otherwise ineligible access returns 403; profile fields are not exposed through the file-list endpoint.
 - Added patient grant/revoke controls and a doctor-side consent-gated profile viewer. PostgreSQL CI now exercises grant, authorized read, revocation and denial after revocation.
 - Device-level verification and any historical Firestore data migration are not included; no Firebase dependency was added to the new flow.
+
+
+- Security follow-up: account deletion now removes health-profile consent records, and doctor-side reads also require the patient account to remain active. This prevents a stale consent row from surviving anonymization.

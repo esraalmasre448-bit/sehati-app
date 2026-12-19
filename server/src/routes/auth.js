@@ -90,6 +90,7 @@ router.delete('/me',requireAuth,async(req,res,next)=>{
    catch(_){await client.query('ROLLBACK');return res.status(503).json({error:'STORAGE_DELETE_FAILED',message:'تعذر حذف أحد الملفات من التخزين. لم يُحذف الحساب؛ حاول مجدداً.'});}
   }
   await client.query('DELETE FROM sehati.medical_file_shares WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
+  await client.query('DELETE FROM sehati.health_profile_shares WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
   await client.query('DELETE FROM sehati.medical_files WHERE owner_user_id=$1 OR uploaded_by=$1',[account.id]);
   await client.query('DELETE FROM sehati.medical_file_uploads WHERE owner_user_id=$1 OR uploaded_by=$1',[account.id]);
   await client.query('DELETE FROM sehati.conversations WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
