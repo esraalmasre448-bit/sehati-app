@@ -11,13 +11,13 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Admin.kt | admin dashboard, account search, approval, subscriptions, renewals, audit logs, settings and monitoring | جزئي — major admin workflows are implemented and CI-tested; some operational/storage tools remain |
 | AdminPayment.kt | admin settings, contact/payment instructions, cash subscription grant, payment history and S3 QR upload/preview | جزئي — upload pipeline and doctor preview exist; live bucket operations await S3 configuration |
 | AdminPlus.kt | admin dashboard cash subscription grant, cancellation, renewal and history flows | جزئي — payment-provider verification and remaining edge cases need testing |
-| AdminTools.kt | admin overview, monitoring, audit-log viewer, notifications, settings and S3 asset upload controls | جزئي — live storage operations and public developer card remain unverified |
+| AdminTools.kt | admin overview, monitoring, audit-log viewer, notifications, settings and S3 asset upload controls | جزئي — live S3 bucket operations remain unverified; all active AdminTools screens have Flutter/API counterparts |
 | AppLock.kt | security/app_lock.dart; secure local PIN, PBKDF2 salted hash, five-attempt lockout, optional biometric unlock, lifecycle relock, forgot-PIN logout and fail-closed storage error handling | منقول بالكود واختبارات Flutter ناجحة؛ Android analyze + widget tests + release APK build + artifact upload نجحت على `3f39af74415b2360b7f121bbc3c37f1fa598bf72` (run `50515124251`). iOS foundation analyze + widget tests + unsigned build نجحت على `1aa4322e362969059e2207f8d3fa09b026a65962` (run `50513592905`) حيث كان كود AppLock موجوداً. اختبار البصمة/Face ID على أجهزة فعلية غير منفذ |
 | AuthScreen.kt | features/auth | جزئي — registration/login exists; full parity unverified |
 | Booking.kt | patient appointment_booking_page.dart; server appointments.js | جزئي |
 | Booking2.kt | patient appointment booking | جزئي — compare alternate booking rules |
 | ClinicBranches.kt | doctor_branches_page.dart; doctor routes | جزئي |
-| DevCard.kt | admin developer name, biography, HTTPS photo URL and S3 image upload pipeline | جزئي — live bucket and public developer card remain unverified |
+| DevCard.kt | DevCard composable declaration; no call site found in the Kotlin app. Active developer name/photo editing is in DevSettingsScreen and is moved to Flutter admin settings/S3 assets | غير مستخدم كشاشة فعلية في النسخة القديمة؛ لا توجد بطاقة عامة نشطة مثبتة لنقلها |
 | DoctorAnalytics.kt | doctor_analytics_page.dart; doctor analytics API | جزئي |
 | DoctorHome.kt | doctor_dashboard_page.dart | جزئي |
 | DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي |
