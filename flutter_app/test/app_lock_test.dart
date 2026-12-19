@@ -7,7 +7,7 @@ void main() {
   test('PIN length validation matches legacy range', () {
     expect(AppLockStore.validPin('123'), isFalse);
     expect(AppLockStore.validPin('1234'), isTrue);
-    expect(AppLockStore.validPin('a' * 32), isTrue);
-    expect(AppLockStore.validPin('a' * 33), isFalse);
+    expect(AppLockStore.validPin(List.filled(32, 'a').join()), isTrue);
+    expect(AppLockStore.validPin(List.filled(33, 'a').join()), isFalse);
   });
 }

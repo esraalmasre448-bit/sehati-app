@@ -132,12 +132,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   Future<void> _load() async {
     final enabled = await AppLockStore.isEnabled();
     if (!mounted) return;
-    setState(() {
-      _enabled = enabled;
-      _locked = enabled;
-      AppLockStore.enabledNotifier.value = enabled;
-      _ready = true;
-    });
+    AppLockStore.enabledNotifier.value = enabled;
+    if (!mounted) return;
+    setState(() { _enabled = enabled; _locked = enabled; _ready = true; });
   }
 
   @override
@@ -146,15 +143,6 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         state == AppLifecycleState.detached || state == AppLifecycleState.hidden) {
       if (_enabled && mounted) setState(() => _locked = true);
     }
-  }
-
-  Future<void> _refreshLockSettings() async {
-    final enabled = await AppLockStore.isEnabled();
-    if (!mounted) return;
-    setState(() {
-      _enabled = enabled;
-      _locked = enabled;
-    });
   }
 
   @override
