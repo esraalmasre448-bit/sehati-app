@@ -242,3 +242,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Eligible-doctor lookup and share creation now require a confirmed/completed appointment for the exact family member when a file belongs to a family member; the owner account's unrelated appointment is not enough.
 - Doctor file listing and download re-check active share consent, expiry, approved doctor status, active subscription and the matching patient/family-member appointment. Patient revocation immediately removes list/download access.
 - Added PostgreSQL HTTP integration coverage for patient-file sharing, doctor access, revocation, family file ownership and rejection of sharing without a matching family-member appointment. Actual file upload/download bytes remain dependent on configured S3-compatible storage.
+
+
+## Family booking and health-profile parity follow-up (2026-12-19)
+
+- Appointment booking now accepts an owned familyMemberId, validates ownership, stores it on the appointment and snapshots the family member name. Duplicate-booking checks distinguish the account holder from each managed family member.
+- Flutter appointment booking loads the patient's family list and lets the patient choose themselves or a managed family member.
+- Added PostgreSQL HTTP integration coverage for family health-profile create/read and a family-member appointment, which gates access to that family member's shared files.

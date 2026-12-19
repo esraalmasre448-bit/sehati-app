@@ -237,6 +237,11 @@ jobs:
           request POST /api/v1/family-members "$PATIENT_TOKEN" '{"name":"CI Family Member","relation":"child"}'
           expect 201 "create family member for medical file ownership"
           FAMILY_MEMBER_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" '{"bloodType":"O+","allergies":"CI allergy","conditions":"CI condition","medicalHistory":"CI history","surgeries":"","notes":"CI family profile","emergencyContact":"+963900000001"}'
+          expect 200 "save family member health profile"
+          request GET "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" ""
+          expect 200 "read family member health profile"
+          echo "$RESPONSE" | jq -e '.profile.bloodType == "O+" and .profile.allergies == "CI allergy" and .profile.emergencyContact == "+963900000001"' >/dev/null
           FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -At <<'SQL'
           INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
           VALUES (:'patient_id',NULL,:'patient_id','ci/medical/patient-file.pdf','CI Patient File','application/pdf',1234,'medical')
