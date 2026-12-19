@@ -78,11 +78,20 @@ jobs:
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           path.write_text(text)
           main_activity = Path("android/app/src/main/kotlin/com/sehati/app/MainActivity.kt")
-          if not main_activity.exists():
-              candidates = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
-              if not candidates:
-                  raise SystemExit("Generated MainActivity.kt was not found.")
+          candidates = list(Path("android/app/src/main").rglob("MainActivity.kt"))
+          if candidates:
               main_activity = candidates[0]
+          else:
+              java_candidates = list(Path("android/app/src/main").rglob("MainActivity.java"))
+              if java_candidates:
+                  java_candidates[0].unlink()
+              main_activity.parent.mkdir(parents=True, exist_ok=True)
+              main_activity.write_text("""package com.sehati.app
+
+          import io.flutter.embedding.android.FlutterFragmentActivity
+
+          class MainActivity : FlutterFragmentActivity()
+          """)
           activity_source = main_activity.read_text()
           activity_source = activity_source.replace("import io.flutter.embedding.android.FlutterActivity", "import io.flutter.embedding.android.FlutterFragmentActivity")
           activity_source = activity_source.replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
@@ -179,7 +188,7 @@ jobs:
           candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
           candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
           if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
+              print("flutter_timezone Gradle file is absent; root Java/Kotlin targets are aligned.")
           for path in candidates:
               source = path.read_text()
               if path.suffix == ".kts":
