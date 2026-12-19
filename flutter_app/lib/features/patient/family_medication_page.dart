@@ -385,5 +385,27 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
         }).toList());
       },
     ),
+    const Divider(height: 32),
+    const Text('سجل الجرعات والتنبيهات', style: TextStyle(fontWeight: FontWeight.bold)),
+    FutureBuilder<List<Map<String, dynamic>>>(
+      future: MedicationReminderService.getDoseLog(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Text('تعذر تحميل سجل الجرعات.');
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final entries = snapshot.data!.take(20).toList();
+        if (entries.isEmpty) return const Text('لا توجد إجراءات مسجلة بعد.');
+        return Column(children: entries.map((entry) {
+          final taken = entry['action'] == 'taken';
+          final at = DateTime.tryParse((entry['at'] ?? '').toString());
+          return ListTile(
+            dense: true,
+            leading: Icon(taken ? Icons.check_circle_outline : Icons.snooze, color: taken ? Colors.green : Colors.orange),
+            title: Text((entry['medicine'] ?? 'دواء').toString()),
+            subtitle: Text('${entry['dose'] ?? ''} • ${entry['time'] ?? ''} • ${at?.toLocal().toString().substring(0, 16) ?? ''}'),
+            trailing: Text(taken ? 'تم تناولها' : 'تأجيل'),
+          );
+        }).toList());
+      },
+    ),
   ]);
 }
