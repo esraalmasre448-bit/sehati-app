@@ -7,6 +7,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: PrivacyPage()));
     expect(find.text('سياسة الخصوصية'), findsOneWidget);
     expect(find.text('خصوصيتك مهمة'), findsOneWidget);
+    await tester.tap(find.text('مكان المعالجة والتخزين'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('واجهة طريق صحتي البرمجية المركزية'), findsOneWidget);
     expect(find.textContaining('Firebase'), findsNothing);
   });
