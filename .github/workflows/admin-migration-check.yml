@@ -386,12 +386,17 @@ jobs:
           SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled';
           SQL
           )"
+          remaining_active_subscriptions="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.subscriptions WHERE doctor_id=:'doctor_id' AND status='active';
+          SQL
+          )"
           audit_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -qAt <<'SQL'
           SELECT count(*) FROM sehati.audit_logs WHERE action='subscription.cancelled' AND entity_type='subscription' AND entity_id=:'sub_id';
           SQL
           )"
           test "$doctor_count" = "1"
           test "$subscription_count" = "1"
+          test "$remaining_active_subscriptions" = "0"
           test "$audit_count" = "1"
           echo "PASS PostgreSQL-backed admin integration flows"
 
