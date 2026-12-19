@@ -285,3 +285,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 
 
 - Security follow-up: account deletion now removes health-profile consent records, and doctor-side reads also require the patient account to remain active. This prevents a stale consent row from surviving anonymization.
+
+
+## Admin QR and developer image storage (2026-12-19)
+
+- Added authenticated, expiring S3-compatible upload sessions for payment QR and developer profile images. Uploads are limited to JPEG/PNG/WEBP, with a 2 MiB QR limit and 5 MiB developer image limit; server verifies the uploaded object's MIME type and exact byte count before activation.
+- The admin settings page can upload, preview, replace and delete both assets. Doctor renewal settings expose only a short-lived signed QR preview URL, never the underlying storage key.
+- If S3 credentials/configuration are absent, upload returns HTTP 503 and does not report success. No secrets were read, created or changed. Real bucket upload, replacement and deletion remain unverified until S3-compatible storage is configured.
