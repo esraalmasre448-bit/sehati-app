@@ -151,9 +151,9 @@ jobs:
           expect 200 "save admin payment and contact settings"
           request GET /api/v1/admin/settings/contact "$ADMIN_TOKEN" ""
           expect 200 "read admin developer settings"
+          echo "$RESPONSE" | jq -e '.settings.developer_name == "CI Developer" and .settings.developer_bio == "المطوّر والمسؤول عن تطوير التطبيق وتشغيله."' >/dev/null
           request POST /api/v1/admin/assets/presign "$ADMIN_TOKEN" '{"assetType":"payment_qr","mimeType":"image/png","sizeBytes":1024}'
           expect 503 "fail closed when S3 storage is not configured"
-          echo "$RESPONSE" | jq -e '.settings.developer_name == "CI Developer" and .settings.developer_bio == "المطوّر والمسؤول عن تطوير التطبيق وتشغيله."' >/dev/null
           request PUT /api/v1/admin/settings/contact "$ADMIN_TOKEN" '{"developerName":"CI Developer","developerBio":"CI bio","developerPhotoUrl":"http://insecure.example/photo.png"}'
           expect 400 "reject insecure developer photo URL"
           request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":100,"currency":"SYP"}'
