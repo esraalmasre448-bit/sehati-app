@@ -375,6 +375,26 @@ jobs:
 
           request POST "/api/v1/admin/renewal-requests/$RENEWAL_ID/confirm" "$ADMIN_TOKEN" '{}'
           expect 200 "confirm renewal request"
+          EXPIRED_SUBSCRIPTION_ID="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
+          INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency,created_at)
+          VALUES(:'doctor_id','CI expired plan','active',now()-interval '2 days',now()-interval '1 day',0,'SYP',now()+interval '1 minute')
+          RETURNING id;
+          SQL
+          )"
+          test -n "$EXPIRED_SUBSCRIPTION_ID"
+          request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
+          expect 200 "expire overdue subscriptions in admin overview"
+          echo "$RESPONSE" | jq -e '.overview.expired_subscriptions >= 1' >/dev/null
+          expired_status_count="$(psql "$DATABASE_URL" -v sub_id="$EXPIRED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='expired';
+          SQL
+          )"
+          expired_audit_count="$(psql "$DATABASE_URL" -v sub_id="$EXPIRED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.audit_logs WHERE action='subscription.expired' AND entity_id=:'sub_id';
+          SQL
+          )"
+          test "$expired_status_count" = "1"
+          test "$expired_audit_count" = "1"
           request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
           expect 200 "cancel subscription"
 
