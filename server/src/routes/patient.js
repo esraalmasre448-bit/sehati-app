@@ -127,6 +127,36 @@ router.put('/patients/me/profile', requireRole('patient'), async (req,res,next) 
     res.json({success:true});
   } catch(e){next(e);}
 });
+router.get('/favorites',requireRole('patient'),async(req,res,next)=>{
+  try{
+    const r=await query(`SELECT f.doctor_id AS "doctorId",u.id AS uid,u.full_name AS name,
+      s.name_ar AS specialty,dp.clinic_name AS "clinicName",dp.city,dp.address,
+      dp.profile_data->>'photo' AS photo,f.created_at AS "savedAt"
+      FROM sehati.patient_favorites f
+      JOIN sehati.users u ON u.id=f.doctor_id
+      JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
+      LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+      WHERE f.patient_id=$1 AND u.is_active=true AND dp.approved=true
+      ORDER BY f.created_at DESC`,[req.user.id]);
+    res.json({items:r.rows});
+  }catch(e){next(e);}
+});
+router.post('/favorites/:doctorId',requireRole('patient'),async(req,res,next)=>{
+  try{
+    if(req.params.doctorId===req.user.id)return res.status(400).json({error:'INVALID_FAVORITE',message:'لا يمكنك إضافة حسابك إلى المفضلة.'});
+    const doctor=await query("SELECT 1 FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.id=$1 AND u.role='doctor' AND u.is_active=true AND dp.approved=true",[req.params.doctorId]);
+    if(!doctor.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'الطبيب غير موجود أو غير معتمد.'});
+    await query('INSERT INTO sehati.patient_favorites(patient_id,doctor_id) VALUES($1,$2) ON CONFLICT(patient_id,doctor_id) DO NOTHING',[req.user.id,req.params.doctorId]);
+    res.status(201).json({success:true,doctorId:req.params.doctorId});
+  }catch(e){next(e);}
+});
+router.delete('/favorites/:doctorId',requireRole('patient'),async(req,res,next)=>{
+  try{
+    const r=await query('DELETE FROM sehati.patient_favorites WHERE patient_id=$1 AND doctor_id=$2',[req.user.id,req.params.doctorId]);
+    if(!r.rowCount)return res.status(404).json({error:'FAVORITE_NOT_FOUND',message:'الطبيب غير موجود في المفضلة.'});
+    res.json({success:true});
+  }catch(e){next(e);}
+});
 router.get('/family-members', requireRole('patient'), async(req,res,next)=>{
   try { const r=await query('SELECT id,full_name AS name,relation,birth_date AS "birthDate",gender,created_at AS "createdAt" FROM sehati.family_members WHERE owner_user_id=$1 ORDER BY created_at DESC',[req.user.id]);res.json({items:r.rows});}
   catch(e){next(e);}

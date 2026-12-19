@@ -262,3 +262,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 
 - Added authenticated owner-scoped family member editing (name and relationship) to the central PostgreSQL API and Flutter family list. The edit endpoint rejects empty/oversized values and prevents doctors or other patients from modifying another account's family members.
 - Added PostgreSQL-backed CI assertions for successful owner update and forbidden doctor update. Family member deletion remains owner-scoped; health profile and appointment linkage continue to use the same family member ID.
+
+
+## Patient favorites central API (2026-12-19)
+
+- Replaced the Flutter favorites data calls' previously missing server endpoints with PostgreSQL-backed list/add/remove routes. Only active, approved doctor accounts can be saved or returned; the patient can only modify their own list, duplicate additions are idempotent, and self-favoriting is rejected.
+- Added migration 018 and CI integration assertions for list, add, persistence, remove and missing-item behavior.
+- Fixed the family-member CI test ordering so the created member ID is captured before update and health-profile assertions.
