@@ -76,3 +76,36 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 ## Build evidence boundary
 
 A previously successful signed APK run was recorded for baseline commit `a1f850e140daf1adf1bd83b800c6fd54d58b43aa`. That is not evidence that later review changes, this audit, or the final migration build passed. Only the exact workflow run and artifact tied to the final branch commit can certify the final APK.
+
+## Admin/developer migration update (2026-12-19)
+
+Scope: Kotlin sources `Admin.kt`, `AdminPlus.kt`, `AdminPayment.kt`, `AdminTools.kt`, `DevCard.kt`, and `Renewal.kt`, compared with the centralized PostgreSQL/Express API and Flutter implementation on `migration/ios-flutter-bootstrap`.
+
+| Capability | Current implementation | Status / verification |
+|---|---|---|
+| Admin authorization | `requireAuth` + `requireRole('admin')` applied to all `/admin/*` routes in the admin router | Implemented in source; 403 integration tests for patient/doctor not yet run |
+| Existing doctor list/approval | Preserved and audited | Existing behavior retained; not re-tested in this change |
+| Admin overview/stats | Counts patients, doctors, clinics, appointments, today's appointments and role distribution | Implemented in API source; DB execution not yet verified |
+| Account search | Searches full name or exact account UUID; returns doctor approval and latest subscription metadata | Implemented in API and Flutter source; UI runtime not yet verified |
+| Cash subscription grant | Accepts months/paymentMethod=cash while retaining planName/amount/currency compatibility; inserts subscription, payment and audit in one transaction | Implemented in API source; transaction failure tests not yet run |
+| Subscription cancellation | Changes subscription status to cancelled; does not delete user/account data | Implemented in API source; persistence test not yet run |
+| Subscription history | Reads subscription, payment and latest audit actor details | Implemented in API source; DB execution not yet verified |
+| Renewal requests | Doctor-owned POST/GET; admin list/confirm/reject; confirmation writes subscription, payment, request decision, audit and doctor notification in one DB transaction | Implemented in API source; rollback and concurrency tests not yet run |
+| Duplicate pending renewal | Partial unique index allows at most one pending request per doctor | Added in migration 012; migration not yet applied |
+| Contact/payment settings | Admin GET/PUT; doctor read-only GET; text settings stored in app_settings JSONB | Implemented in API and Flutter source; end-to-end verification pending |
+| Monitoring | Returns database connectivity and user counts only; no message or prescription content selected | Implemented in API source; response contract test not yet run |
+| Audit log API | Paginated GET endpoint | Implemented in API source; Flutter audit-log viewer not implemented |
+| New-user admin notification | Registration transaction inserts a notification for every admin for each new patient/doctor | Implemented in auth source; registration integration test not yet run |
+| Flutter admin center | Four tabs: overview, accounts, subscriptions, monitoring; renewal and settings screens linked from menu | Source added; flutter analyze/test and device interaction not yet verified |
+| Doctor renewal UI | Contact actions, WhatsApp, copy Sham Cash code, duration, declared amount and request history | Source added; device interaction not yet verified |
+| Developer profile image | No upload flow implemented; S3-backed storage is not configured/verified | Not migrated |
+| QR image upload | Deliberately deferred until server-side S3 storage is configured | Deferred by scope |
+| Developer audit/history UI | API exists for audit logs, but no dedicated Flutter viewer | Partial |
+
+### Migration 012
+
+`database/migrations/012_admin_renewals_settings.sql` creates `sehati.renewal_requests` and `sehati.app_settings`, including status/amount/month constraints, query indexes and a partial unique index for one pending renewal per doctor. It is idempotent through `IF NOT EXISTS` and records its schema version. It has been committed but **has not been applied to any database**.
+
+### Test evidence boundary
+
+No claim is made that `flutter analyze`, `flutter test`, server syntax checks, database migrations, 403 role tests, transaction rollback tests, cancellation retention tests, monitoring privacy tests, or audit coverage tests have passed. GitHub Actions runs were observed starting for the Flutter changes; final conclusions must be based on their completed results. No deployment was performed.
