@@ -19,6 +19,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   final medicine = TextEditingController();
   final dose = TextEditingController();
   final time = TextEditingController();
+  DateTime? medicationEndDate;
   List<Map<String, dynamic>> familyMembers = [];
   String? medicationFamilyId;
   bool busy = false;
@@ -68,6 +69,12 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
             id: id,
             medicine: (plan['medicine'] ?? 'دواء').toString(),
             time: (plan['time'] ?? '08:00').toString(),
+            times: MedicationReminderService.parseTimes(plan['times'] ?? plan['time']),
+            dose: (plan['dose'] ?? '').toString(),
+            endDate: plan['endDate']?.toString(),
+            times: MedicationReminderService.parseTimes(plan['times'] ?? plan['time']),
+            dose: (plan['dose'] ?? '').toString(),
+            endDate: plan['endDate']?.toString(),
           );
         } catch (_) {}
       }
@@ -89,6 +96,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
             id: local['id'].toString(),
             medicine: (local['medicine'] ?? 'دواء').toString(),
             time: (local['time'] ?? '08:00').toString(),
+            times: MedicationReminderService.parseTimes(local['times'] ?? local['time']),
+            dose: (local['dose'] ?? '').toString(),
+            endDate: local['endDate']?.toString(),
           );
         }
       }
@@ -134,11 +144,12 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     final m = medicine.text.trim();
     final d = dose.text.trim();
     final t = time.text.trim();
+    final times = MedicationReminderService.parseTimes(t);
     if (m.isEmpty || d.isEmpty || t.isEmpty) {
       setState(() => message = 'أدخل اسم الدواء والجرعة والوقت.');
       return;
     }
-    if (!_validTime(t)) {
+    if (times.isEmpty) {
       setState(() => message = 'اكتب الوقت بصيغة 08:30.');
       return;
     }
@@ -148,7 +159,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
       'id': localId,
       'medicine': m,
       'dose': d,
-      'time': t,
+      'time': times.join(', '),
+      'times': times,
+      'endDate': medicationEndDate == null ? '' : medicationEndDate!.toIso8601String().substring(0, 10),
       'active': true,
       'archived': false,
       'familyMemberId': medicationFamilyId,
@@ -157,10 +170,11 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     try {
       // Save and schedule on-device before attempting any server request.
       await MedicationReminderService.savePlan(localPlan);
-      await MedicationReminderService.schedule(id: localId, medicine: m, time: t);
+      await MedicationReminderService.schedule(id: localId, medicine: m, time: t, times: times, dose: d, endDate: localPlan['endDate']?.toString());
       medicine.clear();
       dose.clear();
       time.clear();
+      medicationEndDate = null;
       if (mounted) {
         setState(() => message = 'تم حفظ الدواء والتنبيه على هذا الجهاز. يعملان بدون إنترنت.');
       }
@@ -219,7 +233,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
         'time': reminderTime.isNotEmpty ? reminderTime : (existing?['time'] ?? '08:00'),
       });
       if (active && !archived) {
-        await MedicationReminderService.schedule(id: id, medicine: medicineName, time: reminderTime);
+        await MedicationReminderService.schedule(id: id, medicine: medicineName, time: reminderTime, times: MedicationReminderService.parseTimes(existing?['times'] ?? reminderTime), dose: (existing?['dose'] ?? '').toString(), endDate: existing?['endDate']?.toString());
       } else {
         await MedicationReminderService.cancel(id);
       }
@@ -315,7 +329,16 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     const SizedBox(height: 8),
     TextField(controller: dose, decoration: const InputDecoration(labelText: 'الجرعة')),
     const SizedBox(height: 8),
-    TextField(controller: time, decoration: const InputDecoration(labelText: 'وقت التناول (مثال 08:00)')),
+    TextField(controller: time, decoration: const InputDecoration(labelText: 'أوقات التناول (مثال 08:00, 14:00, 20:00)')),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      onPressed: busy ? null : () async {
+        final selected = await showDatePicker(context: context, initialDate: medicationEndDate ?? DateTime.now().add(const Duration(days: 30)), firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
+        if (selected != null && mounted) setState(() => medicationEndDate = selected);
+      },
+      icon: const Icon(Icons.event),
+      label: Text(medicationEndDate == null ? 'تاريخ انتهاء الخطة (اختياري)' : 'تنتهي في ${medicationEndDate!.year}-${medicationEndDate!.month.toString().padLeft(2,'0')}-${medicationEndDate!.day.toString().padLeft(2,'0')}'),
+    ),
     const SizedBox(height: 8),
     DropdownButtonFormField<String?>(
       initialValue: medicationFamilyId,
@@ -350,7 +373,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
           return Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.medication)),
             title: Text(medicineName),
-            subtitle: Text('${plan['dose'] ?? ''} • $reminderTime${owner.isNotEmpty ? ' • $owner' : ''}${archived ? ' • مؤرشف' : ''}'),
+            subtitle: Text('${plan['dose'] ?? ''} • $reminderTime${(plan['endDate'] ?? '').toString().isNotEmpty ? ' • حتى ${plan['endDate']}' : ''}${owner.isNotEmpty ? ' • $owner' : ''}${archived ? ' • مؤرشف' : ''}'),
             trailing: archived
               ? const Icon(Icons.archive_outlined)
               : Switch(
