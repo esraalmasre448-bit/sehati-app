@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../../data/sehati_data.dart';
 
@@ -39,8 +40,9 @@ class _ConversationPageState extends State<ConversationPage>{
 class NotificationsPage extends StatefulWidget {const NotificationsPage({super.key});@override State<NotificationsPage> createState()=>_NotificationsPageState();}
 class _NotificationsPageState extends State<NotificationsPage>{
  late Future<List<Map<String,dynamic>>> future;
- @override void initState(){super.initState();future=SehatiData.notifications().first;}
- void reload()=>setState(()=>future=SehatiData.notifications().first);
+ @override void initState(){super.initState();future=_load();}
+ Future<List<Map<String,dynamic>>> _load()async{final rows=await SehatiData.notifications().first;for(final n in rows){final data=n['data'];if(n['readAt']==null&&data is Map&&data['soundKey']=='booking_accepted'){BookingSoundCues.playNotificationOnce((n['id']??'').toString(),'booking_accepted');}}return rows;}
+ void reload()=>setState(()=>future=_load());
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإشعارات'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
   if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());

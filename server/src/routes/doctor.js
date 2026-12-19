@@ -3,6 +3,19 @@ import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router=Router();
 router.use(requireAuth);
+function normalizeWorkingHours(value){
+  if(value==null)return {};
+  if(typeof value!=='object'||Array.isArray(value))throw new Error('invalid schedule');
+  const result={};
+  for(const [day,entry] of Object.entries(value)){
+    if(!/^[1-7]$/.test(day)||!entry||typeof entry!=='object'||Array.isArray(entry))throw new Error('invalid day');
+    if(entry.enabled===false){result[day]={enabled:false};continue;}
+    const startHour=Number(entry.startHour),endHour=Number(entry.endHour),slotMinutes=Number(entry.slotMinutes??30),dailyCapacity=Number(entry.dailyCapacity??30);
+    if(!Number.isInteger(startHour)||startHour<0||startHour>23||!Number.isInteger(endHour)||endHour<1||endHour>24||endHour<=startHour||!Number.isInteger(slotMinutes)||slotMinutes<10||slotMinutes>180||!Number.isInteger(dailyCapacity)||dailyCapacity<1||dailyCapacity>500)throw new Error('invalid hours');
+    result[day]={enabled:true,startHour,endHour,slotMinutes,dailyCapacity};
+  }
+  return result;
+}
 
 router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   try{
@@ -10,7 +23,8 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       s.name_ar AS specialty,dp.bio,dp.license_number AS "licenseNumber",dp.years_experience AS "yearsExperience",
       dp.approved,dp.approval_status AS "approvalStatus",dp.city,dp.address,dp.clinic_name AS "clinicName",
       dp.consultation_fee AS "consultationFee",dp.start_hour AS "startHour",dp.end_hour AS "endHour",
-      dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays"
+      dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays",
+      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable"
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.id=$1`,[req.user.id]);
     res.json({profile:r.rows[0]||null});
@@ -23,6 +37,10 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const start=Number.isInteger(b.startHour)?b.startHour:null,end=Number.isInteger(b.endHour)?b.endHour:null;
     const slot=Number.isInteger(b.slotMinutes)?b.slotMinutes:null,capacity=Number.isInteger(b.dailyCapacity)?b.dailyCapacity:null;
     const fee=b.consultationFee==null?null:Number(b.consultationFee);
+    const isAvailable=typeof b.isAvailable==='boolean'?b.isAvailable:null;
+    const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
+    if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||/^https?:\\/\\//i.test(logoPath)))
+      return res.status(400).json({error:'INVALID_LOGO_PATH',message:'مسار الشعار يجب أن يكون مساراً داخلياً تابعاً لحساب الطبيب.'});
     if((start!==null&&(start<0||start>23))||(end!==null&&(end<1||end>24))||(start!==null&&end!==null&&end<=start)||(slot!==null&&(slot<10||slot>180))||(capacity!==null&&(capacity<1||capacity>500))||(fee!==null&&(!Number.isFinite(fee)||fee<0||fee>100000000))||(b.yearsExperience!=null&&(!Number.isInteger(b.yearsExperience)||b.yearsExperience<0||b.yearsExperience>80)))
       return res.status(400).json({error:'VALIDATION_ERROR',message:'أوقات العمل أو سعة الحجوزات غير صحيحة.'});
     if(b.specialtyId){
@@ -36,14 +54,18 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       consultation_fee=COALESCE($9,consultation_fee),start_hour=COALESCE($10,start_hour),
       end_hour=COALESCE($11,end_hour),slot_minutes=COALESCE($12,slot_minutes),
       daily_capacity=COALESCE($13,daily_capacity),
-      work_days=CASE WHEN $14::boolean THEN $15::smallint[] ELSE work_days END,updated_at=now()
+      work_days=CASE WHEN $14::boolean THEN $15::smallint[] ELSE work_days END,
+      is_available=COALESCE($16::boolean,is_available),
+      logo_path=CASE WHEN $17::boolean THEN $18::text ELSE logo_path END,
+      availability_updated_at=CASE WHEN $16::boolean IS NULL THEN availability_updated_at ELSE now() END,
+      updated_at=now()
       WHERE user_id=$1`,[req.user.id,b.specialtyId||null,b.bio==null?null:String(b.bio).slice(0,5000),
         b.licenseNumber==null?null:String(b.licenseNumber).slice(0,120),
         Number.isInteger(b.yearsExperience)?b.yearsExperience:null,
         b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),
         b.clinicName==null?null:String(b.clinicName).slice(0,160),
         fee,start,end,slot,capacity,
-        Array.isArray(b.workDays),workDays]);
+        Array.isArray(b.workDays),workDays,isAvailable,logoPath!==undefined,logoPath??null]);
     res.json({success:true,approvalStatus:'pending_or_existing'});
   }catch(e){next(e);}
 });
@@ -81,19 +103,21 @@ router.get('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
 router.post('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
  try{
   const b=req.body||{},name=String(b.name||'').trim().slice(0,160),city=String(b.city||'').trim().slice(0,100),address=String(b.address||'').trim().slice(0,1000),phone=String(b.phone||'').trim().slice(0,32);
+  let workingHours;try{workingHours=normalizeWorkingHours(b.workingHours);}catch(_){return res.status(400).json({error:'INVALID_WORKING_HOURS',message:'جدول دوام الفرع غير صالح.'});}
   const lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
   if(!city||!address||(lat!==null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(lng!==null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(lat===null)!==(lng===null))
    return res.status(400).json({error:'VALIDATION_ERROR',message:'المدينة والعنوان والإحداثيات الصحيحة مطلوبة.'});
   const client=await pool.connect();try{await client.query('BEGIN');const primary=b.isPrimary===true; if(primary)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
    const r=await client.query(`INSERT INTO sehati.doctor_branches(doctor_id,name,city,address,latitude,longitude,phone,is_primary,working_hours)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
-    [req.user.id,name||null,city,address,lat,lng,phone||null,primary,JSON.stringify(b.workingHours||{})]);await client.query('COMMIT');res.status(201).json({item:r.rows[0]});
+    [req.user.id,name||null,city,address,lat,lng,phone||null,primary,JSON.stringify(workingHours)]);await client.query('COMMIT');res.status(201).json({item:r.rows[0]});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
  }catch(e){next(e);}
 });
 router.put('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>{
  try{
   const b=req.body||{},lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
+  let workingHours=null;try{if(b.workingHours!=null)workingHours=normalizeWorkingHours(b.workingHours);}catch(_){return res.status(400).json({error:'INVALID_WORKING_HOURS',message:'جدول دوام الفرع غير صالح.'});}
   if((b.latitude!=null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(b.longitude!=null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(b.latitude!=null||b.longitude!=null)&&((b.latitude==null)!==(b.longitude==null)))
    return res.status(400).json({error:'INVALID_COORDINATES',message:'إحداثيات الموقع غير صحيحة.'});
   const client=await pool.connect();try{await client.query('BEGIN');if(b.isPrimary===true)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
@@ -101,7 +125,7 @@ router.put('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>{
     latitude=CASE WHEN $6::boolean THEN $7 ELSE latitude END,longitude=CASE WHEN $6::boolean THEN $8 ELSE longitude END,
     phone=COALESCE($9,phone),is_primary=COALESCE($10,is_primary),working_hours=COALESCE($11::jsonb,working_hours),updated_at=now()
     WHERE id=$1 AND doctor_id=$2 RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
-    [req.params.id,req.user.id,b.name==null?null:String(b.name).slice(0,160),b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),b.latitude!=null||b.longitude!=null,lat,lng,b.phone==null?null:String(b.phone).slice(0,32),typeof b.isPrimary==='boolean'?b.isPrimary:null,b.workingHours==null?null:JSON.stringify(b.workingHours)]);
+    [req.params.id,req.user.id,b.name==null?null:String(b.name).slice(0,160),b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),b.latitude!=null||b.longitude!=null,lat,lng,b.phone==null?null:String(b.phone).slice(0,32),typeof b.isPrimary==='boolean'?b.isPrimary:null,workingHours==null?null:JSON.stringify(workingHours)]);
    if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'NOT_FOUND',message:'الفرع غير موجود.'});}
    await client.query('COMMIT');res.json({item:r.rows[0]});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../patient/communication_pages.dart';
 import 'doctor_profile_page.dart';
@@ -18,19 +20,23 @@ class DoctorDashboardPage extends StatefulWidget {
 class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
   final ApiClient api=ApiClient();
   late Future<List<Map<String,dynamic>>> appointments;
+  Timer? _bookingPoll;
+  final Set<String> _knownPendingIds=<String>{};
+  bool _pendingBaselineReady=false,_polling=false;
   late Future<Map<String,dynamic>> queue;
   String get _today {final d=DateTime.now();return '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';}
-  @override void initState(){super.initState();appointments=_load();queue=_loadQueue();}
+  @override void initState(){super.initState();appointments=_load();queue=_loadQueue();appointments.then((rows){_knownPendingIds.addAll(rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()));_pendingBaselineReady=true;}).catchError((_){_pendingBaselineReady=true;});_bookingPoll=Timer.periodic(const Duration(seconds:25),(_)=>_pollNewBookingRequests());}
   Future<Map<String,dynamic>> _loadQueue()async{final r=await api.get('/api/v1/doctor/queues',query:{'date':_today});return r['queue'] is Map<String,dynamic>?Map<String,dynamic>.from(r['queue']):<String,dynamic>{'currentNumber':0,'lastNumber':0,'items':[]};}
   Future<void> _advanceQueue()async{try{final r=await api.post('/api/v1/doctor/queues/next',body:{'date':_today});final item=r['item'];if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(item is Map?'تم استدعاء ${item['patientName']??'المريض'} — الدور ${item['number']}':(r['message']??'لا يوجد مريض تالٍ').toString())));_refresh();}}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث الطابور.')));}}
   Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctor/appointments');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
   void _refresh()=>setState((){appointments=_load();queue=_loadQueue();});
+  Future<void> _pollNewBookingRequests()async{if(_polling)return;_polling=true;try{final rows=await _load();final ids=rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()).where((id)=>id.isNotEmpty).toSet();if(_pendingBaselineReady&&ids.difference(_knownPendingIds).isNotEmpty){unawaited(BookingSoundCues.play('doctor_new_booking_request'));}_knownPendingIds..clear()..addAll(ids);_pendingBaselineReady=true;if(mounted)setState(()=>appointments=Future.value(rows));}catch(_){}finally{_polling=false;}}
   Future<void> _change(String id,String status)async{
     try{await api.patch('/api/v1/doctor/appointments/$id/status',body:{'status':status});if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث حالة الموعد.')));_refresh();}}
     on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
     catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر التحديث.')));}
   }
-  @override void dispose(){api.close();super.dispose();}
+  @override void dispose(){_bookingPoll?.cancel();api.close();super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('لوحة الطبيب'),actions:[IconButton(tooltip:'تجديد الاشتراك',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorRenewalPage())),icon:const Icon(Icons.autorenew)),IconButton(tooltip:'طلبات الحجز الجديدة',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorBookingRequestsPage())),icon:const Icon(Icons.event_note_outlined)),IconButton(tooltip:'الوصفات التي أصدرتها',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorPrescriptionsPage())),icon:const Icon(Icons.receipt_long_outlined)),IconButton(tooltip:'الإحصائيات',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorAnalyticsPage())),icon:const Icon(Icons.analytics_outlined)),IconButton(tooltip:'الإشعارات',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const NotificationsPage())),icon:const Icon(Icons.notifications_none)),IconButton(tooltip:'المحادثات',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationListPage(userId:widget.userId))),icon:const Icon(Icons.chat_bubble_outline)),IconButton(tooltip:'ملف الطبيب',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorProfilePage())),icon:const Icon(Icons.medical_information_outlined)),IconButton(onPressed:widget.onLogout,icon:const Icon(Icons.logout),tooltip:'تسجيل الخروج')]),
     body:FutureBuilder<List<Map<String,dynamic>>>(future:appointments,builder:(context,s){

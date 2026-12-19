@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 
 class AppointmentBookingPage extends StatefulWidget {
@@ -23,20 +24,22 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
       final data=await api.post('/api/v1/appointments',body:{'doctorId':doctorId,'date':date,'visitType':visitType,'note':note.text.trim()});
       final status=(data['status']??'').toString();
       final messages={'OK':'تم إرسال طلب الحجز. رقم دورك: ${data['number']??'-'}، الساعة: ${data['time']??'-'}','EXIST':'لديك حجز مؤكد مسبقاً. رقم الدور: ${data['number']??'-'}','PENDING_EXIST':'لديك طلب حجز قيد المراجعة. رقم الدور: ${data['number']??'-'}','DAY_OFF':'الطبيب لا يستقبل في هذا اليوم.','CAPACITY':'اكتمل عدد المراجعين لهذا اليوم.','FULL':'لا توجد مواعيد متاحة في هذا اليوم.','DOCTOR_UNAVAILABLE':'الطبيب غير متاح للحجز حالياً.'};
+      if(status=='OK')BookingSoundCues.play('booking_created');
       if(mounted)setState(()=>result=messages[status]??'تم استلام الرد: $status');
     }on ApiException catch(e){if(mounted)setState(()=>result=e.message);}
     catch(_){if(mounted)setState(()=>result='تعذر الاتصال بخادم صحتي.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('حجز موعد')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  @override Widget build(BuildContext context){final doctorAvailable=widget.doctor['available']!=false;return Scaffold(appBar:AppBar(title:const Text('حجز موعد')),body:ListView(padding:const EdgeInsets.all(18),children:[
     Text((widget.doctor['name']??'الطبيب').toString(),style:Theme.of(context).textTheme.titleLarge),
     Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}'),
     const SizedBox(height:18),const Text('اختر تاريخ الزيارة'),const SizedBox(height:8),
     OutlinedButton.icon(onPressed:busy?null:()async{final today=DateTime.now();final picked=await showDatePicker(context:context,initialDate:selected.isBefore(DateTime(today.year,today.month,today.day))?today:selected,firstDate:DateTime(today.year,today.month,today.day),lastDate:DateTime(today.year+1,today.month,today.day),locale:const Locale('ar'));if(picked!=null)setState(()=>selected=picked);},icon:const Icon(Icons.calendar_month),label:Text('${selected.day}/${selected.month}/${selected.year}')),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:visitType,decoration:const InputDecoration(labelText:'نوع الزيارة'),items:const[DropdownMenuItem(value:'CONSULTATION',child:Text('استشارة')),DropdownMenuItem(value:'FOLLOW_UP',child:Text('متابعة'))],onChanged:busy?null:(v)=>setState(()=>visitType=v??'CONSULTATION')),
     const SizedBox(height:12),TextField(controller:note,maxLines:3,maxLength:300,decoration:const InputDecoration(labelText:'ملاحظة للطبيب (اختياري)')),
-    const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:book,icon:const Icon(Icons.event_available),label:Text(busy?'جارٍ إرسال الطلب...':'إرسال طلب الحجز')),
+    const SizedBox(height:12),if(!doctorAvailable)const Padding(padding:EdgeInsets.only(bottom:10),child:Text('الطبيب غير متاح لاستقبال الحجوزات حالياً.')),
+    FilledButton.icon(onPressed:busy||!doctorAvailable?null:book,icon:const Icon(Icons.event_available),label:Text(busy?'جارٍ إرسال الطلب...':'إرسال طلب الحجز')),
     if(result.isNotEmpty)Padding(padding:const EdgeInsets.only(top:16),child:Text(result,style:const TextStyle(fontWeight:FontWeight.w600))),
     const SizedBox(height:10),const Text('إرسال الطلب لا يعني تأكيد الموعد؛ ينتظر موافقة الطبيب.',style:TextStyle(color:Colors.blueGrey,fontSize:12)),
-  ]));
+  ]));}
 }

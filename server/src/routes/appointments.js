@@ -23,7 +23,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     }
     await client.query('BEGIN');
     const doctorResult=await client.query(`
-      SELECT u.id,u.full_name,dp.approved,dp.city,dp.address,dp.clinic_name,
+      SELECT u.id,u.full_name,dp.approved,dp.is_available,dp.city,dp.address,dp.clinic_name,
              COALESCE(dp.work_days,'{}'::smallint[]) AS work_days,
              COALESCE(dp.daily_capacity,30) AS capacity,
              COALESCE(dp.start_hour,9) AS start_hour,
@@ -34,7 +34,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       WHERE u.id=$1 AND u.role='doctor' AND u.is_active=true FOR UPDATE OF u,dp`,[doctorId]);
     const doctor=doctorResult.rows[0];
-    if(!doctor||!doctor.approved||!doctor.subscription_active){
+    if(!doctor||!doctor.approved||!doctor.is_available||!doctor.subscription_active){
       await client.query('ROLLBACK');
       return res.status(409).json({status:'DOCTOR_UNAVAILABLE',message:'الطبيب غير متاح للحجز حالياً.'});
     }
@@ -68,8 +68,11 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
        beneficiaryName||p.full_name,doctor.full_name,doctor.clinic_name,doctor.address]);
     await client.query('UPDATE sehati.daily_queues SET last_number=$3,updated_at=now() WHERE doctor_id=$1 AND queue_date=$2',[doctorId,date,next]);
     await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-      VALUES($1,'طلب حجز جديد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text))`,
+      VALUES($1,'طلب حجز جديد',$2,jsonb_build_object('type','appointment','event','doctor_new_booking_request','soundKey','doctor_new_booking_request','appointmentId',$3::text))`,
       [doctorId,'طلب حجز جديد من '+p.full_name+' بتاريخ '+date,inserted.rows[0].id]);
+    await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
+      VALUES($1,'تم استلام طلب الحجز',$2,jsonb_build_object('type','appointment','event','booking_created','soundKey','booking_created','appointmentId',$3::text))`,
+      [req.user.id,'تم استلام طلب حجزك لدى '+doctor.full_name+' بتاريخ '+date,inserted.rows[0].id]);
     await client.query('COMMIT');
     return res.status(201).json({status:'OK',appointmentId:inserted.rows[0].id,number:next,time:timeLabel(slot),date});
   }catch(error){await client.query('ROLLBACK').catch(()=>{});next(error);}
@@ -165,8 +168,10 @@ router.patch('/doctor/appointments/:id/status',requireRole('doctor'),async(req,r
     if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND_OR_INVALID_TRANSITION',message:'الموعد غير موجود أو لا يمكن تغيير حالته.'});
     const labels={confirmed:'تم تأكيد موعدك.',cancelled:'تم إلغاء موعدك.',done:'تم إنهاء الزيارة.',rejected:'تم رفض طلب الموعد.',no_show:'تم تسجيل عدم الحضور.'};
     await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-      VALUES($1,'تحديث الموعد',$2,jsonb_build_object('type','appointment','appointmentId',$3::text,'status',$4::text))`,
-      [r.rows[0].patientId,labels[status],r.rows[0].id,status]);
+      VALUES($1,$2,$3,jsonb_build_object('type','appointment','appointmentId',$4::text,'status',$5::text,
+        'event',CASE WHEN $5='confirmed' THEN 'booking_accepted' ELSE 'appointment_status' END,
+        'soundKey',CASE WHEN $5='confirmed' THEN 'booking_accepted' ELSE 'appointment_status' END))`,
+      [r.rows[0].patientId,status==='confirmed'?'تم قبول الحجز':'تحديث الموعد',labels[status],r.rows[0].id,status]);
     res.json({item:r.rows[0]});
   }catch(e){next(e);}
 });

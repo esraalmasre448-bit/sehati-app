@@ -65,7 +65,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 
 1. **Specialty discovery UI:** catalog contains exactly 83 entries and existing Arabic aliases; current DoctorsPage still uses a dark-blue/grouped layout, not the requested light-purple 3-column card design. Required 12-item default order, working chips, real unread badge and bottom navigation are not all implemented.
 2. **Specialty assets:** build restores original `sp_*.png` files from Kotlin and `icons.zip`; the requested 12 new 3D transparent PNG illustrations are not present as dedicated generated assets.
-3. **Doctor/clinic:** dashboard includes pending booking requests with accept/reject actions, queue, branches, analytics, profile and clinical actions. A dedicated new-request screen is now implemented; complete clinic availability/schedule parity and doctor logo remain incomplete. Doctor-issued prescriptions now have a list and doctor-only hide action.
+3. **Doctor/clinic:** dashboard includes pending booking requests with accept/reject actions, queue, branches, analytics, profile and clinical actions. The doctor profile now persists weekly schedule, explicit booking availability and a path-only logo reference; branch weekly schedules are editable and API-validated. Doctor-issued prescriptions have a list and doctor-only hide action.
 4. **Patient:** family profiles, health profile, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments have Flutter counterparts. Prescription hiding is now one-sided: patient deletion only sets patient_deleted_at and doctor deletion only sets doctor_deleted_at, with migration 010 and separate API/UI actions. Other CRUD, sharing and authorization flows still need full parity tests.
 5. **Notifications/audio:** server creates notification rows for bookings/status changes, but actual FCM/APNs delivery is not verified. Booking/acceptance/new-request audio cues are not verified or implemented as a complete flow.
 6. **Admin/developer:** current admin page/API only supports doctor listing/status and subscription creation. Payment/QR verification, renewal queue, audit/history, settings, notification management and complete developer account management are missing.
@@ -113,3 +113,21 @@ No claim is made that `flutter analyze`, `flutter test`, server syntax checks, d
 ### Follow-up CI observation
 
 A GitHub Actions run against Flutter commit `64cff3dc0cb6f33854429700df886a2f21da3a15` completed its Android analyze step with one fatal analyzer error: duplicate declaration of `ApiClient.put` at `lib/core/api/api_client.dart:23`. The duplicate declaration was removed in commit `2e8efbd9545edc9475565c1dbb6b2e579a2e6378`. The earlier run's widget tests and APK build were skipped because analysis failed. This correction has **not yet been verified by a completed run on the corrected branch head**. A dedicated validation workflow was added in commit `45cb7e2ab437e959868fe402f779f7714a27e94b`; no status checks were returned for that commit at audit time.
+
+
+## Doctor and clinic migration batch 1 (2026-12-19)
+
+Scope: `DoctorHome.kt`, `DoctorProfileUi.kt`, `WorkDays.kt`, `ClinicBranches.kt`, `Booking.kt`, and `Booking2.kt`, compared against the Flutter doctor/clinic pages and PostgreSQL API.
+
+| Capability | Implementation in this batch | Evidence / boundary |
+|---|---|---|
+| Doctor logo | `doctor_profiles.logo_path` stores a validated account-scoped relative storage key; profile API and Flutter profile editor read/write the path | Migration 013 and PostgreSQL CI round-trip. No upload endpoint or file bytes are created; actual image storage/display waits for storage configuration |
+| Global weekly schedule | Doctor profile retains days 1–7, start/end hours, slot duration and daily capacity | Existing doctor profile API query/update is exercised against PostgreSQL 16 by CI |
+| Branch schedules | Each branch's `working_hours` JSON stores enabled weekdays, hours, slot duration and capacity; API validates shape/ranges; Flutter can create and edit the schedule | CI creates, updates and reads a branch schedule through authenticated HTTP routes |
+| Availability | `is_available` is persisted separately from approval/subscription state and enforced by appointment creation | CI disables availability and asserts booking is rejected, then re-enables it |
+| Booking-created cue | Patient receives a persisted notification with `soundKey=booking_created`; Flutter plays a short system-sound cue after successful booking | Foreground Flutter behavior; not a background push guarantee |
+| Booking-accepted cue | Patient notification receives `soundKey=booking_accepted`; Flutter plays a distinct system-sound sequence when an unread acceptance notification is opened | Foreground notification-view behavior |
+| New doctor request cue | Doctor receives `soundKey=doctor_new_booking_request`; Flutter dashboard polls pending requests and plays a distinct sequence when a new request appears | Foreground dashboard polling (25-second interval); no background delivery claim |
+| CI coverage | PostgreSQL 16 workflow applies migrations through 013 and tests profile/logo parameters, branch schedule insert/update/read, availability rejection, booking creation, acceptance and notification sound keys | Run must be green on the exact commit before this batch is CI-verified |
+
+Actual FCM/APNs background push delivery and configured custom audio files remain unverified. The three cues in this batch use platform system sounds, not uploaded audio assets. No deployment was performed.

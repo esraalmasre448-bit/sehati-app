@@ -42,7 +42,7 @@ jobs:
       - name: Install server dependencies
         working-directory: server
         run: npm install --no-audit --no-fund
-      - name: Apply migrations 001 through 012 to PostgreSQL 16
+      - name: Apply migrations 001 through 013 to PostgreSQL 16
         working-directory: server
         run: npm run migrate
       - name: Check server JavaScript syntax
@@ -52,6 +52,8 @@ jobs:
           node --check src/routes/auth.js
           node --check src/routes/admin.js
           node --check src/routes/doctor.js
+          node --check src/routes/appointments.js
+          node --check src/routes/patient.js
           node --check scripts/migrate.js
       - name: Run API and exercise admin flows over HTTP
         shell: bash
@@ -143,6 +145,43 @@ jobs:
           request POST /api/v1/auth/login "" "{\"email\":\"$doctor_email\",\"password\":\"$password\"}"
           expect 200 "doctor login"
           DOCTOR_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\"}"
+          expect 200 "save doctor schedule availability and logo path"
+          request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
+          expect 200 "read doctor schedule and logo path"
+          echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
+          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
+          expect 201 "create clinic branch with weekly schedule"
+          BRANCH_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$BRANCH_ID" && test "$BRANCH_ID" != "null"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":9,\"endHour\":17,\"slotMinutes\":15,\"dailyCapacity\":35},\"7\":{\"enabled\":false}}}"
+          expect 200 "update clinic branch weekly schedule"
+          request GET /api/v1/doctor/branches "$DOCTOR_TOKEN" ""
+          expect 200 "read clinic branch schedule"
+          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | any(.id == $id and .workingHours["1"].slotMinutes == 15 and .workingHours["7"].enabled == false)' >/dev/null
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":false}'
+          expect 200 "disable doctor booking availability"
+          booking_date="$(date -u -d tomorrow +%F)"
+          request POST /api/v1/auth/login "" "{\"email\":\"$patient_email\",\"password\":\"$password\"}"
+          expect 200 "patient login"
+          PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 409 "reject booking while doctor unavailable"
+          echo "$RESPONSE" | jq -e '.status == "DOCTOR_UNAVAILABLE"' >/dev/null
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":true}'
+          expect 200 "enable doctor booking availability"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 201 "patient creates booking request"
+          APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
+          test -n "$APPOINTMENT_ID" && test "$APPOINTMENT_ID" != "null"
+          request PATCH "/api/v1/doctor/appointments/$APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
+          expect 200 "doctor accepts booking"
+          request GET /api/v1/notifications "$DOCTOR_TOKEN" ""
+          expect 200 "doctor booking notification"
+          echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '.items | any(.data.appointmentId == $id and .data.soundKey == "doctor_new_booking_request")' >/dev/null
+          request GET /api/v1/notifications "$PATIENT_TOKEN" ""
+          expect 200 "patient booking and acceptance notifications"
+          echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
           request POST /api/v1/doctor/renewal-requests "$DOCTOR_TOKEN" '{"months":1,"amountDeclared":150,"currency":"SYP","note":"CI renewal"}'
           expect 201 "doctor renewal request"
           RENEWAL_ID="$(echo "$RESPONSE" | jq -r '.item.id')"

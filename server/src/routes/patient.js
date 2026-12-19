@@ -35,7 +35,9 @@ router.get('/doctors', async (req,res,next) => {
     const result = await query(`
       SELECT u.id AS uid,u.full_name AS name,dp.city,dp.address,dp.clinic_name AS "clinicName",
              s.name_ar AS specialty,dp.bio,dp.consultation_fee AS "consultationFee",
-             primary_branch.latitude,primary_branch.longitude
+             dp.logo_path AS "logoPath",dp.is_available AS available,dp.work_days AS "workDays",
+             dp.start_hour AS "startHour",dp.end_hour AS "endHour",dp.slot_minutes AS "slotMinutes",
+             dp.daily_capacity AS "dailyCapacity",primary_branch.latitude,primary_branch.longitude
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
       LEFT JOIN LATERAL (
