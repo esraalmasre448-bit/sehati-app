@@ -13,6 +13,7 @@ const getContact=async()=>{
  const r=await query("SELECT key,value FROM sehati.app_settings WHERE key=ANY($1::varchar[])",[['contact_name','contact_phone','sham_cash_code','contact_notes','subscription_prices','payment_qr_storage_key']]);
  const settings=Object.fromEntries(r.rows.map(x=>[x.key,x.value]));
  const key=settings.payment_qr_storage_key;
+ delete settings.payment_qr_storage_key;
  if(key&&storageReady())settings.payment_qr_preview_url=await createDownloadUrl(key);
  return settings;
 };
