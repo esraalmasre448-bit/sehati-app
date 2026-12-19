@@ -234,6 +234,43 @@ jobs:
           request GET /api/v1/notifications "$PATIENT_TOKEN" ""
           expect 200 "patient booking and acceptance notifications"
           echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
+          request POST /api/v1/family-members "$PATIENT_TOKEN" '{"name":"CI Family Member","relation":"child"}'
+          expect 201 "create family member for medical file ownership"
+          FAMILY_MEMBER_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -At <<'SQL'
+          INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
+          VALUES (:'patient_id',NULL,:'patient_id','ci/medical/patient-file.pdf','CI Patient File','application/pdf',1234,'medical')
+          RETURNING id;
+          SQL
+          )"
+          FAMILY_FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -v family_id="$FAMILY_MEMBER_ID" -At <<'SQL'
+          INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
+          VALUES (:'patient_id',:'family_id',:'patient_id','ci/medical/family-file.pdf','CI Family File','application/pdf',1234,'medical')
+          RETURNING id;
+          SQL
+          )"
+          test -n "$FILE_ID" && test -n "$FAMILY_FILE_ID"
+          request GET /api/v1/medical-files "$PATIENT_TOKEN" ""
+          expect 200 "list patient and family medical files"
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member")' >/dev/null
+          request POST "/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "share patient-owned file with eligible doctor"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads explicitly shared patient file"
+          echo "$RESPONSE" | jq -e --arg id "$FILE_ID" '.items | any(.id == $id)' >/dev/null
+          request DELETE "/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes medical file access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor loses access after revocation"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          request POST "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 403 "reject sharing family file without family-member appointment"
+          request GET "/api/v1/medical-files/eligible-doctors?familyMemberId=$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" ""
+          expect 200 "list eligible doctors for family member"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          psql "$DATABASE_URL" -v file_id="$FILE_ID" -v family_file_id="$FAMILY_FILE_ID" <<'SQL'
+          DELETE FROM sehati.medical_files WHERE id IN (:'file_id',:'family_file_id');
+          SQL
           request DELETE /api/v1/auth/me "$PATIENT_TOKEN" "{\"password\":\"$password\"}"
           expect 200 "delete and anonymize patient account"
           echo "$RESPONSE" | jq -e '.success == true and .anonymized == true and .medicalHistoryRetained == true' >/dev/null

@@ -234,3 +234,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added editable developer biography alongside the developer name and optional HTTPS image URL in the admin settings API and Flutter form.
 - The API rejects non-HTTPS developer image URLs. S3 image upload is still not implemented because no configured storage service has been verified; QR upload remains deferred.
 - Admin account search now matches email and phone as well as name and exact account ID, and the dashboard includes total account count.
+
+
+## Family medical-file ownership and sharing batch (2026-12-19)
+
+- Medical-file upload now offers an explicit owner selection: the signed-in patient or one of their managed family members. File lists identify the family member owner.
+- Eligible-doctor lookup and share creation now require a confirmed/completed appointment for the exact family member when a file belongs to a family member; the owner account's unrelated appointment is not enough.
+- Doctor file listing and download re-check active share consent, expiry, approved doctor status, active subscription and the matching patient/family-member appointment. Patient revocation immediately removes list/download access.
+- Added PostgreSQL HTTP integration coverage for patient-file sharing, doctor access, revocation, family file ownership and rejection of sharing without a matching family-member appointment. Actual file upload/download bytes remain dependent on configured S3-compatible storage.
