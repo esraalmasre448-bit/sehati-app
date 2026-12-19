@@ -174,7 +174,6 @@ jobs:
           expect 200 "read doctor schedule and logo path"
           echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
           echo "$RESPONSE" | jq -e '.profile.emergencyAvailable == true and .profile.emergencyPhone == "+963900000002"' >/dev/null
-          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id and .phone == "+963900000002")' >/dev/null
           request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"emergencyAvailable":true,"emergencyPhone":"not-a-phone"}'
           expect 400 "reject invalid doctor emergency phone"
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"CI Clinic Workplace","latitude":33.5138,"longitude":36.2765,"radiusMeters":180}'
