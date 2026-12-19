@@ -183,6 +183,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
         'medicine': localPlan['medicine'],
         'dose': localPlan['dose'],
         'time': localPlan['time'],
+        if ((localPlan['endDate'] ?? '').toString().isNotEmpty) 'endDate': localPlan['endDate'],
         if (localPlan['familyMemberId'] != null)
           'familyMemberId': localPlan['familyMemberId'],
       });
@@ -191,6 +192,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
         await MedicationReminderService.savePlan({
           ...localPlan,
           'serverId': item['id'].toString(),
+          'endDate': item['endDate'] ?? localPlan['endDate'],
         });
         if (mounted) {
           setState(() => message = 'تم حفظ التنبيه محلياً ومزامنة الخطة مع الحساب.');
