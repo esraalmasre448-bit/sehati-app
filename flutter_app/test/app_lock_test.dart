@@ -7,9 +7,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final values = <String, String>{};
+  var failReads = false;
 
   setUp(() {
     values.clear();
+    failReads = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(storage, (call) async {
       final args = Map<String, dynamic>.from(call.arguments as Map? ?? {});
@@ -18,6 +20,7 @@ void main() {
           values[args['key'] as String] = args['value'] as String;
           return null;
         case 'read':
+          if (failReads) throw PlatformException(code: 'storage_unavailable');
           return values[args['key'] as String];
         case 'delete':
           values.remove(args['key']);
@@ -71,6 +74,25 @@ void main() {
     expect(values.containsKey('app_lock_biometric_v1'), isFalse);
   });
 
+
+  testWidgets('secure storage read failure keeps content hidden and offers logout',
+      (tester) async {
+    failReads = true;
+    var loggedOut = false;
+    await tester.pumpWidget(MaterialApp(
+      home: AppLockGate(
+        onMaxAttempts: () async { loggedOut = true; },
+        child: const Scaffold(body: Text('protected content')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('protected content'), findsNothing);
+    expect(find.textContaining('تعذّر التحقق من حالة قفل التطبيق'), findsOneWidget);
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pump();
+    expect(loggedOut, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('forgot PIN action invokes the logout callback', (tester) async {
     await AppLockStore.enable('1234');
