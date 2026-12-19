@@ -249,3 +249,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Appointment booking now accepts an owned familyMemberId, validates ownership, stores it on the appointment and snapshots the family member name. Duplicate-booking checks distinguish the account holder from each managed family member.
 - Flutter appointment booking loads the patient's family list and lets the patient choose themselves or a managed family member.
 - Added PostgreSQL HTTP integration coverage for family health-profile create/read and a family-member appointment, which gates access to that family member's shared files.
+
+
+## Doctor emergency availability migration batch (2026-12-19)
+
+- Added doctor profile controls for opting into the emergency-doctor list and setting a dedicated emergency contact number, with validated persistence in the central profile_data JSONB field.
+- The patient emergency list now reads the doctor-configured flag and emergency number from PostgreSQL; it still filters to approved doctors with active subscriptions. Existing map and dial actions remain in Flutter.
+- Added PostgreSQL HTTP integration assertions for doctor emergency opt-in/contact, patient discovery and invalid phone rejection.

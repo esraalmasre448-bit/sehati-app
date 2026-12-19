@@ -166,11 +166,14 @@ jobs:
           expect 200 "doctor reads admin payment instructions"
           echo "$RESPONSE" | jq -e '.settings.contact_notes == "CI payment instructions" and .settings.sham_cash_code == "CI-SHAM"' >/dev/null
 
-          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\"}"
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\",\"emergencyAvailable\":true,\"emergencyPhone\":\"+963900000002\"}"
           expect 200 "save doctor schedule availability and logo path"
           request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
           expect 200 "read doctor schedule and logo path"
           echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
+          echo "$RESPONSE" | jq -e '.profile.emergencyAvailable == true and .profile.emergencyPhone == "+963900000002"' >/dev/null
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"emergencyAvailable":true,"emergencyPhone":"not-a-phone"}'
+          expect 400 "reject invalid doctor emergency phone"
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"CI Clinic Workplace","latitude":33.5138,"longitude":36.2765,"radiusMeters":180}'
           expect 200 "save clinic geofence configuration"
           WORKPLACE_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
@@ -207,6 +210,9 @@ jobs:
           request POST /api/v1/auth/login "" "{\"email\":\"$patient_email\",\"password\":\"$password\"}"
           expect 200 "patient login"
           PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request GET /api/v1/emergency/doctors "$PATIENT_TOKEN" ""
+          expect 200 "patient lists approved emergency doctors"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id and .phone == "+963900000002")' >/dev/null
           request POST /api/v1/medication-plans "$PATIENT_TOKEN" '{"medicine":"CI medication","dose":"1 tablet","time":"08:00, 14:30, 20:00","endDate":"2099-12-31"}'
           expect 201 "save multi-time medication reminder plan"
           MEDICATION_PLAN_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
