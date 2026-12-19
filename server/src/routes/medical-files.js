@@ -116,12 +116,13 @@ router.get('/doctor/patients/:patientId/medical-files',requireRole('doctor'),asy
  try{
   const access=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
    AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))
-   AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.doctor_id=$1 AND a.patient_id=$2 AND a.status IN ('confirmed','done') AND (mf.family_member_id IS NULL OR a.family_member_id=mf.family_member_id))`,[req.user.id,req.params.patientId]);
+   AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.doctor_id=$1 AND a.patient_id=$2 AND a.status IN ('confirmed','done'))`,[req.user.id,req.params.patientId]);
   if(!access.rowCount)return res.status(403).json({error:'PATIENT_ACCESS_DENIED',message:'لا يوجد موعد مؤهل يتيح الوصول إلى ملفات هذا المريض.'});
   const r=await query(`SELECT mf.id,mf.original_name AS "fileName",mf.mime_type AS "mimeType",mf.size_bytes AS "sizeBytes",mf.category,mf.family_member_id AS "familyMemberId",fm.full_name AS "familyMemberName",mf.created_at AS "createdAt"
    FROM sehati.medical_files mf LEFT JOIN sehati.family_members fm ON fm.id=mf.family_member_id AND fm.owner_user_id=mf.owner_user_id WHERE mf.owner_user_id=$1 AND EXISTS(
     SELECT 1 FROM sehati.medical_file_shares sh WHERE sh.file_id=mf.id AND sh.patient_id=$1 AND sh.doctor_id=$2
-     AND sh.revoked_at IS NULL AND sh.expires_at>now())
+     AND sh.revoked_at IS NULL AND sh.expires_at>now()
+     AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.patient_id=mf.owner_user_id AND a.doctor_id=$2 AND a.status IN ('confirmed','done') AND (mf.family_member_id IS NULL OR a.family_member_id=mf.family_member_id)))
    ORDER BY mf.created_at DESC LIMIT 200`,[req.params.patientId,req.user.id]);res.json({items:r.rows});
  }catch(e){next(e);}
 });
