@@ -1,56 +1,49 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router=Router();
 router.use('/admin',requireAuth,requireRole('admin'));
+const audit=async(client,actor,action,type,id,metadata={})=>client.query(
+  'INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)',
+  [actor,action,type,String(id??''),JSON.stringify(metadata)]);
+const settingsKeys=['contact_name','contact_phone','sham_cash_code','subscription_prices','developer_name','developer_photo_url'];
+const getContact=async()=>{const r=await query("SELECT key,value FROM sehati.app_settings WHERE key=ANY($1::varchar[])",[['contact_name','contact_phone','sham_cash_code','subscription_prices']]);return Object.fromEntries(r.rows.map(x=>[x.key,x.value]));};
 
+router.get('/settings/contact',requireAuth,requireRole('doctor'),async(_req,res,next)=>{try{res.json({settings:await getContact()});}catch(e){next(e);}});
 router.get('/admin/doctors',async(req,res,next)=>{
-  try{
-    const status=String(req.query.status||'').trim();
-    const r=await query(`SELECT u.id,u.full_name AS name,u.email,u.phone,dp.city,dp.clinic_name AS "clinicName",
-      dp.approval_status AS status,dp.approved,s.name_ar AS specialty,dp.created_at AS "createdAt"
-      FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
-      LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
-      WHERE u.role='doctor' AND ($1='' OR dp.approval_status=$1)
-      ORDER BY dp.created_at DESC LIMIT 300`,[status]);
-    res.json({items:r.rows});
-  }catch(e){next(e);}
+ try{const status=String(req.query.status||'').trim();const r=await query(`SELECT u.id,u.full_name AS name,u.email,u.phone,dp.city,dp.clinic_name AS "clinicName",dp.approval_status AS status,dp.approved,s.name_ar AS specialty,dp.created_at AS "createdAt" FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.role='doctor' AND ($1='' OR dp.approval_status=$1) ORDER BY dp.created_at DESC LIMIT 300`,[status]);res.json({items:r.rows});}catch(e){next(e);}
 });
 router.patch('/admin/doctors/:id/approval',async(req,res,next)=>{
-  try{
-    const status=String(req.body?.status||'').toLowerCase();
-    if(!['approved','rejected','suspended','pending'].includes(status))
-      return res.status(400).json({error:'INVALID_STATUS',message:'حالة الاعتماد غير صالحة.'});
-    if(status==='approved'){
-      const profile=await query(`SELECT license_number,specialty_id,city,address,clinic_name FROM sehati.doctor_profiles WHERE user_id=$1`,[req.params.id]);
-      const p=profile.rows[0];
-      if(!p||!p.license_number||!p.specialty_id||!p.city||!p.address||!p.clinic_name)
-        return res.status(409).json({error:'PROFILE_INCOMPLETE',message:'لا يمكن اعتماد الطبيب قبل إكمال الترخيص والتخصص والمدينة والعنوان واسم العيادة.'});
-    }
-    const r=await query(`UPDATE sehati.doctor_profiles SET approval_status=$2::varchar,approved=($2::text='approved'),updated_at=now()
-      WHERE user_id=$1 RETURNING user_id AS id,approval_status AS status,approved`,[req.params.id,status]);
-    if(!r.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'حساب الطبيب غير موجود.'});
-    await query(`INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata)
-      VALUES($1,'doctor.approval.updated','doctor',$2,$3::jsonb)`,[req.user.id,req.params.id,JSON.stringify({status})]);
-    res.json({item:r.rows[0]});
-  }catch(e){next(e);}
+ const client=await pool.connect();try{const status=String(req.body?.status||'').toLowerCase();if(!['approved','rejected','suspended','pending'].includes(status))return res.status(400).json({error:'INVALID_STATUS',message:'حالة الاعتماد غير صالحة.'});
+ if(status==='approved'){const p=await client.query('SELECT license_number,specialty_id,city,address,clinic_name FROM sehati.doctor_profiles WHERE user_id=$1',[req.params.id]);const d=p.rows[0];if(!d||!d.license_number||!d.specialty_id||!d.city||!d.address||!d.clinic_name)return res.status(409).json({error:'PROFILE_INCOMPLETE',message:'ملف الطبيب غير مكتمل.'});}
+ await client.query('BEGIN');const r=await client.query("UPDATE sehati.doctor_profiles SET approval_status=$2,approved=($2='approved'),updated_at=now() WHERE user_id=$1 RETURNING user_id AS id,approval_status AS status,approved",[req.params.id,status]);if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'DOCTOR_NOT_FOUND'});}await audit(client,req.user.id,'doctor.approval.updated','doctor',req.params.id,{status});await client.query('COMMIT');res.json({item:r.rows[0]});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}
 });
 router.post('/admin/doctors/:id/subscription',async(req,res,next)=>{
-  try{
-    const plan=String(req.body?.planName||'').trim().slice(0,100);
-    const amount=Number(req.body?.amount);
-    const currency=String(req.body?.currency||'SYP').toUpperCase();
-    const expiresAt=req.body?.expiresAt||null;
-    if(!plan||!Number.isFinite(amount)||amount<0||!/^[A-Z]{3}$/.test(currency))
-      return res.status(400).json({error:'VALIDATION_ERROR',message:'بيانات الاشتراك غير صحيحة.'});
-    const exists=await query("SELECT 1 FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.id=$1 AND u.role='doctor' AND dp.approved=true",[req.params.id]);
-    if(!exists.rowCount)return res.status(404).json({error:'DOCTOR_NOT_FOUND',message:'حساب الطبيب غير موجود.'});
-    const r=await query(`INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency)
-      VALUES($1,$2,'active',now(),$3,$4,$5) RETURNING id,status,starts_at AS "startsAt",expires_at AS "expiresAt"`,
-      [req.params.id,plan,expiresAt,amount,currency]);
-    await query(`INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata)
-      VALUES($1,'doctor.subscription.created','subscription',$2,$3::jsonb)`,[req.user.id,r.rows[0].id,JSON.stringify({doctorId:req.params.id,plan,amount,currency})]);
-    res.status(201).json({item:r.rows[0]});
-  }catch(e){next(e);}
+ const client=await pool.connect();try{const months=Number(req.body?.months),paymentMethod=String(req.body?.paymentMethod||'cash').toLowerCase(),plan=String(req.body?.planName|| (months?months+' months':'Manual plan')).trim().slice(0,100),amount=Number(req.body?.amount??0),currency=String(req.body?.currency||'SYP').toUpperCase();
+ if(!plan||!Number.isFinite(amount)||amount<0||!/^[A-Z]{3}$/.test(currency)||!['cash'].includes(paymentMethod)||(req.body?.months!=null&&(![1,3,6,12].includes(months))))return res.status(400).json({error:'VALIDATION_ERROR',message:'بيانات الاشتراك غير صحيحة.'});
+ await client.query('BEGIN');const u=await client.query("SELECT 1 FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.id=$1 AND u.role='doctor' AND dp.approved=true FOR UPDATE OF u",[req.params.id]);if(!u.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'DOCTOR_NOT_FOUND'});}
+ const current=await client.query("SELECT id,expires_at FROM sehati.subscriptions WHERE doctor_id=$1 AND status='active' AND (expires_at IS NULL OR expires_at>now()) ORDER BY expires_at DESC NULLS LAST LIMIT 1 FOR UPDATE",[req.params.id]);
+ const start=current.rowCount?current.rows[0].expires_at:new Date();const duration=months||Number(req.body?.durationMonths)||1;if(![1,3,6,12].includes(duration)){await client.query('ROLLBACK');return res.status(400).json({error:'INVALID_MONTHS'});}
+ const end=new Date(start);end.setUTCMonth(end.getUTCMonth()+duration);
+ const sub=await client.query("INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency) VALUES($1,$2,'active',$3,$4,$5,$6) RETURNING id,starts_at AS \"startsAt\",expires_at AS \"expiresAt\",status",[req.params.id,plan,start,end,amount,currency]);
+ await client.query("INSERT INTO sehati.payments(user_id,subscription_id,amount,currency,status,provider,paid_at) VALUES($1,$2,$3,$4,'paid',$5,now())",[req.params.id,sub.rows[0].id,amount,currency,paymentMethod]);
+ await audit(client,req.user.id,'doctor.subscription.granted','subscription',sub.rows[0].id,{doctorId:req.params.id,months:duration,amount,currency,paymentMethod});
+ await client.query('COMMIT');res.status(201).json({item:sub.rows[0]});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}
 });
+router.get('/admin/overview',async(_req,res,next)=>{try{const r=await query(`SELECT (SELECT count(*)::int FROM sehati.users WHERE role='patient') patients,(SELECT count(*)::int FROM sehati.users WHERE role='doctor') doctors,(SELECT count(*)::int FROM sehati.doctor_profiles WHERE clinic_name IS NOT NULL AND btrim(clinic_name)<>'') clinics,(SELECT count(*)::int FROM sehati.appointments) appointments,(SELECT count(*)::int FROM sehati.appointments WHERE appointment_date=CURRENT_DATE) today_appointments`);const dist=await query("SELECT role,count(*)::int AS count FROM sehati.users GROUP BY role ORDER BY role");res.json({overview:r.rows[0],distribution:dist.rows});}catch(e){next(e);}});
+router.get('/admin/stats',async(_req,res,next)=>{try{const r=await query("SELECT role,count(*)::int AS count FROM sehati.users GROUP BY role");res.json({distribution:r.rows});}catch(e){next(e);}});
+router.get('/admin/accounts',async(req,res,next)=>{try{const q=String(req.query.query||'').trim().slice(0,160);const r=await query(`SELECT u.id,u.full_name AS name,u.email,u.phone,u.role,u.is_active AS "isActive",dp.approval_status AS "approvalStatus",s.status AS "subscriptionStatus",s.expires_at AS "expiresAt" FROM sehati.users u LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id LEFT JOIN LATERAL(SELECT status,expires_at FROM sehati.subscriptions WHERE doctor_id=u.id ORDER BY created_at DESC LIMIT 1)s ON true WHERE ($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.id::text=$1) ORDER BY u.created_at DESC LIMIT 100`,[q]);res.json({items:r.rows});}catch(e){next(e);}});
+router.post('/admin/subscriptions/:id/cancel',async(req,res,next)=>{const client=await pool.connect();try{await client.query('BEGIN');const r=await client.query("UPDATE sehati.subscriptions SET status='cancelled',updated_at=now() WHERE id=$1 AND status<>'cancelled' RETURNING id,doctor_id AS \"doctorId\",status",[req.params.id]);if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'SUBSCRIPTION_NOT_FOUND'});}await audit(client,req.user.id,'subscription.cancelled','subscription',req.params.id,{doctorId:r.rows[0].doctorId});await client.query('COMMIT');res.json({item:r.rows[0]});}catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}});
+router.get('/admin/subscriptions/history',async(_req,res,next)=>{try{const r=await query(`SELECT s.id,s.doctor_id AS "doctorId",u.full_name AS "doctorName",s.plan_name AS "planName",s.starts_at AS "startsAt",s.expires_at AS "expiresAt",s.created_at AS "createdAt",s.status,p.amount,p.currency,p.provider AS "paymentMethod",a.actor_user_id AS "performedBy" FROM sehati.subscriptions s JOIN sehati.users u ON u.id=s.doctor_id LEFT JOIN LATERAL(SELECT amount,currency,provider FROM sehati.payments WHERE subscription_id=s.id ORDER BY created_at DESC LIMIT 1)p ON true LEFT JOIN LATERAL(SELECT actor_user_id FROM sehati.audit_logs WHERE entity_type='subscription' AND entity_id=s.id::text ORDER BY created_at DESC LIMIT 1)a ON true ORDER BY s.created_at DESC LIMIT 300`);res.json({items:r.rows});}catch(e){next(e);}});
+router.get('/admin/renewal-requests',async(_req,res,next)=>{try{const r=await query(`SELECT rr.id,rr.doctor_id AS "doctorId",u.full_name AS "doctorName",rr.months,rr.amount_declared AS amount,rr.currency,rr.status,rr.note,rr.created_at AS "createdAt" FROM sehati.renewal_requests rr JOIN sehati.users u ON u.id=rr.doctor_id ORDER BY (rr.status='pending') DESC,rr.created_at DESC LIMIT 300`);res.json({items:r.rows,pendingCount:r.rows.filter(x=>x.status==='pending').length});}catch(e){next(e);}});
+async function decideRenewal(req,res,next,status){const client=await pool.connect();try{await client.query('BEGIN');const rr=await client.query("SELECT * FROM sehati.renewal_requests WHERE id=$1 FOR UPDATE",[req.params.id]);if(!rr.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'REQUEST_NOT_FOUND'});}const x=rr.rows[0];if(x.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'REQUEST_ALREADY_DECIDED'});}let sub=null;if(status==='confirmed'){const cur=await client.query("SELECT id,expires_at FROM sehati.subscriptions WHERE doctor_id=$1 AND status='active' AND (expires_at IS NULL OR expires_at>now()) ORDER BY expires_at DESC NULLS LAST LIMIT 1 FOR UPDATE",[x.doctor_id]);const start=cur.rowCount?cur.rows[0].expires_at:new Date();const end=new Date(start);end.setUTCMonth(end.getUTCMonth()+x.months);const s=await client.query("INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency) VALUES($1,$2,'active',$3,$4,$5,$6) RETURNING id",[x.doctor_id,x.months+' month renewal',start,end,x.amount_declared,x.currency]);sub=s.rows[0];await client.query("INSERT INTO sehati.payments(user_id,subscription_id,amount,currency,status,provider,paid_at) VALUES($1,$2,$3,$4,'paid','manual',now())",[x.doctor_id,sub.id,x.amount_declared,x.currency]);}
+await client.query("UPDATE sehati.renewal_requests SET status=$2,decided_by=$3,decided_at=now() WHERE id=$1",[x.id,status,req.user.id]);await audit(client,req.user.id,'renewal.'+status,'renewal_request',x.id,{doctorId:x.doctor_id,months:x.months,subscriptionId:sub?.id??null});await client.query("INSERT INTO sehati.notifications(user_id,title,body,data) VALUES($1,$2,$3,$4::jsonb)",[x.doctor_id,status==='confirmed'?'تم تفعيل الاشتراك':'تم رفض طلب التجديد',status==='confirmed'?'تم تأكيد الدفع وتفعيل اشتراكك.':'تم رفض طلب التجديد. تواصل مع الإدارة عند الحاجة.',JSON.stringify({type:'renewal',requestId:x.id,status})]);await client.query('COMMIT');res.json({success:true,status,subscriptionId:sub?.id??null});}catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}}
+router.post('/admin/renewal-requests/:id/confirm',(req,res,next)=>decideRenewal(req,res,next,'confirmed'));
+router.post('/admin/renewal-requests/:id/reject',(req,res,next)=>decideRenewal(req,res,next,'rejected'));
+router.get('/admin/settings/contact',async(_req,res,next)=>{try{const r=await query('SELECT key,value FROM sehati.app_settings ORDER BY key');res.json({settings:Object.fromEntries(r.rows.map(x=>[x.key,x.value]))});}catch(e){next(e);}});
+router.put('/admin/settings/contact',async(req,res,next)=>{const client=await pool.connect();try{const b=req.body||{},values={'contact_name':String(b.name||'').trim().slice(0,160),'contact_phone':String(b.phone||'').trim().slice(0,32),'sham_cash_code':String(b.shamCashCode||'').trim().slice(0,160),'subscription_prices':String(b.subscriptionPrices||'').slice(0,3000),'developer_name':String(b.developerName||'').trim().slice(0,160)};await client.query('BEGIN');for(const [key,value] of Object.entries(values))await client.query('INSERT INTO sehati.app_settings(key,value,updated_by,updated_at) VALUES($1,$2::jsonb,$3,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()',[key,JSON.stringify(value),req.user.id]);await audit(client,req.user.id,'admin.settings.updated','app_settings','contact',{keys:Object.keys(values)});await client.query('COMMIT');res.json({success:true});}catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}finally{client.release();}});
+router.get('/admin/monitoring',async(_req,res,next)=>{try{await query('SELECT 1');const r=await query("SELECT role,count(*)::int AS count FROM sehati.users GROUP BY role");res.json({database:'connected',counts:r.rows});}catch(e){res.status(503).json({database:'unavailable',counts:[]});}});
+router.get('/admin/audit-logs',async(req,res,next)=>{try{const limit=Math.min(100,Math.max(1,Number(req.query.limit)||50)),offset=Math.max(0,Number(req.query.offset)||0);const r=await query('SELECT id,actor_user_id AS "actorUserId",action,entity_type AS "entityType",entity_id AS "entityId",metadata,created_at AS "createdAt" FROM sehati.audit_logs ORDER BY created_at DESC LIMIT $1 OFFSET $2',[limit,offset]);res.json({items:r.rows,limit,offset});}catch(e){next(e);}});
 export default router;
