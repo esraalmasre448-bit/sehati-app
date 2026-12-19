@@ -8,6 +8,7 @@ import 'emergency_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
 import '../security/app_lock.dart';
+import 'privacy_page.dart';
 
 class DoctorsPage extends StatefulWidget {
  const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});
@@ -590,6 +591,8 @@ class _PatientProfilePageState extends State<PatientProfilePage>{
  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,decoration:InputDecoration(labelText:label)));
  @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('بياناتي الشخصية')),body:ListView(padding:const EdgeInsets.all(16),children:[
   ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(name),subtitle:Text(email)),
+  const AppLockSettingsSection(),
+  Card(child: ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('سياسة الخصوصية'), subtitle: const Text('البيانات واستخدامها وحقوقك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPage())))),
   field(birth,'تاريخ الميلاد (YYYY-MM-DD)'),
   DropdownButtonFormField<String>(initialValue:const ['male','female'].contains(gender)?gender:null,decoration:const InputDecoration(labelText:'الجنس'),items:const[DropdownMenuItem(value:'male',child:Text('ذكر')),DropdownMenuItem(value:'female',child:Text('أنثى'))],onChanged:(v)=>setState(()=>gender=v??'')),
   const SizedBox(height:10),field(city,'المدينة'),field(address,'العنوان'),field(emergency,'رقم للطوارئ'),

@@ -148,3 +148,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added enable/change/disable flows, PIN validation (4–32 characters), failed-attempt tracking with five-attempt lockout state, and an app lifecycle gate for authenticated patient/doctor/admin sessions.
 - Added settings controls to the patient profile page.
 - Verification status: source and unit/widget tests added; CI result must be checked on the exact commit. Biometric unlock is **not yet migrated**; Android/iOS device lifecycle and biometric tests remain pending. The app-lock secret remains local and is not sent to the server.
+
+
+## Privacy and app-lock follow-up (2026-12-19)
+
+- Added a Flutter privacy information page and linked it from the patient profile. Its wording deliberately avoids unverified claims about hosting region, retention periods, completed deletion, or Firebase storage.
+- Added the app-lock settings card to the patient profile (the initial wiring was missing and is corrected in this batch).
+- Privacy screen is informational only: granular consent controls, data export/deletion workflow, and a legally reviewed published policy remain unimplemented.
+- App lock currently uses a local PIN only. Biometric unlock remains outstanding; device-level lifecycle validation is still required.
