@@ -136,6 +136,9 @@ jobs:
           request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
           expect 200 "admin account search"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
+          request GET /api/v1/admin/audit-logs "$ADMIN_TOKEN" ""
+          expect 200 "admin audit log viewer API"
+          echo "$RESPONSE" | jq -e '.items | any(.action == "doctor.approval.updated")' >/dev/null
 
           request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":100,"currency":"SYP"}'
           expect 201 "grant cash subscription"

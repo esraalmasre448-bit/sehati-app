@@ -165,3 +165,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added PostgreSQL 16 HTTP integration assertions for create/read, enter/exit state, and invalid coordinate rejection.
 - Flutter profile links to a dedicated workplace configuration page. The doctor dashboard can request foreground location permission and detect entry/exit against saved radii while the dashboard is active; only presence transitions (not raw coordinates or route history) are sent to the API.
 - Background geofence monitoring, Android boot re-registration, iOS background execution, and real-device permission behavior remain outstanding and are not claimed.
+
+
+## Admin tools migration batch (2026-12-19)
+
+- Added Flutter admin audit-log viewer backed by authenticated `GET /api/v1/admin/audit-logs`, with 50-row pagination, refresh, expandable metadata, and operation timestamps.
+- Added direct admin access to the existing account notifications screen.
+- Added PostgreSQL HTTP integration coverage proving the audit endpoint returns the recorded doctor-approval action.
+- Developer image upload remains deferred because the server storage provider is not configured; no Firebase image write was carried forward.
