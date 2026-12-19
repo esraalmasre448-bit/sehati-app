@@ -20,7 +20,6 @@ class ApiClient {
   Future<Map<String,dynamic>> get(String path,{Map<String,String>? query,bool auth=true})=>_send('GET',path,query:query,auth:auth);
   Future<Map<String,dynamic>> post(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('POST',path,body:body,auth:auth);
   Future<Map<String,dynamic>> put(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PUT',path,body:body,auth:auth);
-  Future<Map<String,dynamic>> put(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PUT',path,body:body,auth:auth);
   Future<Map<String,dynamic>> patch(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PATCH',path,body:body,auth:auth);
   Future<Map<String,dynamic>> delete(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('DELETE',path,body:body,auth:auth);
   Future<void> putBytes(String url,List<int> bytes,String mimeType)async{
