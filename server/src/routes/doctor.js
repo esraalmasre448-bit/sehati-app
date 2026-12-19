@@ -118,7 +118,11 @@ router.get('/doctor/analytics',requireRole('doctor'),async(req,res,next)=>{
     count(*) FILTER(WHERE status='done')::int AS completed
    FROM sehati.appointments WHERE doctor_id=$1 AND appointment_date BETWEEN $2 AND $3
    GROUP BY appointment_date ORDER BY appointment_date`,[req.user.id,from,to]);
-  res.json({from,to,summary:summary.rows[0],daily:daily.rows});
+  const revenue=await query(`SELECT currency,sum(ar.amount)::float8 AS amount,count(*)::int AS appointments
+   FROM sehati.appointment_revenue ar JOIN sehati.appointments a ON a.id=ar.appointment_id
+   WHERE ar.doctor_id=$1 AND a.appointment_date BETWEEN $2 AND $3
+   GROUP BY currency ORDER BY currency`,[req.user.id,from,to]);
+  res.json({from,to,summary:summary.rows[0],daily:daily.rows,revenueByCurrency:revenue.rows});
  }catch(e){next(e);}
 });
 router.get('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{

@@ -155,10 +155,30 @@ router.get('/doctor/appointments',requireRole('doctor'),async(req,res,next)=>{
     if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب غير معتمد أو الاشتراك غير فعال.'});
     const r=await query(`SELECT a.id,a.patient_name_snapshot AS "patientName",a.appointment_date AS date,
       a.appointment_time AS time,a.queue_number AS number,upper(a.status) AS status,a.note,
-      upper(a.visit_type) AS "visitType",a.patient_id AS "patientId"
-      FROM sehati.appointments a WHERE a.doctor_id=$1 ORDER BY a.appointment_date DESC,a.queue_number LIMIT 300`,[req.user.id]);
+      upper(a.visit_type) AS "visitType",a.patient_id AS "patientId",
+      ar.amount::float8 AS "paidAmount",ar.currency AS "paidCurrency",ar.recorded_at AS "paidRecordedAt"
+      FROM sehati.appointments a LEFT JOIN sehati.appointment_revenue ar ON ar.appointment_id=a.id
+      WHERE a.doctor_id=$1 ORDER BY a.appointment_date DESC,a.queue_number LIMIT 300`,[req.user.id]);
     res.json({items:r.rows});
   }catch(e){next(e);}
+});
+router.post('/doctor/appointments/:id/payment',requireRole('doctor'),async(req,res,next)=>{
+ try{
+  const amount=Number(req.body?.amount),currency=String(req.body?.currency||'SYP').toUpperCase();
+  if(!Number.isFinite(amount)||amount<=0||amount>100000000000||!['SYP','EUR','USD'].includes(currency))
+   return res.status(400).json({error:'INVALID_PAYMENT_AMOUNT',message:'أدخل مبلغاً صحيحاً وعملة مدعومة.'});
+  const client=await pool.connect();
+  try{
+   await client.query('BEGIN');
+   const appointment=await client.query("SELECT id FROM sehati.appointments WHERE id=$1 AND doctor_id=$2 AND status='done' FOR UPDATE",[req.params.id,req.user.id]);
+   if(!appointment.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'COMPLETED_APPOINTMENT_NOT_FOUND',message:'يمكن تسجيل المبلغ لموعد مكتمل تابع لحسابك فقط.'});}
+   const saved=await client.query('INSERT INTO sehati.appointment_revenue(appointment_id,doctor_id,amount,currency,recorded_by) VALUES($1,$2,$3,$4,$2) ON CONFLICT(appointment_id) DO NOTHING RETURNING appointment_id AS "appointmentId",amount::float8 AS amount,currency,recorded_at AS "recordedAt"',
+    [req.params.id,req.user.id,amount,currency]);
+   if(!saved.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'PAYMENT_ALREADY_RECORDED',message:'تم تسجيل مبلغ هذا الموعد مسبقاً ولا يمكن تغييره.'});}
+   await client.query('COMMIT');
+   res.status(201).json({item:saved.rows[0],manual:true});
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+ }catch(e){next(e);}
 });
 router.patch('/doctor/appointments/:id/status',requireRole('doctor'),async(req,res,next)=>{
   try{
