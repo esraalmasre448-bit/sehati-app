@@ -47,6 +47,7 @@ jobs:
           data = plistlib.loads(p.read_bytes())
           data["CFBundleDisplayName"] = "طريق صحتي"
           data["NSLocationWhenInUseUsageDescription"] = "نستخدم موقعك لعرض الأطباء والعيادات الأقرب إليك عند اختيارك ذلك."
+          data["NSFaceIDUsageDescription"] = "يستخدم طريق صحتي Face ID للتحقق من هويتك وفتح التطبيق المقفل."
           p.write_bytes(plistlib.dumps(data))
           PY
           mkdir -p assets/specialties
