@@ -85,6 +85,9 @@ void main() {
     expect(find.text('التطبيق مقفل'), findsOneWidget);
     expect(find.text('protected content'), findsNothing);
 
+    // The test binding starts detached. Enter resumed before following the
+    // platform's valid foreground -> background lifecycle sequence.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
