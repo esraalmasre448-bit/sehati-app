@@ -29,7 +29,7 @@ router.post('/register',async(req,res,next)=>{
   if(role==='patient')await client.query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
   if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,approval_status,approved) VALUES($1,'pending',false)",[user.id]);
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-    SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3)
+    SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3::text)
     FROM sehati.users WHERE role='admin'`,[name,user.id,role]);
   await client.query('COMMIT');
   return res.status(201).json(await createSession(user));
