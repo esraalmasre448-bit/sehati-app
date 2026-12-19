@@ -344,7 +344,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
                 name: memberName,
               ),
             )),
-            trailing: Wrap(mainAxisSize:MainAxisSize.min,children:[
+            trailing: Wrap(spacing:2,children:[
               IconButton(
                 tooltip:'تعديل',
                 icon:const Icon(Icons.edit_outlined),
