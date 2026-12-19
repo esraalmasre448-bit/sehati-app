@@ -223,6 +223,23 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
   finally{client.release();}
 });
 
+router.get('/doctor/patients/:patientId/health-profile',requireRole('doctor'),async(req,res,next)=>{
+ try{
+  const access=await query(`SELECT 1 FROM sehati.health_profile_shares hs
+   WHERE hs.patient_id=$1 AND hs.doctor_id=$2 AND hs.revoked_at IS NULL AND hs.expires_at>now()
+   AND EXISTS(SELECT 1 FROM sehati.appointments a WHERE a.patient_id=$1 AND a.doctor_id=$2 AND a.status IN ('confirmed','done'))
+   AND EXISTS(SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$2 AND dp.approved=true)
+   AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=$2 AND sub.status='active'
+    AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))`,
+   [req.params.patientId,req.user.id]);
+  if(!access.rowCount)return res.status(403).json({error:'HEALTH_PROFILE_ACCESS_DENIED',message:'لم يمنحك المريض صلاحية نشطة لعرض ملفه الصحي.'});
+  const profile=await query(`SELECT hp.blood_type AS "bloodType",hp.allergies,hp.chronic_conditions AS conditions,
+   hp.medical_history AS "medicalHistory",hp.surgeries,hp.notes,hp.data->>'emergencyContact' AS "emergencyContact"
+   FROM sehati.health_profiles hp WHERE hp.owner_user_id=$1 AND hp.family_member_id IS NULL
+   ORDER BY hp.updated_at DESC LIMIT 1`,[req.params.patientId]);
+  res.json({profile:profile.rows[0]||null});
+ }catch(e){next(e);}
+});
 router.get('/doctor/renewal-requests',requireRole('doctor'),async(req,res,next)=>{
  try{const r=await query(`SELECT id,months,amount_declared AS amount,currency,status,note,decided_at AS "decidedAt",created_at AS "createdAt" FROM sehati.renewal_requests WHERE doctor_id=$1 ORDER BY created_at DESC LIMIT 100`,[req.user.id]);res.json({items:r.rows});}catch(e){next(e);}
 });

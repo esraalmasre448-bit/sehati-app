@@ -127,6 +127,42 @@ router.put('/patients/me/profile', requireRole('patient'), async (req,res,next) 
     res.json({success:true});
   } catch(e){next(e);}
 });
+router.get('/health-profile/shares',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const r=await query(`SELECT u.id AS "doctorId",u.full_name AS name,s.name_ar AS specialty,
+   hs.expires_at AS "expiresAt",(hs.revoked_at IS NULL AND hs.expires_at>now()) AS shared
+   FROM sehati.appointments a JOIN sehati.users u ON u.id=a.doctor_id
+   JOIN sehati.doctor_profiles dp ON dp.user_id=u.id LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id
+   LEFT JOIN sehati.health_profile_shares hs ON hs.patient_id=a.patient_id AND hs.doctor_id=a.doctor_id
+   WHERE a.patient_id=$1 AND a.status IN ('confirmed','done') AND dp.approved=true
+    AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active'
+     AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now()))
+   GROUP BY u.id,u.full_name,s.name_ar,hs.expires_at,hs.revoked_at ORDER BY u.full_name`,[req.user.id]);
+  res.json({items:r.rows});
+ }catch(e){next(e);}
+});
+router.post('/health-profile/share/:doctorId',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const eligible=await query(`SELECT 1 FROM sehati.appointments a JOIN sehati.doctor_profiles dp ON dp.user_id=a.doctor_id
+   WHERE a.patient_id=$1 AND a.doctor_id=$2 AND a.status IN ('confirmed','done') AND dp.approved=true
+    AND EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=$2 AND sub.status='active'
+     AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now())) LIMIT 1`,
+   [req.user.id,req.params.doctorId]);
+  if(!eligible.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ELIGIBLE',message:'لا يمكن مشاركة الملف إلا مع طبيب لديه موعد مؤكد أو مكتمل.'});
+  await query(`INSERT INTO sehati.health_profile_shares(patient_id,doctor_id,granted_at,expires_at,revoked_at)
+   VALUES($1,$2,now(),now()+interval '30 days',NULL)
+   ON CONFLICT(patient_id,doctor_id) DO UPDATE SET granted_at=now(),expires_at=now()+interval '30 days',revoked_at=NULL`,
+   [req.user.id,req.params.doctorId]);
+  res.status(201).json({success:true,expiresInDays:30});
+ }catch(e){next(e);}
+});
+router.delete('/health-profile/share/:doctorId',requireRole('patient'),async(req,res,next)=>{
+ try{
+  const r=await query('UPDATE sehati.health_profile_shares SET revoked_at=now() WHERE patient_id=$1 AND doctor_id=$2 AND revoked_at IS NULL AND expires_at>now() RETURNING doctor_id',[req.user.id,req.params.doctorId]);
+  if(!r.rowCount)return res.status(404).json({error:'SHARE_NOT_FOUND',message:'لا توجد مشاركة نشطة لهذا الطبيب.'});
+  res.json({success:true});
+ }catch(e){next(e);}
+});
 router.get('/favorites',requireRole('patient'),async(req,res,next)=>{
   try{
     const r=await query(`SELECT f.doctor_id AS "doctorId",u.id AS uid,u.full_name AS name,
