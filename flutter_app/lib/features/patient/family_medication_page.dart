@@ -72,9 +72,6 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
             times: MedicationReminderService.parseTimes(plan['times'] ?? plan['time']),
             dose: (plan['dose'] ?? '').toString(),
             endDate: plan['endDate']?.toString(),
-            times: MedicationReminderService.parseTimes(plan['times'] ?? plan['time']),
-            dose: (plan['dose'] ?? '').toString(),
-            endDate: plan['endDate']?.toString(),
           );
         } catch (_) {}
       }
@@ -131,25 +128,18 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     }
   }
 
-  bool _validTime(String value) {
-    final parts = value.split(':');
-    if (parts.length != 2) return false;
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-    return hour != null && minute != null &&
-        hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
-  }
 
   Future<void> addMedication() async {
     final m = medicine.text.trim();
     final d = dose.text.trim();
     final t = time.text.trim();
     final times = MedicationReminderService.parseTimes(t);
+    final enteredTimes = t.split(',').map((value) => value.trim()).where((value) => value.isNotEmpty).toList();
     if (m.isEmpty || d.isEmpty || t.isEmpty) {
       setState(() => message = 'أدخل اسم الدواء والجرعة والوقت.');
       return;
     }
-    if (times.isEmpty) {
+    if (times.isEmpty || times.length != enteredTimes.length) {
       setState(() => message = 'اكتب الوقت بصيغة 08:30.');
       return;
     }
