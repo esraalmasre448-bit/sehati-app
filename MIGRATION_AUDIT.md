@@ -327,3 +327,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Forgot-PIN logout is available from the lock screen. If secure storage cannot be read, the gate fails closed and offers logout instead of showing protected content.
 - Flutter analyze and widget tests passed on commit `f16940b7`, including PIN validation/storage, attempt lockout, lifecycle relock, unlock/disable, forgot-PIN logout and secure-storage read failure. Android release APK builds and the latest iOS foundation build were still running/queued at the time of this note; no physical-device biometric or lifecycle test is claimed.
 - Android generated runners disable backup and cleartext traffic; iOS runner configuration includes the Face ID usage description. Signed iOS distribution was not run.
+
+
+## Doctor appointment revenue parity (2026-12-19)
+
+- Migrated the legacy doctor-entered appointment payment amount to a central PostgreSQL ledger. Only the owning doctor can record a positive amount in SYP/EUR/USD, only after an appointment is completed, and each appointment accepts one immutable entry.
+- Doctor appointment cards can record and display the manually received amount; clinic analytics totals recorded revenue separately by currency and appointment count. UI/API wording explicitly says this is manual reporting, not electronic payment verification.
+- PostgreSQL CI covers completed-appointment restriction, recording, duplicate rejection, list persistence and analytics aggregation.
