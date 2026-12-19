@@ -199,16 +199,6 @@ jobs:
           request POST /api/v1/auth/login "" "{\"email\":\"$patient_email\",\"password\":\"$password\"}"
           expect 200 "patient login"
           PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
-          request DELETE /api/v1/auth/me "$PATIENT_TOKEN" "{\"password\":\"$password\"}"
-          expect 200 "delete and anonymize patient account"
-          echo "$RESPONSE" | jq -e '.success == true and .anonymized == true and .medicalHistoryRetained == true' >/dev/null
-          request GET /api/v1/auth/me "$PATIENT_TOKEN" ""
-          expect 401 "reject deleted patient session"
-          deleted_patient_count="$(psql "$DATABASE_URL" -At <<'SQL'
-          SELECT count(*) FROM sehati.users WHERE email IS NULL AND full_name='حساب محذوف' AND is_active=false AND deleted_at IS NOT NULL;
-          SQL
-          )"
-          test "$deleted_patient_count" -ge 1
           request POST /api/v1/medication-plans "$PATIENT_TOKEN" '{"medicine":"CI medication","dose":"1 tablet","time":"08:00, 14:30, 20:00","endDate":"2099-12-31"}'
           expect 201 "save multi-time medication reminder plan"
           MEDICATION_PLAN_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
@@ -236,6 +226,21 @@ jobs:
           request GET /api/v1/notifications "$PATIENT_TOKEN" ""
           expect 200 "patient booking and acceptance notifications"
           echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
+          request DELETE /api/v1/auth/me "$PATIENT_TOKEN" "{\"password\":\"$password\"}"
+          expect 200 "delete and anonymize patient account"
+          echo "$RESPONSE" | jq -e '.success == true and .anonymized == true and .medicalHistoryRetained == true' >/dev/null
+          request GET /api/v1/auth/me "$PATIENT_TOKEN" ""
+          expect 401 "reject deleted patient session"
+          deleted_patient_count="$(psql "$DATABASE_URL" -At <<'SQL'
+          SELECT count(*) FROM sehati.users WHERE email IS NULL AND full_name='حساب محذوف' AND is_active=false AND deleted_at IS NOT NULL;
+          SQL
+          )"
+          test "$deleted_patient_count" -ge 1
+          retained_appointments="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -At <<'SQL'
+          SELECT count(*) FROM sehati.appointments WHERE patient_id=:'patient_id' AND patient_name_snapshot='حساب محذوف';
+          SQL
+          )"
+          test "$retained_appointments" -ge 1
           request POST /api/v1/doctor/renewal-requests "$DOCTOR_TOKEN" '{"months":1,"amountDeclared":150,"currency":"SYP","note":"CI renewal"}'
           expect 201 "doctor renewal request"
           RENEWAL_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
