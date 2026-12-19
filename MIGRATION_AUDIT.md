@@ -163,4 +163,5 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Added PostgreSQL migration 014 for doctor-owned clinic/hospital workplace coordinates, configurable radius (50–1000m), enablement, and current presence state.
 - Added authenticated doctor-only API to list/upsert/delete workplace types and record presence transitions while rejecting workplace IDs not owned by the doctor.
 - Added PostgreSQL 16 HTTP integration assertions for create/read, enter/exit state, and invalid coordinate rejection.
-- Flutter profile links to workplace configuration. The dedicated page and platform permission lifecycle are included in this batch; background geofence monitoring remains outstanding and is not claimed.
+- Flutter profile links to a dedicated workplace configuration page. The doctor dashboard can request foreground location permission and detect entry/exit against saved radii while the dashboard is active; only presence transitions (not raw coordinates or route history) are sent to the API.
+- Background geofence monitoring, Android boot re-registration, iOS background execution, and real-device permission behavior remain outstanding and are not claimed.
