@@ -35,6 +35,7 @@ jobs:
           flutter create --platforms=android --org com.sehati --project-name app .
           python3 - <<'PY'
           from pathlib import Path
+          import re
           gradle = Path("android/build.gradle.kts")
           if gradle.exists():
               source = gradle.read_text()
