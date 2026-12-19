@@ -143,6 +143,8 @@ jobs:
           expect 200 "doctor approval"
           request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"pending"}'
           expect 200 "revoke doctor approval"
+          request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":50,"currency":"SYP"}'
+          expect 201 "admin subscription grant before approval"
           request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
           expect 200 "restore doctor approval"
           request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
