@@ -24,7 +24,7 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       dp.approved,dp.approval_status AS "approvalStatus",dp.city,dp.address,dp.clinic_name AS "clinicName",
       dp.consultation_fee AS "consultationFee",dp.start_hour AS "startHour",dp.end_hour AS "endHour",
       dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays",
-      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable"
+      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone"
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.id=$1`,[req.user.id]);
     res.json({profile:r.rows[0]||null});
@@ -38,6 +38,10 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const slot=Number.isInteger(b.slotMinutes)?b.slotMinutes:null,capacity=Number.isInteger(b.dailyCapacity)?b.dailyCapacity:null;
     const fee=b.consultationFee==null?null:Number(b.consultationFee);
     const isAvailable=typeof b.isAvailable==='boolean'?b.isAvailable:null;
+    const emergencyAvailable=typeof b.emergencyAvailable==='boolean'?b.emergencyAvailable:null;
+    const emergencyPhone=b.emergencyPhone===undefined?undefined:String(b.emergencyPhone||'').trim().slice(0,32);
+    if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\\+?[0-9\\s()\\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
+    const profileDataPatch={};if(emergencyAvailable!==null)profileDataPatch.emergency=emergencyAvailable;if(emergencyPhone!==undefined)profileDataPatch.emergencyPhone=emergencyPhone;
     const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
     if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||logoPath.startsWith('http://')||logoPath.startsWith('https://')))
       return res.status(400).json({error:'INVALID_LOGO_PATH',message:'مسار الشعار يجب أن يكون مساراً داخلياً تابعاً لحساب الطبيب.'});
@@ -57,6 +61,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       work_days=CASE WHEN $14::boolean THEN $15::smallint[] ELSE work_days END,
       is_available=COALESCE($16::boolean,is_available),
       logo_path=CASE WHEN $17::boolean THEN $18::text ELSE logo_path END,
+      profile_data=profile_data || $19::jsonb,
       availability_updated_at=CASE WHEN $16::boolean IS NULL THEN availability_updated_at ELSE now() END,
       updated_at=now()
       WHERE user_id=$1`,[req.user.id,b.specialtyId||null,b.bio==null?null:String(b.bio).slice(0,5000),
@@ -65,7 +70,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
         b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),
         b.clinicName==null?null:String(b.clinicName).slice(0,160),
         fee,start,end,slot,capacity,
-        Array.isArray(b.workDays),workDays,isAvailable,logoPath!==undefined,logoPath??null]);
+        Array.isArray(b.workDays),workDays,isAvailable,logoPath!==undefined,logoPath??null,JSON.stringify(profileDataPatch)]);
     res.json({success:true,approvalStatus:'pending_or_existing'});
   }catch(e){next(e);}
 });
