@@ -55,7 +55,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | SehatiTheme.kt | main.dart theme | جزئي — specialty page now has the requested light-purple visual structure; app-wide theme parity remains |
 | Settings.kt | patient/doctor profile settings, app lock, privacy, developer and payment settings | جزئي — photo upload and remaining legacy preferences need parity review |
 | SpecIcons.kt | specialty_catalog.dart + original sp_*.png restored in build | جزئي — generated 12-icon 3D PNG set exists in the working session but is not yet committed as app assets; app currently uses restored original sp_*.png files |
-| Specialties.kt | specialty_catalog.dart contains 83 entries | جزئي — 83-item catalog, ordered featured specialties, Arabic-normalized search, live appointment-backed popular filter, location-backed nearby filter, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation are implemented; CI/device verification pending |
+| Specialties.kt | specialty_catalog.dart contains the 83-entry catalog copied from Kotlin | منقول بالكود؛ Flutter analyze/widget suite passed on `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87` (run `50535016259`). No dedicated specialty regression test or physical-device screenshot/pixel-parity verification is evidenced; exact visual parity remains unverified |
 | ToothIcon.kt | specialty asset/fallback icon | جزئي |
 | UiRefresh.kt | refresh patterns in pages | جزئي — full refresh lifecycle unverified |
 | Validate.kt | scattered form validation | جزئي — centralized parity unverified |
@@ -69,7 +69,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 4. **Patient:** Flutter counterparts exist for family profiles, health, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments. Medication supports multiple times/end dates and central persistence; account deletion anonymizes identity while retaining clinical/financial records. Other CRUD, sharing and authorization flows remain partially verified.
 5. **Notifications/audio:** booking notification rows and foreground sound cues exist; medication local notifications support daily times and action buttons. Background FCM/APNs delivery and custom event-specific sounds remain incomplete.
 6. **Admin/developer:** dashboard includes overview/stats, account search by name/email/phone/ID, doctor approval, subscription grant/cancel/history, renewal decisions, settings, monitoring, audit logs and account notifications. Developer name/bio/manual HTTPS image URL and S3 asset upload controls exist; actual upload/replace/delete requires configured storage.
-7. **Backend:** PostgreSQL migrations 001–020 have passed CI integration on the current migration line, including family favorites, health-profile consent and admin asset upload metadata. Production deployment remains unrun. Deployment to Sham Cloud has not been run or verified. S3-backed files, push delivery, production security and operational review remain.
+7. **Backend:** the current branch contains migrations `001`–`016`, `018`–`022` (migration `017` is absent; numbering has not been renumbered). The latest PostgreSQL 16 workflow applied all present migrations successfully on commit `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87` (run `50535016259`). Production deployment remains unrun. S3-backed files, push delivery, production security and operational review remain.
 8. **iOS:** Flutter iOS foundation check passed on commit 462c6f5. No signed IPA/TestFlight installation is evidenced; native background location/push and real-device validation remain pending.
 9. **Upgrade compatibility:** Android workflow preserves `applicationId=com.sehati.app`, restores the fixed signing key from the existing secrets, sets `versionCode=GITHUB_RUN_NUMBER`, and now sets the installed display name to `طريق صحتي`. Final signature continuity and APK installation over the old app must still be verified from the successful release artifact/device install.
 
@@ -110,7 +110,7 @@ Scope: Kotlin sources `Admin.kt`, `AdminPlus.kt`, `AdminPayment.kt`, `AdminTools
 
 ### Test evidence boundary
 
-No claim is made that `flutter analyze`, `flutter test`, server syntax checks, database migrations, 403 role tests, transaction rollback tests, cancellation retention tests, monitoring privacy tests, or audit coverage tests have passed. GitHub Actions runs were observed starting for the Flutter changes; final conclusions must be based on their completed results. No deployment was performed.
+**Historical baseline note (superseded by the dated batch evidence below):** at the time this initial snapshot was written, no completed validation evidence had yet been collected. Subsequent dated sections record the completed Flutter, PostgreSQL 16, authorization, transaction, monitoring, audit and Android build runs. No production deployment was performed.
 
 ### Follow-up CI observation
 
@@ -130,7 +130,7 @@ Scope: `DoctorHome.kt`, `DoctorProfileUi.kt`, `WorkDays.kt`, `ClinicBranches.kt`
 | Booking-created cue | Patient receives a persisted notification with `soundKey=booking_created`; Flutter plays a short system-sound cue after successful booking | Foreground Flutter behavior; not a background push guarantee |
 | Booking-accepted cue | Patient notification receives `soundKey=booking_accepted`; Flutter plays a distinct system-sound sequence when an unread acceptance notification is opened | Foreground notification-view behavior |
 | New doctor request cue | Doctor receives `soundKey=doctor_new_booking_request`; Flutter dashboard polls pending requests and plays a distinct sequence when a new request appears | Foreground dashboard polling (25-second interval); no background delivery claim |
-| CI coverage | PostgreSQL 16 workflow applies migrations through 013 and tests profile/logo parameters, branch schedule insert/update/read, availability rejection, booking creation, acceptance and notification sound keys | Run must be green on the exact commit before this batch is CI-verified |
+| CI coverage | PostgreSQL 16 workflow applies migrations through 013 and tests profile/logo parameters, branch schedule create/update/read, availability rejection, booking creation, acceptance and notification sound keys | Verified on commit `27ff2d18df1f567642bd72610152500353db9029`, run [50487915680](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50487915680); Flutter analyze and tests passed in the same run |
 
 Actual FCM/APNs background push delivery and configured custom audio files remain unverified. The three cues in this batch use platform system sounds, not uploaded audio assets. No deployment was performed.
 
@@ -368,7 +368,7 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Admin notifications list/read integration passed in [50523583956](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523583956); database monitoring (`SELECT 1` plus role counts) passed in [50523693719](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523693719).
 - A signed APK attempt hit HTTP 502 from the Aliyun Maven mirror while resolving an ASM artifact. Updated both Android workflows so official Google/Maven Central/Gradle Plugin Portal repositories are tried before Aliyun fallbacks. New unsigned/signed build runs [50523894271](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523894271) and [50523900634](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523900634) are still running; the older failed attempt is not treated as a successful build.
 
-- Latest admin validation after the database-monitoring test passed PostgreSQL integration and Flutter analyze/widget tests in [50523997008](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523997008). The iOS unsigned foundation build is also green; Android APK builds remain pending on the official-repository-first retry.
+- Latest admin validation and Flutter analyze/widget tests passed on commit `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87` in [50535016259](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50535016259). Android unsigned APK build and artifact upload passed in [50523894271](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523894271); signed APK build, signature verification and artifact upload passed in [50523900634](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523900634). iOS foundation build passed earlier; no signed IPA/device installation is evidenced.
 
 
 ## Android release and admin batch closure (2026-12-19)
@@ -377,3 +377,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - The signed Android release run [50523900634](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523900634) completed successfully, including release APK build, APK signature/package verification, installation filename generation, artifact upload and signing-key cleanup. Artifact: `sehati-android-signed-release` (ID `17324810578`, SHA-256 `b84cc41cf1f8821ce0f3d14afe71aad8a8261b74672001373755b00650386213`). Secret values and signing material were not read or exposed in this audit.
 - Admin validation run [50523997008](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50523997008) completed successfully for both Flutter checks and PostgreSQL integration, including the latest admin feature set.
 - Therefore the code/CI portion of the admin migration batch is closed. This does not claim physical-device installation, upgrade-over-existing-app verification, biometric verification, or live S3 object operations; those remain explicit external/device-dependent checks.
+
+
+## Audit reconciliation (2026-12-19)
+
+- Corrected the stale specialty status: the catalog and discovery behavior are present in Flutter and the general Flutter analyze/widget suite passed, but no dedicated specialty regression test or physical-device pixel-parity evidence is claimed.
+- Corrected the migration inventory: this branch contains migrations 001–016 and 018–022; 017 is absent. The historical doctor batch applied 001–013, and later migrations were added in subsequent batches. The latest PostgreSQL 16 workflow applied all migrations present on the branch.
+- Replaced the stale initial test-evidence disclaimer with a historical-baseline note; subsequent sections carry the actual completed CI evidence.
+- Verified branch head before this audit update: `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87`; admin/PostgreSQL 16/Flutter run `50535016259` succeeded. Android unsigned run `50523894271` and signed release run `50523900634` succeeded, including signature verification and artifact upload for the signed APK.
