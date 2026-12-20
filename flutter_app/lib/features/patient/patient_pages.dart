@@ -605,8 +605,12 @@ class _PatientPrescriptionsPageState extends State<PatientPrescriptionsPage> {
     final id=(p['id']??'').toString();
     final items=p['items'] is List?(p['items'] as List):const [];
     return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-     Row(children:[const Icon(Icons.receipt_long),const SizedBox(width:8),Expanded(child:Text((p['diagnosis']??'وصفة طبية').toString(),style:const TextStyle(fontWeight:FontWeight.bold))),
+     Row(children:[const Icon(Icons.receipt_long),const SizedBox(width:8),Expanded(child:Text(
+       (p['kind']??'rx')=='lab'?'طلب تحاليل':'وصفة دوائية',
+       style:const TextStyle(fontWeight:FontWeight.bold))),
       IconButton(tooltip:'إخفاء من ملفي فقط',onPressed:deleting?null:()=>_hide(id),icon:const Icon(Icons.visibility_off_outlined))]),
+     if((p['diagnosis']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['diagnosis'].toString())),
+     if((p['documentText']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['documentText'].toString())),
      if((p['instructions']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(p['instructions'].toString())),
      for(final item in items.whereType<Map>())Padding(padding:const EdgeInsets.only(top:8),child:Text('• ${item['medicine']??''} — ${item['dose']??''} • ${item['frequency']??''} • ${item['duration']??''}')),
      Padding(padding:const EdgeInsets.only(top:8),child:Text((p['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall)),

@@ -93,7 +93,8 @@ router.put('/health-profile', requireRole('patient'), async(req,res,next)=>{
   } catch(e){next(e);}
 });
 router.get('/prescriptions', requireRole('patient'), async(req,res,next)=>{
-  try {const r=await query(`SELECT p.id,p.diagnosis,p.instructions,p.issued_at AS "createdAt",p.status,
+  try {const r=await query(`SELECT p.id,p.kind,p.document_text AS "documentText",p.appointment_id AS "appointmentId",
+    p.diagnosis,p.instructions,p.issued_at AS "createdAt",p.status,
     COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
     FROM sehati.prescriptions p LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
     WHERE p.patient_id=$1 AND p.patient_deleted_at IS NULL GROUP BY p.id ORDER BY p.issued_at DESC LIMIT 200`,[req.user.id]);res.json({items:r.rows});}

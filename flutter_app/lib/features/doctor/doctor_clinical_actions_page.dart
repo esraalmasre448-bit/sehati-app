@@ -2,32 +2,172 @@ import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 
 class DoctorClinicalActionsPage extends StatefulWidget {
- const DoctorClinicalActionsPage({super.key,required this.appointment});
- final Map<String,dynamic> appointment;
- @override State<DoctorClinicalActionsPage> createState()=>_DoctorClinicalActionsPageState();
+  const DoctorClinicalActionsPage({super.key, required this.appointment});
+  final Map<String, dynamic> appointment;
+  @override
+  State<DoctorClinicalActionsPage> createState() => _DoctorClinicalActionsPageState();
 }
-class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage> with SingleTickerProviderStateMixin{
- final api=ApiClient();late final TabController tabs=TabController(length:2,vsync:this);
- final diagnosis=TextEditingController(),instructions=TextEditingController(),medicine=TextEditingController(),dose=TextEditingController(),frequency=TextEditingController(),duration=TextEditingController(),summary=TextEditingController(),recommendations=TextEditingController();
- bool busy=false;String message='';
- @override void dispose(){tabs.dispose();for(final c in [diagnosis,instructions,medicine,dose,frequency,duration,summary,recommendations]){c.dispose();}api.close();super.dispose();}
- Future<void> prescription()async{
-  if(diagnosis.text.trim().isEmpty||medicine.text.trim().isEmpty){setState(()=>message='التشخيص واسم دواء واحد على الأقل مطلوبان.');return;}
-  setState(()=>busy=true);try{await api.post('/api/v1/doctor/prescriptions',body:{'patientId':widget.appointment['patientId'],'diagnosis':diagnosis.text.trim(),'instructions':instructions.text.trim(),'items':[{'medicine':medicine.text.trim(),'dose':dose.text.trim(),'frequency':frequency.text.trim(),'duration':duration.text.trim()}]});if(mounted)setState(()=>message='تم إنشاء الوصفة وإضافتها إلى ملف المريض.');}
-  on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر إنشاء الوصفة.');}finally{if(mounted)setState(()=>busy=false);}
- }
- Future<void> saveSummary()async{
-  if(summary.text.trim().isEmpty&&diagnosis.text.trim().isEmpty&&recommendations.text.trim().isEmpty){setState(()=>message='أدخل ملخصاً أو تشخيصاً أو توصيات.');return;}
-  setState(()=>busy=true);try{await api.post('/api/v1/doctor/appointments/${widget.appointment['id']}/summary',body:{'summary':summary.text.trim(),'diagnosis':diagnosis.text.trim(),'recommendations':recommendations.text.trim()});if(mounted)setState(()=>message='تم حفظ ملخص الزيارة.');}
-  on ApiException catch(e){if(mounted)setState(()=>message=e.message);}catch(_){if(mounted)setState(()=>message='تعذر حفظ الملخص.');}finally{if(mounted)setState(()=>busy=false);}
- }
- Widget field(TextEditingController c,String label,{int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,maxLines:lines,decoration:InputDecoration(labelText:label)));
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('التوثيق الطبي'),bottom:TabBar(controller:tabs,tabs:const[Tab(text:'وصفة طبية'),Tab(text:'ملخص الزيارة')])),body:ListView(children:[
-  Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:Text('المريض: ${widget.appointment['patientName']??''}')),
-  SizedBox(height:MediaQuery.of(context).size.height*.72,child:TabBarView(controller:tabs,children:[
-   ListView(padding:const EdgeInsets.all(16),children:[field(diagnosis,'التشخيص',lines:2),field(instructions,'تعليمات عامة',lines:2),field(medicine,'اسم الدواء'),field(dose,'الجرعة'),field(frequency,'عدد مرات الاستخدام'),field(duration,'المدة'),FilledButton(onPressed:busy?null:prescription,child:const Text('حفظ الوصفة'))]),
-   ListView(padding:const EdgeInsets.all(16),children:[field(diagnosis,'التشخيص',lines:2),field(summary,'ملخص الزيارة',lines:5),field(recommendations,'التوصيات',lines:4),FilledButton(onPressed:busy?null:saveSummary,child:const Text('حفظ الملخص'))])
-  ])),
-  if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(16),child:Text(message))
- ]));
+
+class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
+    with SingleTickerProviderStateMixin {
+  final api = ApiClient();
+  late final TabController tabs = TabController(length: 2, vsync: this);
+  final diagnosis = TextEditingController();
+  final instructions = TextEditingController();
+  final medicine = TextEditingController();
+  final dose = TextEditingController();
+  final frequency = TextEditingController();
+  final duration = TextEditingController();
+  final labRequest = TextEditingController();
+  final summary = TextEditingController();
+  final recommendations = TextEditingController();
+  String documentKind = 'rx';
+  bool busy = false;
+  String message = '';
+
+  @override
+  void dispose() {
+    tabs.dispose();
+    for (final c in [diagnosis, instructions, medicine, dose, frequency,
+      duration, labRequest, summary, recommendations]) {
+      c.dispose();
+    }
+    api.close();
+    super.dispose();
+  }
+
+  Future<void> prescription() async {
+    final isLab = documentKind == 'lab';
+    if (isLab ? labRequest.text.trim().isEmpty :
+        (diagnosis.text.trim().isEmpty || medicine.text.trim().isEmpty)) {
+      setState(() => message = isLab
+          ? 'اكتب التحاليل المطلوبة أولاً.'
+          : 'التشخيص واسم دواء واحد على الأقل مطلوبان.');
+      return;
+    }
+    final preview = isLab
+        ? labRequest.text.trim()
+        : '${diagnosis.text.trim()}\n${medicine.text.trim()} — ${dose.text.trim()} — ${frequency.text.trim()} — ${duration.text.trim()}';
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isLab ? 'مراجعة طلب التحاليل' : 'مراجعة الوصفة الطبية'),
+        content: Text('المريض: ${widget.appointment['patientName'] ?? 'المريض'}\n\n$preview\n\nسيُحفظ المستند في ملف المريض المرتبط بهذا الموعد.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('رجوع للتعديل')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('اعتماد وإرسال')),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await api.post('/api/v1/doctor/prescriptions', body: {
+        'patientId': widget.appointment['patientId'],
+        'appointmentId': widget.appointment['id'],
+        'kind': documentKind,
+        'diagnosis': isLab ? 'طلب تحاليل' : diagnosis.text.trim(),
+        'instructions': instructions.text.trim(),
+        'documentText': isLab ? labRequest.text.trim() : '',
+        'items': isLab ? <Map<String, dynamic>>[] : [
+          {'medicine': medicine.text.trim(), 'dose': dose.text.trim(),
+            'frequency': frequency.text.trim(), 'duration': duration.text.trim()}
+        ],
+      });
+      if (mounted) {
+        setState(() => message = isLab
+            ? 'تم إرسال طلب التحاليل وربطه بالموعد.'
+            : 'تم إنشاء الوصفة وإضافتها إلى ملف المريض.');
+        if (isLab) labRequest.clear();
+        else { diagnosis.clear(); instructions.clear(); medicine.clear();
+          dose.clear(); frequency.clear(); duration.clear(); }
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => message = e.message);
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر إنشاء المستند.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> saveSummary() async {
+    if (summary.text.trim().isEmpty && diagnosis.text.trim().isEmpty &&
+        recommendations.text.trim().isEmpty) {
+      setState(() => message = 'أدخل ملخصاً أو تشخيصاً أو توصيات.');
+      return;
+    }
+    setState(() { busy = true; message = ''; });
+    try {
+      await api.post('/api/v1/doctor/appointments/${widget.appointment['id']}/summary',
+          body: {'summary': summary.text.trim(),
+            'diagnosis': diagnosis.text.trim(),
+            'recommendations': recommendations.text.trim()});
+      if (mounted) setState(() => message = 'تم حفظ ملخص الزيارة.');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => message = e.message);
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر حفظ الملخص.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget field(TextEditingController c, String label, {int lines = 1}) =>
+      Padding(padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(controller: c, maxLines: lines,
+          decoration: InputDecoration(labelText: label)));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('التوثيق الطبي'),
+      bottom: TabBar(controller: tabs, tabs: const [
+        Tab(text: 'وصفة / تحاليل'), Tab(text: 'ملخص الزيارة') ])),
+    body: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Align(alignment: Alignment.centerRight,
+          child: Text('المريض: ${widget.appointment['patientName'] ?? ''}',
+            style: Theme.of(context).textTheme.titleMedium))),
+      Expanded(child: TabBarView(controller: tabs, children: [
+        ListView(padding: const EdgeInsets.all(16), children: [
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'rx', label: Text('وصفة دوائية'),
+                icon: Icon(Icons.medication_outlined)),
+              ButtonSegment(value: 'lab', label: Text('طلب تحاليل'),
+                icon: Icon(Icons.science_outlined)),
+            ],
+            selected: {documentKind},
+            onSelectionChanged: busy ? null : (v) =>
+                setState(() { documentKind = v.first; message = ''; }),
+          ),
+          const SizedBox(height: 16),
+          if (documentKind == 'rx') ...[
+            field(diagnosis, 'التشخيص', lines: 2),
+            field(instructions, 'تعليمات عامة', lines: 2),
+            field(medicine, 'اسم الدواء'),
+            field(dose, 'الجرعة'),
+            field(frequency, 'عدد مرات الاستخدام'),
+            field(duration, 'المدة'),
+          ] else
+            field(labRequest, 'التحاليل المطلوبة بالتفصيل', lines: 6),
+          FilledButton.icon(onPressed: busy ? null : prescription,
+            icon: const Icon(Icons.send_outlined),
+            label: Text(busy ? 'جارٍ الحفظ...' : 'مراجعة واعتماد وإرسال')),
+        ]),
+        ListView(padding: const EdgeInsets.all(16), children: [
+          field(diagnosis, 'التشخيص', lines: 2),
+          field(summary, 'ملخص الزيارة', lines: 5),
+          field(recommendations, 'التوصيات', lines: 4),
+          FilledButton(onPressed: busy ? null : saveSummary,
+            child: const Text('حفظ الملخص')),
+        ]),
+      ])),
+      if (message.isNotEmpty)
+        Padding(padding: const EdgeInsets.all(16),
+          child: Text(message, textAlign: TextAlign.center)),
+    ]),
+  );
 }

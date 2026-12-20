@@ -320,6 +320,26 @@ jobs:
           echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
           request PATCH "/api/v1/doctor/appointments/$APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"done"}'
           expect 200 "doctor completes appointment before payment recording"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"rx\",\"diagnosis\":\"CI diagnosis\",\"items\":[{\"medicine\":\"CI medicine\",\"dose\":\"1 tablet\",\"frequency\":\"twice daily\",\"duration\":\"5 days\"}]}"
+          expect 201 "doctor creates appointment-linked medication prescription"
+          RX_ID="$(echo "$RESPONSE" | jq -r '.id')"
+          test -n "$RX_ID" && test "$RX_ID" != "null"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\",\"diagnosis\":\"طلب تحاليل\",\"documentText\":\"CBC و Ferritin\"}"
+          expect 201 "doctor creates appointment-linked lab request"
+          LAB_ID="$(echo "$RESPONSE" | jq -r '.id')"
+          test -n "$LAB_ID" && test "$LAB_ID" != "null"
+          request GET /api/v1/prescriptions "$PATIENT_TOKEN" ""
+          expect 200 "patient reads prescriptions and lab requests"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" --arg appointment "$APPOINTMENT_ID" '.items | any(.id == $rx and .kind == "rx" and .appointmentId == $appointment and .items[0].medicine == "CI medicine") and any(.id == $lab and .kind == "lab" and .documentText == "CBC و Ferritin" and .appointmentId == $appointment)' >/dev/null
+          request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads issued prescriptions and lab requests"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | any(.id == $rx and .kind == "rx") and any(.id == $lab and .kind == "lab")' >/dev/null
+          request POST /api/v1/doctor/prescriptions "$PATIENT_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\",\"documentText\":\"unauthorized\"}"
+          expect 403 "deny patient creating doctor prescription"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"00000000-0000-0000-0000-000000000000\",\"kind\":\"lab\",\"documentText\":\"invalid appointment\"}"
+          expect 403 "reject prescription linked to another or missing appointment"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\"}"
+          expect 400 "reject empty lab request"
           request POST "/api/v1/doctor/appointments/$APPOINTMENT_ID/payment" "$DOCTOR_TOKEN" '{"amount":125.5,"currency":"SYP"}'
           expect 201 "doctor records manual appointment payment"
           request POST "/api/v1/doctor/appointments/$APPOINTMENT_ID/payment" "$DOCTOR_TOKEN" '{"amount":125.5,"currency":"SYP"}'

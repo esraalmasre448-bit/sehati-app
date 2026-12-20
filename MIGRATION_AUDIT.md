@@ -428,3 +428,13 @@ The first run for commit `f8df75f` failed in `postgres-integration` because the 
 ## Doctor booking availability control (2026-12-20)
 
 Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile_page.dart` and the central doctor profile API. The old flow allowed booking availability only after approval and an active subscription; Flutter had omitted the switch even though the API field existed. Flutter now loads and saves `isAvailable`, shows the approval/subscription reason when unavailable, and prevents enabling the switch unless both conditions are true. The API independently enforces the same rule and returns HTTP 403 for attempts to enable availability before eligibility; GET profile exposes the active-subscription state for the UI. The admin PostgreSQL integration workflow now attempts to enable availability for an unapproved doctor without an active subscription and expects HTTP 403, then the existing eligible-doctor test enables it successfully. Awaiting all workflow results for the feature commit; no physical-device verification claimed.
+
+
+## Doctor prescriptions and lab requests parity update (2026-12-20)
+
+- Compared legacy `Prescriptions.kt` and `PatientPrescriptions.kt` with Flutter doctor clinical actions, doctor-issued document list, patient prescriptions UI, and central API.
+- Added migration `024_prescription_document_types.sql`: prescriptions now retain document kind (`rx` / `lab`) and free-text document body; the existing appointment foreign key is reused.
+- Doctor issue flow now supports both structured medication prescriptions and free-text lab requests, requires a confirmed/completed appointment belonging to the same doctor and patient, and asks the doctor to review before sending. Patient and doctor lists display both document types; hiding remains one-sided and does not erase the other party's record.
+- Added PostgreSQL 16 HTTP integration assertions for both document kinds, appointment linkage, patient/doctor reads, patient-role denial, invalid appointment denial, and empty lab request validation. All SQL values remain parameterized and prescription creation is transactional.
+- **Not fully migrated yet:** legacy Arabic speech dictation (microphone/OS recognizer) is not implemented in Flutter; it remains a documented parity gap pending microphone permission and real-device validation. No APK/iOS build or device test is claimed.
+- Verification status: pending CI run for this commit; do not mark the batch complete until PostgreSQL 16 and Flutter analyze/widget checks are green.

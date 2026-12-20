@@ -182,8 +182,8 @@ router.get('/doctors/:id/branches',async(req,res,next)=>{
 
 router.get('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
   try {
-    const r=await query(`SELECT p.id,p.diagnosis,p.instructions,p.issued_at AS "createdAt",
-      u.full_name AS "patientName",
+    const r=await query(`SELECT p.id,p.kind,p.document_text AS "documentText",p.appointment_id AS "appointmentId",
+      p.diagnosis,p.instructions,p.issued_at AS "createdAt",u.full_name AS "patientName",
       COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
       FROM sehati.prescriptions p
       JOIN sehati.users u ON u.id=p.patient_id
@@ -209,19 +209,29 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
       AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
     if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب غير معتمد أو الاشتراك غير فعال.'});
     const patientId=String(req.body?.patientId||'');
+    const appointmentId=String(req.body?.appointmentId||'');
+    const kind=String(req.body?.kind||'rx').trim().toLowerCase();
     const diagnosis=String(req.body?.diagnosis||'').trim().slice(0,4000);
     const instructions=String(req.body?.instructions||'').trim().slice(0,4000);
+    const documentText=String(req.body?.documentText||'').trim().slice(0,4000);
     const items=Array.isArray(req.body?.items)?req.body.items.slice(0,30).map((item)=>({
       medicine:String(item?.medicine||'').trim().slice(0,160),
       dose:String(item?.dose||'').slice(0,100),frequency:String(item?.frequency||'').slice(0,100),
       duration:String(item?.duration||'').slice(0,100),instructions:String(item?.instructions||'').slice(0,1000)
     })).filter((item)=>item.medicine):[];
-    if(!/^[0-9a-f-]{36}$/i.test(patientId)||!diagnosis||items.length===0)
-      return res.status(400).json({error:'VALIDATION_ERROR',message:'المريض والتشخيص ودواء واحد على الأقل مطلوبة.'});
+    if(!/^[0-9a-f-]{36}$/i.test(patientId)||!(/^[0-9a-f-]{36}$/i.test(appointmentId))||
+      !['rx','lab'].includes(kind)||(kind==='lab'&&!documentText)||(kind==='rx'&&!diagnosis&&!documentText&&items.length===0))
+      return res.status(400).json({error:'VALIDATION_ERROR',message:'المريض والموعد ونوع المستند ومحتواه مطلوبة.'});
     await client.query('BEGIN');
-    const p=await client.query(`INSERT INTO sehati.prescriptions(patient_id,doctor_id,diagnosis,instructions)
-      SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM sehati.users WHERE id=$1 AND role='patient' AND is_active=true)
-      RETURNING id`,[patientId,req.user.id,diagnosis,instructions]);
+    const appointment=await client.query(`SELECT id FROM sehati.appointments
+      WHERE id=$1 AND patient_id=$2 AND doctor_id=$3 AND status IN ('confirmed','done') FOR SHARE`,
+      [appointmentId,patientId,req.user.id]);
+    if(!appointment.rowCount){await client.query('ROLLBACK');return res.status(403).json({error:'APPOINTMENT_NOT_ELIGIBLE',message:'يجب ربط المستند بموعد مؤكد أو مكتمل يخص هذا الطبيب والمريض.'});}
+    const p=await client.query(`INSERT INTO sehati.prescriptions
+      (patient_id,doctor_id,appointment_id,kind,document_text,diagnosis,instructions)
+      SELECT $1,$2,$3,$4,$5,$6,$7
+      WHERE EXISTS(SELECT 1 FROM sehati.users WHERE id=$1 AND role='patient' AND is_active=true)
+      RETURNING id`,[patientId,req.user.id,appointmentId,kind,documentText||null,diagnosis||null,instructions||null]);
     if(!p.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'PATIENT_NOT_FOUND',message:'حساب المريض غير موجود.'});}
     for(let i=0;i<items.length;i++){
       const item=items[i];
@@ -229,9 +239,12 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
         VALUES($1,$2,$3,$4,$5,$6,$7)`,[p.rows[0].id,item.medicine,item.dose,item.frequency,item.duration,item.instructions,i]);
     }
     await client.query('COMMIT');
+    const title=kind==='lab'?'طلب تحاليل جديد':'وصفة طبية جديدة';
+    const body=kind==='lab'?'أرسل الطبيب طلب تحاليل إلى ملفك':'أضاف الطبيب وصفة طبية إلى ملفك';
     await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-      VALUES($1,'وصفة طبية جديدة','أضاف الطبيب وصفة طبية إلى ملفك',jsonb_build_object('type','prescription','prescriptionId',$2::text))`,[patientId,p.rows[0].id]);
-    res.status(201).json({id:p.rows[0].id,success:true});
+      VALUES($1,$2,$3,jsonb_build_object('type','prescription','kind',$4,'prescriptionId',$5::text))`,
+      [patientId,title,body,kind,p.rows[0].id]);
+    res.status(201).json({id:p.rows[0].id,success:true,kind});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
   finally{client.release();}
 });

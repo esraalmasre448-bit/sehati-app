@@ -47,7 +47,11 @@ class _DoctorPrescriptionsPageState extends State<DoctorPrescriptionsPage> {
             Expanded(child:Text((p['patientName']??'المريض').toString(),style:const TextStyle(fontWeight:FontWeight.bold))),
             IconButton(tooltip:'إخفاء من قائمتي فقط',onPressed:busy?null:()=>_hide(id),icon:const Icon(Icons.visibility_off_outlined)),
           ]),
-          Text((p['diagnosis']??'وصفة طبية').toString()),
+          Text((p['kind']??'rx')=='lab'?'طلب تحاليل':'وصفة دوائية',
+            style:const TextStyle(fontWeight:FontWeight.w600)),
+          if((p['diagnosis']??'').toString().isNotEmpty)Text((p['diagnosis']).toString()),
+          if((p['documentText']??'').toString().isNotEmpty)
+            Padding(padding:const EdgeInsets.only(top:6),child:Text((p['documentText']).toString())),
           if((p['instructions']??'').toString().isNotEmpty)Text((p['instructions']).toString()),
           for(final item in items.whereType<Map>())Padding(padding:const EdgeInsets.only(top:6),child:Text('• ${item['medicine']??''} — ${item['dose']??''} • ${item['frequency']??''} • ${item['duration']??''}')),
           Padding(padding:const EdgeInsets.only(top:8),child:Text((p['createdAt']??'').toString(),style:Theme.of(context).textTheme.bodySmall)),
