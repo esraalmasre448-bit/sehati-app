@@ -409,3 +409,8 @@ Compared the legacy `ClinicBranches.kt` flow with Flutter and the centralized do
 ## Doctor profile parity batch — 2026-12-20
 
 The legacy `Doctors.kt` profile editor includes optional hospital name and hospital working-hours fields. The Flutter doctor profile previously omitted these fields even though the old profile exposed them. Added editable Flutter fields and round-trip persistence through the existing `doctor_profiles.profile_data` JSONB (no schema migration required). The doctor profile API now returns and updates `hospitalName` and `hospitalHours` using parameterized profile updates. The PostgreSQL 16 integration workflow saves both values and asserts they are returned unchanged. This batch is not complete until the workflow run for its feature commit is green; no physical-device verification is claimed.
+
+
+### Hospital profile CI correction
+
+The first run for commit `f8df75f` failed in `postgres-integration` because the profile read assertion expected hospital fields but the test PUT payload did not send them. The API route correctly merges the hospital fields into `profile_data` using the existing parameterized JSONB update. Corrected the CI fixture to send both values; the earlier failure is retained as evidence and this feature remains pending until all workflows pass on the corrected commit.

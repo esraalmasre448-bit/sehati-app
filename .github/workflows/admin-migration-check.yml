@@ -225,7 +225,7 @@ jobs:
           expect 200 "doctor reads admin payment instructions"
           echo "$RESPONSE" | jq -e '.settings.contact_notes == "CI payment instructions" and .settings.sham_cash_code == "CI-SHAM"' >/dev/null
 
-          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\",\"emergencyAvailable\":true,\"emergencyPhone\":\"+963900000002\"}"
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\",\"emergencyAvailable\":true,\"emergencyPhone\":\"+963900000002\",\"hospitalName\":\"CI Hospital\",\"hospitalHours\":\"Sunday 08:00-14:00\"}"
           expect 200 "save doctor schedule availability and logo path"
           request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
           expect 200 "read doctor schedule and logo path"
