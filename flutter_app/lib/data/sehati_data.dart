@@ -24,6 +24,7 @@ class SehatiData {
   static Future<List<Map<String,dynamic>>> messages(String id)async=>_items(await _api.get('/api/v1/conversations/$id/messages'));
   static Future<void> sendMessage(String id,String body)async{await _api.post('/api/v1/conversations/$id/messages',body:{'body':body});}
   static Stream<List<Map<String,dynamic>>> notifications()async*{yield _items(await _api.get('/api/v1/notifications'));}
+  static Stream<Map<String,dynamic>> notificationEvents()=>_api.notificationEvents();
   static Future<void> markNotificationRead(String id)async{await _api.patch('/api/v1/notifications/$id/read');}
   static Future<List<Map<String,dynamic>>> favorites()async=>_items(await _api.get('/api/v1/favorites'));
   static Future<void> addFavorite(String id)async{await _api.post('/api/v1/favorites/$id');}

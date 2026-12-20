@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
@@ -40,14 +41,29 @@ class _ConversationPageState extends State<ConversationPage>{
 class NotificationsPage extends StatefulWidget {const NotificationsPage({super.key});@override State<NotificationsPage> createState()=>_NotificationsPageState();}
 class _NotificationsPageState extends State<NotificationsPage>{
  late Future<List<Map<String,dynamic>>> future;
- @override void initState(){super.initState();future=_load();}
+ StreamSubscription<Map<String,dynamic>>? _events;
+ final List<Map<String,dynamic>> _liveEvents=[];
+ @override void initState(){super.initState();future=_load();_events=SehatiData.notificationEvents().listen(_receive);}
  Future<List<Map<String,dynamic>>> _load()async{final rows=await SehatiData.notifications().first;for(final n in rows){final data=n['data'];if(n['readAt']==null&&data is Map&&data['soundKey']=='booking_accepted'){BookingSoundCues.playNotificationOnce((n['id']??'').toString(),'booking_accepted');}}return rows;}
+ void _receive(Map<String,dynamic> item){
+  final id=(item['id']??'').toString();
+  if(id.isEmpty||_liveEvents.any((e)=>(e['id']??'').toString()==id))return;
+  if(!mounted)return;
+  setState(()=>_liveEvents.insert(0,item));
+  final data=item['data'];
+  if(data is Map&&data['soundKey']=='booking_accepted'){
+   BookingSoundCues.playNotificationOnce(id,'booking_accepted');
+  }
+ }
  void reload()=>setState(()=>future=_load());
+ @override void dispose(){_events?.cancel();super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإشعارات'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
   if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
-  if(s.data!.isEmpty)return const Center(child:Text('لا توجد إشعارات.'));
-  return ListView(children:s.data!.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList());
+  final liveIds=_liveEvents.map((e)=>(e['id']??'').toString()).toSet();
+  final rows=[..._liveEvents,...s.data!.where((e)=>!liveIds.contains((e['id']??'').toString()))];
+  if(rows.isEmpty)return const Center(child:Text('لا توجد إشعارات.'));
+  return ListView(children:rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList());
  }));
 }
 

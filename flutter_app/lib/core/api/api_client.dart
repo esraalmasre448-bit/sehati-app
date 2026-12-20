@@ -35,6 +35,46 @@ class ApiClient {
     catch(_){throw const ApiException(0,'UPLOAD_NETWORK_ERROR','تعذر رفع الملف.');}
   }
 
+  /// Authenticated server-sent events. Reconnects while the caller remains subscribed.
+  Stream<Map<String,dynamic>> notificationEvents() async* {
+    while (true) {
+      try {
+        final token=await readAccessToken();
+        if(token==null||token.isEmpty)return;
+        final request=http.Request('GET',ApiConfig.endpoint('/api/v1/notifications/stream'))
+          ..headers.addAll({'Accept':'text/event-stream','Cache-Control':'no-cache','Authorization':'Bearer $token'});
+        final response=await _client.send(request).timeout(const Duration(seconds:20));
+        if(response.statusCode==401){
+          if(await _refreshSession())continue;
+          return;
+        }
+        if(response.statusCode!=200){
+          await response.stream.drain();
+          throw ApiException(response.statusCode,'NOTIFICATION_STREAM_FAILED','تعذر الاتصال بتحديثات الإشعارات.');
+        }
+        var eventName='';
+        final dataLines=<String>[];
+        await for(final line in response.stream.transform(utf8.decoder).transform(const LineSplitter())){
+          if(line.isEmpty){
+            if(eventName=='notification'&&dataLines.isNotEmpty){
+              try{
+                final decoded=jsonDecode(dataLines.join('\\n'));
+                if(decoded is Map<String,dynamic>)yield decoded;
+              }catch(_){}
+            }
+            eventName='';
+            dataLines.clear();
+          }else if(line.startsWith('event:')){
+            eventName=line.substring(6).trim();
+          }else if(line.startsWith('data:')){
+            dataLines.add(line.substring(5).trimLeft());
+          }
+        }
+      }catch(_){}
+      await Future<void>.delayed(const Duration(seconds:2));
+    }
+  }
+
   Future<bool> _refreshSession()async{
     final pending=_refreshInFlight;if(pending!=null)return pending;
     final operation=_performRefresh();_refreshInFlight=operation;

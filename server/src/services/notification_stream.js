@@ -2,6 +2,8 @@ import pg from 'pg';
 import { EventEmitter } from 'node:events';
 
 const {Client}=pg;
+const hub=new EventEmitter();
+hub.setMaxListeners(0);
 let listener=null, reconnectTimer=null, stopped=false, connecting=false;
 
 export function createNotificationHub(){
