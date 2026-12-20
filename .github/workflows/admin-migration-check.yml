@@ -254,15 +254,22 @@ jobs:
           echo "$RESPONSE" | jq -e '([.items[] | select(.workplaceType == "clinic")]|length) == 0' >/dev/null
           request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"Invalid coordinates","latitude":91,"longitude":0,"radiusMeters":180}'
           expect 400 "reject invalid workplace coordinates"
-          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
-          expect 201 "create clinic branch with weekly schedule"
+          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"mapUrl\":\"https://www.google.com/maps/search/?api=1&query=33.5,36.2\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
+          expect 201 "create clinic branch with weekly schedule and map link"
           BRANCH_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
           test -n "$BRANCH_ID" && test "$BRANCH_ID" != "null"
           request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":9,\"endHour\":17,\"slotMinutes\":15,\"dailyCapacity\":35},\"7\":{\"enabled\":false}}}"
           expect 200 "update clinic branch weekly schedule"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" '{"active":false}'
+          expect 200 "deactivate clinic branch"
           request GET /api/v1/doctor/branches "$DOCTOR_TOKEN" ""
-          expect 200 "read clinic branch schedule"
-          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | any(.id == $id and .workingHours["1"].slotMinutes == 15 and .workingHours["7"].enabled == false)' >/dev/null
+          expect 200 "read clinic branch schedule and activation"
+          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | any(.id == $id and .workingHours["1"].slotMinutes == 15 and .workingHours["7"].enabled == false and .active == false and .mapUrl == "https://www.google.com/maps/search/?api=1&query=33.5,36.2")' >/dev/null
+          request GET "/api/v1/doctors/$DOCTOR_ID/branches" "" ""
+          expect 200 "public branch list excludes inactive branches"
+          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | all(.id != $id)' >/dev/null
+          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" '{"name":"Invalid map","city":"CI City","address":"CI Address","mapUrl":"javascript:alert(1)","workingHours":{}}'
+          expect 400 "reject unsafe clinic map URL"
           request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":false}'
           expect 200 "disable doctor booking availability"
           booking_date="$(date -u -d tomorrow +%F)"

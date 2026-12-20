@@ -399,3 +399,8 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - API container: [run 50571484002](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571484002) — success.
 - iOS foundation: [run 50571483951](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571483951) — success.
 - Device verification is not claimed.
+
+
+## Clinic branch activation and map-link parity (2026-12-20)
+
+Compared the legacy `ClinicBranches.kt` flow with Flutter and the centralized doctor API. Restored the per-branch active switch and optional Google Maps URL in Flutter, API persistence, and public visibility rules. Migration `023_doctor_branch_activation_map_url.sql` adds `is_active` (default true) and `map_url`. Doctor-owned branch listing returns both fields; public branch discovery excludes inactive branches. Map URLs are restricted to HTTPS Google Maps hosts. CI exercises create, update, read-back, public exclusion, and rejection of an unsafe URL against PostgreSQL 16. This entry remains provisional until CI is green; no production migration or device verification is claimed.

@@ -126,36 +126,39 @@ router.get('/doctor/analytics',requireRole('doctor'),async(req,res,next)=>{
  }catch(e){next(e);}
 });
 router.get('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
- try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"
+ try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,map_url AS "mapUrl",is_active AS active,is_primary AS "isPrimary",working_hours AS "workingHours"
   FROM sehati.doctor_branches WHERE doctor_id=$1 ORDER BY is_primary DESC,created_at`,[req.user.id]);res.json({items:r.rows});}
  catch(e){next(e);}
 });
 router.post('/doctor/branches',requireRole('doctor'),async(req,res,next)=>{
  try{
-  const b=req.body||{},name=String(b.name||'').trim().slice(0,160),city=String(b.city||'').trim().slice(0,100),address=String(b.address||'').trim().slice(0,1000),phone=String(b.phone||'').trim().slice(0,32);
+  const b=req.body||{},name=String(b.name||'').trim().slice(0,160),city=String(b.city||'').trim().slice(0,100),address=String(b.address||'').trim().slice(0,1000),phone=String(b.phone||'').trim().slice(0,32),mapUrl=String(b.mapUrl||'').trim().slice(0,2048);
+  if(mapUrl&&!/^https:\/\/(maps\.google\.com|www\.google\.com|google\.com|maps\.app\.goo\.gl)\//i.test(mapUrl))return res.status(400).json({error:'INVALID_MAP_URL',message:'رابط الخريطة يجب أن يكون رابط خرائط Google آمناً.'});
   let workingHours;try{workingHours=normalizeWorkingHours(b.workingHours);}catch(_){return res.status(400).json({error:'INVALID_WORKING_HOURS',message:'جدول دوام الفرع غير صالح.'});}
   const lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
   if(!city||!address||(lat!==null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(lng!==null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(lat===null)!==(lng===null))
    return res.status(400).json({error:'VALIDATION_ERROR',message:'المدينة والعنوان والإحداثيات الصحيحة مطلوبة.'});
   const client=await pool.connect();try{await client.query('BEGIN');const primary=b.isPrimary===true; if(primary)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
-   const r=await client.query(`INSERT INTO sehati.doctor_branches(doctor_id,name,city,address,latitude,longitude,phone,is_primary,working_hours)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
-    [req.user.id,name||null,city,address,lat,lng,phone||null,primary,JSON.stringify(workingHours)]);await client.query('COMMIT');res.status(201).json({item:r.rows[0]});
+   const r=await client.query(`INSERT INTO sehati.doctor_branches(doctor_id,name,city,address,latitude,longitude,phone,map_url,is_active,is_primary,working_hours)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,true,$9,$10::jsonb) RETURNING id,name,city,address,latitude,longitude,phone,map_url AS "mapUrl",is_active AS active,is_primary AS "isPrimary",working_hours AS "workingHours"`,
+    [req.user.id,name||null,city,address,lat,lng,phone||null,mapUrl||null,primary,JSON.stringify(workingHours)]);await client.query('COMMIT');res.status(201).json({item:r.rows[0]});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
  }catch(e){next(e);}
 });
 router.put('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>{
  try{
-  const b=req.body||{},lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude);
+  const b=req.body||{},lat=b.latitude==null?null:Number(b.latitude),lng=b.longitude==null?null:Number(b.longitude),mapUrl=b.mapUrl==null?null:String(b.mapUrl).trim().slice(0,2048);
+  if(mapUrl!==null&&mapUrl!==''&&!/^https:\/\/(maps\.google\.com|www\.google\.com|google\.com|maps\.app\.goo\.gl)\//i.test(mapUrl))return res.status(400).json({error:'INVALID_MAP_URL',message:'رابط الخريطة يجب أن يكون رابط خرائط Google آمناً.'});
   let workingHours=null;try{if(b.workingHours!=null)workingHours=normalizeWorkingHours(b.workingHours);}catch(_){return res.status(400).json({error:'INVALID_WORKING_HOURS',message:'جدول دوام الفرع غير صالح.'});}
   if((b.latitude!=null&&(!Number.isFinite(lat)||lat< -90||lat>90))||(b.longitude!=null&&(!Number.isFinite(lng)||lng< -180||lng>180))||(b.latitude!=null||b.longitude!=null)&&((b.latitude==null)!==(b.longitude==null)))
    return res.status(400).json({error:'INVALID_COORDINATES',message:'إحداثيات الموقع غير صحيحة.'});
   const client=await pool.connect();try{await client.query('BEGIN');if(b.isPrimary===true)await client.query('UPDATE sehati.doctor_branches SET is_primary=false WHERE doctor_id=$1',[req.user.id]);
    const r=await client.query(`UPDATE sehati.doctor_branches SET name=COALESCE($3,name),city=COALESCE($4,city),address=COALESCE($5,address),
     latitude=CASE WHEN $6::boolean THEN $7 ELSE latitude END,longitude=CASE WHEN $6::boolean THEN $8 ELSE longitude END,
-    phone=COALESCE($9,phone),is_primary=COALESCE($10,is_primary),working_hours=COALESCE($11::jsonb,working_hours),updated_at=now()
-    WHERE id=$1 AND doctor_id=$2 RETURNING id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"`,
-    [req.params.id,req.user.id,b.name==null?null:String(b.name).slice(0,160),b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),b.latitude!=null||b.longitude!=null,lat,lng,b.phone==null?null:String(b.phone).slice(0,32),typeof b.isPrimary==='boolean'?b.isPrimary:null,workingHours==null?null:JSON.stringify(workingHours)]);
+    phone=COALESCE($9,phone),is_primary=COALESCE($10,is_primary),working_hours=COALESCE($11::jsonb,working_hours),
+    map_url=CASE WHEN $12::boolean THEN NULLIF($13,'') ELSE map_url END,is_active=COALESCE($14,is_active),updated_at=now()
+    WHERE id=$1 AND doctor_id=$2 RETURNING id,name,city,address,latitude,longitude,phone,map_url AS "mapUrl",is_active AS active,is_primary AS "isPrimary",working_hours AS "workingHours"`,
+    [req.params.id,req.user.id,b.name==null?null:String(b.name).slice(0,160),b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),b.latitude!=null||b.longitude!=null,lat,lng,b.phone==null?null:String(b.phone).slice(0,32),typeof b.isPrimary==='boolean'?b.isPrimary:null,workingHours==null?null:JSON.stringify(workingHours),b.mapUrl!=null,mapUrl,typeof b.active==='boolean'?b.active:null]);
    if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'NOT_FOUND',message:'الفرع غير موجود.'});}
    await client.query('COMMIT');res.json({item:r.rows[0]});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
@@ -166,8 +169,8 @@ router.delete('/doctor/branches/:id',requireRole('doctor'),async(req,res,next)=>
  catch(e){next(e);}
 });
 router.get('/doctors/:id/branches',async(req,res,next)=>{
- try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,is_primary AS "isPrimary",working_hours AS "workingHours"
-  FROM sehati.doctor_branches WHERE doctor_id=$1 ORDER BY is_primary DESC,created_at`,[req.params.id]);res.json({items:r.rows});}
+ try{const r=await query(`SELECT id,name,city,address,latitude,longitude,phone,map_url AS "mapUrl",is_active AS active,is_primary AS "isPrimary",working_hours AS "workingHours"
+  FROM sehati.doctor_branches WHERE doctor_id=$1 AND is_active=true ORDER BY is_primary DESC,created_at`,[req.params.id]);res.json({items:r.rows});}
  catch(e){next(e);}
 });
 
