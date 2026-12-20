@@ -396,7 +396,7 @@ class _SpecialtyTile extends StatelessWidget {
             width: 31, height: 34, fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: const Color(0xff6c3fc5))),
           const SizedBox(width: 3),
-          Expanded(child: Text(item.name == 'كلية' ? 'الكلى والمسالك' : item.name, textAlign: TextAlign.center, maxLines: 2,
+          Expanded(child: Text(specialtyDisplayName(item), textAlign: TextAlign.center, maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: selected ? const Color(0xff6c3fc5) : const Color(0xff403650),
               fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),

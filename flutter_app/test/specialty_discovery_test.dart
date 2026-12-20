@@ -9,6 +9,11 @@ void main() {
         popularOrder: const [], nearbyOrder: const []);
       expect(result.length, specialtyCatalog.length);
       expect(result.take(12).map((e) => e.name).toList(), featuredSpecialtyNames);
+      expect(result.take(12).map(specialtyDisplayName).toList(), [
+        'طب الصدرية', 'القلب', 'الأعصاب', 'العظام', 'الجلدية',
+        'الجهاز الهضمي', 'الكلى والمسالك', 'الأطفال',
+        'النسائية والتوليد', 'الأورام', 'الغدد الصماء', 'الطب الباطني',
+      ]);
     });
 
     test('normalizes Arabic letters, diacritics and spaces', () {

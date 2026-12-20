@@ -532,3 +532,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - The Arabic normalization fix is in commit `3418759d3a5ad3f886247bb50c2310ff745657ff`.
 - Tightened the children-filter regression assertion to verify the known pediatric, newborn and maternal-fetal entries explicitly, rather than incorrectly checking only aliases and omitting the item names.
 - Revalidation remains pending.
+
+
+### Requested specialty display labels
+
+- Added display labels matching the requested twelve Arabic names while preserving the original catalogue/backend specialty keys used for doctor lookup.
+- Added a regression assertion for the exact twelve displayed labels and their order. CI pending.
