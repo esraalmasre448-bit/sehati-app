@@ -7,6 +7,7 @@ import '../patient/communication_pages.dart';
 import 'doctor_profile_page.dart';
 import 'doctor_clinical_actions_page.dart';
 import 'doctor_patient_files_page.dart';
+import 'doctor_patients_page.dart';
 import 'doctor_analytics_page.dart';
 import 'doctor_prescriptions_page.dart';
 import 'doctor_booking_requests_page.dart';
@@ -101,6 +102,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
         Text('إدارة مواعيد المرضى',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),
         Row(children:[Expanded(child:_metric('بانتظار الموافقة',pending.toString())),const SizedBox(width:8),Expanded(child:_metric('مؤكدة',confirmed.toString())),const SizedBox(width:8),Expanded(child:_metric('الإجمالي',docs.length.toString()))]),
         const SizedBox(height:12),
+        OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorPatientsPage())),icon:const Icon(Icons.people_outline),label:const Text('قائمة المرضى')),
+        const SizedBox(height:8),
         FutureBuilder<Map<String,dynamic>>(future:queue,builder:(context,q){final current=(q.data?['currentNumber'] as num?)?.toInt()??0;final total=(q.data?['lastNumber'] as num?)?.toInt()??0;return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.queue)),title:const Text('طابور اليوم'),subtitle:Text('الدور الحالي: $current من $total'),trailing:FilledButton.tonal(onPressed:q.connectionState==ConnectionState.waiting?null:_advanceQueue,child:const Text('استدعاء التالي'))));}),
         const SizedBox(height:18),if(docs.isEmpty)const Text('لا توجد مواعيد حالياً.'),
         ...docs.map((a){final status=(a['status']??'').toString(),id=(a['id']??'').toString();return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

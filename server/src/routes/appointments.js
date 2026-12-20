@@ -162,6 +162,26 @@ router.get('/doctor/appointments',requireRole('doctor'),async(req,res,next)=>{
     res.json({items:r.rows});
   }catch(e){next(e);}
 });
+router.get('/doctor/patients',requireRole('doctor'),async(req,res,next)=>{
+  try{
+    const active=await query(`SELECT 1 FROM sehati.doctor_profiles dp WHERE dp.user_id=$1 AND dp.approved=true
+      AND EXISTS(SELECT 1 FROM sehati.subscriptions s WHERE s.doctor_id=$1 AND s.status='active'
+      AND (s.starts_at IS NULL OR s.starts_at<=now()) AND (s.expires_at IS NULL OR s.expires_at>now()))`,[req.user.id]);
+    if(!active.rowCount)return res.status(403).json({error:'DOCTOR_NOT_ACTIVE',message:'حساب الطبيب غير معتمد أو الاشتراك غير فعال.'});
+    const result=await query(`WITH patient_activity AS (
+      SELECT patient_id,count(*)::int AS appointment_count,max(appointment_date) AS last_appointment
+      FROM sehati.appointments WHERE doctor_id=$1 AND status<>'cancelled' GROUP BY patient_id
+    ), latest_name AS (
+      SELECT DISTINCT ON (patient_id) patient_id,patient_name_snapshot FROM sehati.appointments
+      WHERE doctor_id=$1 AND status<>'cancelled' ORDER BY patient_id,appointment_date DESC,created_at DESC
+    )
+    SELECT pa.patient_id AS "patientId",COALESCE(NULLIF(ln.patient_name_snapshot,''),u.full_name) AS name,
+      u.phone,pa.appointment_count AS "appointmentCount",pa.last_appointment AS "lastAppointment"
+    FROM patient_activity pa JOIN sehati.users u ON u.id=pa.patient_id
+    LEFT JOIN latest_name ln ON ln.patient_id=pa.patient_id ORDER BY name,pa.patient_id`,[req.user.id]);
+    res.json({items:result.rows});
+  }catch(e){next(e);}
+});
 router.post('/doctor/appointments/:id/payment',requireRole('doctor'),async(req,res,next)=>{
  try{
   const amount=Number(req.body?.amount),currency=String(req.body?.currency||'SYP').toUpperCase();

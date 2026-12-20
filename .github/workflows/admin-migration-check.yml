@@ -291,6 +291,13 @@ jobs:
           expect 201 "patient creates booking request"
           APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
           test -n "$APPOINTMENT_ID" && test "$APPOINTMENT_ID" != "null"
+          request GET /api/v1/doctor/patients "$DOCTOR_TOKEN" ""
+          expect 200 "doctor patient directory"
+          echo "$RESPONSE" | jq -e --arg id "$PATIENT_ID" '.items | any(.patientId == $id and .appointmentCount == 1 and .name == "CI Patient")' >/dev/null
+          request GET /api/v1/doctor/patients "$PATIENT_TOKEN" ""
+          expect 403 "deny patient access to doctor patient directory"
+          request GET /api/v1/doctor/patients "$ADMIN_TOKEN" ""
+          expect 403 "deny admin access to doctor patient directory"
           request PATCH "/api/v1/doctor/appointments/$APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
           expect 200 "doctor accepts booking"
           request GET /api/v1/notifications "$DOCTOR_TOKEN" ""

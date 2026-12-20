@@ -385,3 +385,10 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Corrected the migration inventory: this branch contains migrations 001–016 and 018–022; 017 is absent. The historical doctor batch applied 001–013, and later migrations were added in subsequent batches. The latest PostgreSQL 16 workflow applied all migrations present on the branch.
 - Replaced the stale initial test-evidence disclaimer with a historical-baseline note; subsequent sections carry the actual completed CI evidence.
 - Verified branch head before this audit update: `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87`; admin/PostgreSQL 16/Flutter run `50535016259` succeeded. Android unsigned run `50523894271` and signed release run `50523900634` succeeded, including signature verification and artifact upload for the signed APK.
+
+## Doctor patient directory (2026-12-20)
+
+- Restored the legacy patient-list capability in Flutter: search by patient name/phone, all/new/follow-up filters, appointment count and latest appointment, with navigation to patient files.
+- Added a doctor-only PostgreSQL endpoint scoped to the signed-in doctor; cancelled appointments are excluded and approved/active subscription is required.
+- PostgreSQL 16 HTTP CI checks the real patient row and appointment aggregation, plus HTTP 403 for patient and admin roles. This read-only endpoint has no mutation rollback path.
+- Device verification is not claimed.
