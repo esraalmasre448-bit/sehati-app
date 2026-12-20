@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import '../../data/specialty_catalog.dart';
 import '../../data/specialty_discovery.dart';
+import 'specialty_filter_chips.dart';
 import 'appointment_booking_page.dart';
 import 'emergency_page.dart';
 import 'communication_pages.dart';
@@ -245,16 +246,10 @@ class _DoctorsPageState extends State<DoctorsPage> {
           ),
         )),
         const SizedBox(height: 10),
-        SizedBox(height: 42, child: ListView(
-          scrollDirection: Axis.horizontal, reverse: true,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          children: [
-            _filterChip('جميع التخصصات', 'all'),
-            _filterChip('الأكثر طلباً', 'popular'),
-            _filterChip('الأقرب إليك', 'nearby'),
-            _filterChip('الأطفال', 'children'),
-          ],
-        )),
+        SpecialtyFilterChips(
+          selected: filter,
+          onSelected: _selectFilter,
+        ),
         if (filter == 'popular' && !popularLoaded)
           const LinearProgressIndicator(minHeight: 2, color: Color(0xff6c3fc5)),
         Expanded(child: ListView(
@@ -325,30 +320,21 @@ class _DoctorsPageState extends State<DoctorsPage> {
     );
   }
 
-  Widget _filterChip(String label, String value) {
-    final selected = filter == value;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) {
-          if (value == 'nearby' && !nearbyMode) { _enableNearby(); return; }
-          setState(() {
-            filter = value;
-            if (value == 'all') { nearbyMode = false; currentPosition = null; }
-            if (value == 'children' || value == 'popular') { nearbyMode = false; }
-          });
-        },
-        selectedColor: const Color(0xff6c3fc5),
-        backgroundColor: Colors.white,
-        labelStyle: TextStyle(color: selected ? Colors.white : const Color(0xff5d5270),
-          fontWeight: FontWeight.w700, fontSize: 12),
-        side: BorderSide(color: selected ? const Color(0xff6c3fc5) : const Color(0xffe5def1)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        showCheckmark: false,
-      ),
-    );
+  void _selectFilter(String value) {
+    if (value == 'nearby' && !nearbyMode) {
+      _enableNearby();
+      return;
+    }
+    setState(() {
+      filter = value;
+      if (value == 'all') {
+        nearbyMode = false;
+        currentPosition = null;
+      }
+      if (value == 'children' || value == 'popular') {
+        nearbyMode = false;
+      }
+    });
   }
 }
 

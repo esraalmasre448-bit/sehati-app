@@ -551,3 +551,10 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Flutter run [50602443285](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602443285) passed analyze and the Arabic normalization/search/first-twelve tests, but the children filter was too broad because it treated pediatric aliases on general adult specialties as pediatric entries.
 - Tightened the filter to use the specialty's own normalized name (children, newborn, or maternal-fetal) rather than unrelated aliases. The PostgreSQL integration job passed. Revalidation pending.
+
+
+### Specialty filter widget coverage
+
+- Extracted the four filter chips into a reusable widget and connected its selected state to the DoctorsPage filtering/location logic.
+- Added a widget test that taps each chip and verifies the selected state actually changes. Data-order/search behavior remains covered by the specialty discovery unit tests.
+- CI pending.
