@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import '../../core/speech/arabic_transcript.dart';
 import '../../core/api/api_client.dart';
 
 class DoctorClinicalActionsPage extends StatefulWidget {
@@ -11,6 +13,10 @@ class DoctorClinicalActionsPage extends StatefulWidget {
 class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
     with SingleTickerProviderStateMixin {
   final api = ApiClient();
+  final SpeechToText speech = SpeechToText();
+  bool speechAvailable = false;
+  bool dictating = false;
+  String speechMessage = '';
   late final TabController tabs = TabController(length: 2, vsync: this);
   final diagnosis = TextEditingController();
   final instructions = TextEditingController();
@@ -27,6 +33,7 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
 
   @override
   void dispose() {
+    speech.cancel();
     tabs.dispose();
     for (final c in [diagnosis, instructions, medicine, dose, frequency,
       duration, labRequest, summary, recommendations]) {
@@ -34,6 +41,58 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
     }
     api.close();
     super.dispose();
+  }
+
+  Future<void> toggleDictation(TextEditingController target) async {
+    if (dictating) {
+      await speech.stop();
+      if (mounted) setState(() => dictating = false);
+      return;
+    }
+    setState(() => speechMessage = '');
+    try {
+      if (!speechAvailable) {
+        final available = await speech.initialize(
+          onStatus: (status) {
+            if (!mounted) return;
+            if (status == 'done' || status == 'notListening') {
+              setState(() => dictating = false);
+            }
+          },
+          onError: (error) {
+            if (!mounted) return;
+            setState(() {
+              dictating = false;
+              speechMessage = 'تعذر الإملاء الصوتي: ${error.errorMsg}';
+            });
+          },
+        );
+        if (!mounted) return;
+        speechAvailable = available;
+      }
+      if (!speechAvailable) {
+        setState(() => speechMessage = 'خدمة التعرف على الكلام غير متاحة على هذا الجهاز.');
+        return;
+      }
+      await speech.listen(
+        localeId: 'ar',
+        listenFor: const Duration(minutes: 1),
+        pauseFor: const Duration(seconds: 5),
+        onResult: (result) {
+          if (!mounted || result.recognizedWords.trim().isEmpty) return;
+          setState(() {
+            target.text = appendArabicTranscript(target.text, result.recognizedWords);
+            target.selection = TextSelection.collapsed(offset: target.text.length);
+          });
+        },
+      );
+      if (mounted) setState(() => dictating = true);
+    } catch (_) {
+      if (mounted) setState(() {
+        dictating = false;
+        speechMessage = 'تعذر تشغيل الميكروفون. تحقق من الإذن وخدمة التعرف على الكلام.';
+      });
+    }
   }
 
   Future<void> prescription() async {
@@ -117,8 +176,16 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
 
   Widget field(TextEditingController c, String label, {int lines = 1}) =>
       Padding(padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(controller: c, maxLines: lines,
-          decoration: InputDecoration(labelText: label)));
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: TextField(controller: c, maxLines: lines,
+            decoration: InputDecoration(labelText: label))),
+          IconButton(
+            tooltip: dictating ? 'إيقاف الإملاء' : 'إملاء عربي',
+            onPressed: busy ? null : () => toggleDictation(c),
+            icon: Icon(dictating ? Icons.mic : Icons.mic_none,
+              color: dictating ? Theme.of(context).colorScheme.error : null),
+          ),
+        ]));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -165,6 +232,9 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
             child: const Text('حفظ الملخص')),
         ]),
       ])),
+      if (speechMessage.isNotEmpty)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(speechMessage, textAlign: TextAlign.center)),
       if (message.isNotEmpty)
         Padding(padding: const EdgeInsets.all(16),
           child: Text(message, textAlign: TextAlign.center)),

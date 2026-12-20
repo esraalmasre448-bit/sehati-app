@@ -48,6 +48,8 @@ jobs:
           data["CFBundleDisplayName"] = "طريق صحتي"
           data["NSLocationWhenInUseUsageDescription"] = "نستخدم موقعك لعرض الأطباء والعيادات الأقرب إليك عند اختيارك ذلك."
           data["NSFaceIDUsageDescription"] = "يستخدم طريق صحتي Face ID للتحقق من هويتك وفتح التطبيق المقفل."
+          data["NSMicrophoneUsageDescription"] = "يستخدم الميكروفون لإملاء الوصفات وطلبات التحاليل باللغة العربية."
+          data["NSSpeechRecognitionUsageDescription"] = "يحوّل الكلام العربي إلى نص داخل المستند الطبي بعد مراجعة الطبيب."
           p.write_bytes(plistlib.dumps(data))
           PY
           mkdir -p assets/specialties

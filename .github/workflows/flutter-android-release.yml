@@ -151,6 +151,7 @@ jobs:
           text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
           permissions = """
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
