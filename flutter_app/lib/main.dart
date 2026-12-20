@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/theme/theme_controller.dart';
 import 'core/branding/brand_identity.dart';
 import 'features/security/app_lock.dart';
 import 'core/api/api_client.dart';
@@ -19,6 +20,7 @@ import 'features/patient/patient_services_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppThemeController.instance.load();
   runApp(const SehatiApp());
 }
 
@@ -44,7 +46,7 @@ class SehatiApp extends StatelessWidget {
       onSurface: const Color(0xfff4f6ff),
       outline: edge,
     );
-    final theme = ThemeData(
+    final darkTheme = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
@@ -109,14 +111,19 @@ class SehatiApp extends StatelessWidget {
         ),
       ),
     );
-    return MaterialApp(
+${lightTheme}    return AnimatedBuilder(
+      animation: AppThemeController.instance,
+      builder: (context, _) => MaterialApp(
       title: BrandIdentity.appName, debugShowCheckedModeBanner: false,
       locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: theme,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: AppThemeController.instance.mode,
       home: const Directionality(
         textDirection: TextDirection.rtl,
         child: BrandedSplash(child: ApiAuthGate()),
+      ),
       ),
     );
   }
@@ -237,6 +244,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       appBar: index < 2 ? null : AppBar(
         title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
+          const ThemeModeAction(),
           IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)),
           IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
         ],
