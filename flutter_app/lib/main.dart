@@ -248,6 +248,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
         foregroundColor: Colors.white,
         elevation: 5,
         shape: const CircleBorder(),
+        tooltip: 'الرئيسية',
         child: const Icon(Icons.home_rounded, size: 28),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -258,7 +259,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
         notchMargin: 8,
         child: SizedBox(height: 62, child: Row(children: [
           _navButton(0, Icons.grid_view_rounded, 'التخصصات'),
-          _navButton(1, Icons.near_me_outlined, 'القريبين'),
+          _navButton(1, Icons.near_me_outlined, 'الأطباء القريبين'),
           const SizedBox(width: 72),
           _navButton(3, Icons.calendar_month_outlined, 'مواعيدي'),
           _navButton(4, Icons.person_outline_rounded, 'حسابي'),
@@ -276,7 +277,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, size: 22, color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f)),
         const SizedBox(height: 2),
-        Text(label, maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+        Text(label, maxLines: 1, style: TextStyle(fontSize: target == 1 ? 8 : 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
           color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f))),
       ])),
     ));

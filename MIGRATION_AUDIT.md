@@ -538,3 +538,10 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Added display labels matching the requested twelve Arabic names while preserving the original catalogue/backend specialty keys used for doctor lookup.
 - Added a regression assertion for the exact twelve displayed labels and their order. CI pending.
+
+
+### Specialty screen navigation and unread badge
+
+- Changed the header notification badge from a one-time Future read to the notifications stream, so the unread count refreshes when notification data changes.
+- Updated the nearby bottom-navigation label to `الأطباء القريبين` and added an accessible `الرئيسية` tooltip to the raised home action.
+- This is UI code only; the new 3D PNG folder and signed APK run are still pending.

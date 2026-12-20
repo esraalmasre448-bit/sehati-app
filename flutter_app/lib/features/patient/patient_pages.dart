@@ -165,8 +165,8 @@ class _DoctorsPageState extends State<DoctorsPage> {
           Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: Color(0xff77718a))),
         ]),
         actions: [
-          FutureBuilder<List<Map<String,dynamic>>>(
-            future: SehatiData.notifications().first,
+          StreamBuilder<List<Map<String,dynamic>>>(
+            stream: SehatiData.notifications(),
             builder: (context, snap) {
               final count = snap.data?.where((n) => n['readAt'] == null).length ?? 0;
               return IconButton(
