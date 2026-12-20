@@ -60,7 +60,44 @@ class MedicationReminderService {
  static DateTime? parseEndDate(String? endDate) {
   final value=endDate?.trim() ?? '';
   if(value.isEmpty)return null;
-  if(!RegExp(r'^\\d{4}-\\d{2}-\\d{2}
+  final parts=value.split('-');
+  if(parts.length!=3||parts[0].length!=4||parts[1].length!=2||parts[2].length!=2)return null;
+  final year=int.tryParse(parts[0]),month=int.tryParse(parts[1]),day=int.tryParse(parts[2]);
+  if(year==null||month==null||day==null)return null;
+  final parsed=DateTime.utc(year,month,day);
+  if(parsed.year!=year||parsed.month!=month||parsed.day!=day)return null;
+  return parsed;
+ }
+ static bool isExpiredAt(String? endDate, DateTime now) {
+  if(endDate==null||endDate.trim().isEmpty)return false;
+  final parsed=parseEndDate(endDate);
+  if(parsed==null)return true;
+  return parsed.isBefore(DateTime.utc(now.year,now.month,now.day));
+ }
+ static bool isExpired(String? endDate) => isExpiredAt(endDate,DateTime.now());
+
+ /// Deactivates expired (or malformed dated) plans and cancels their pending alerts.
+ /// Called at startup and whenever the app resumes after a date/timezone change.
+ static Future<int> expirePlans({DateTime? now}) async {
+  final plans=await getPlans();
+  var expired=0;
+  var changed=false;
+  final timestamp=(now??DateTime.now()).toIso8601String();
+  for(final plan in plans){
+   if(plan['active']!=true||plan['archived']==true)continue;
+   final endDate=plan['endDate']?.toString();
+   if(!isExpiredAt(endDate,now??DateTime.now()))continue;
+   final id=plan['id']?.toString()??'';
+   if(id.isNotEmpty)await cancel(id);
+   plan['active']=false;
+   plan['expired']=true;
+   plan['expiredAt']=timestamp;
+   expired++;
+   changed=true;
+  }
+  if(changed)await _storage.write(key:_plansKey,value:jsonEncode(plans));
+  return expired;
+ }
  static Future<List<Map<String,dynamic>>> getPlans() async {
   final raw=await _storage.read(key:_plansKey);
   if(raw==null||raw.isEmpty)return <Map<String,dynamic>>[];
