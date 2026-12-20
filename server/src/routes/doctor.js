@@ -272,7 +272,7 @@ router.get('/doctor/renewal-requests',requireRole('doctor'),async(req,res,next)=
 });
 router.post('/doctor/renewal-requests',requireRole('doctor'),async(req,res,next)=>{
  const client=await pool.connect();try{const months=Number(req.body?.months),amount=Number(req.body?.amountDeclared),currency=String(req.body?.currency||'SYP').toUpperCase(),note=String(req.body?.note||'').trim().slice(0,1000);
- if(![1,3,6,12].includes(months)||!Number.isFinite(amount)||amount<0||!/^[A-Z]{3}$/.test(currency))return res.status(400).json({error:'VALIDATION_ERROR',message:'مدة الاشتراك أو المبلغ غير صالح.'});
+ if(![1,2,3,6,12].includes(months)||!Number.isFinite(amount)||amount<0||!/^[A-Z]{3}$/.test(currency))return res.status(400).json({error:'VALIDATION_ERROR',message:'مدة الاشتراك أو المبلغ غير صالح.'});
  await client.query('BEGIN');const pending=await client.query("SELECT 1 FROM sehati.renewal_requests WHERE doctor_id=$1 AND status='pending' LIMIT 1 FOR UPDATE",[req.user.id]);if(pending.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'PENDING_REQUEST_EXISTS',message:'لديك طلب تجديد قيد المراجعة.'});}
  const r=await client.query("INSERT INTO sehati.renewal_requests(doctor_id,months,amount_declared,currency,note) VALUES($1,$2,$3,$4,$5) RETURNING id,months,amount_declared AS amount,currency,status,created_at AS \"createdAt\"",[req.user.id,months,amount,currency,note||null]);
  await client.query("INSERT INTO sehati.audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'renewal.request.created','renewal_request',$2,$3::jsonb)",[req.user.id,r.rows[0].id,JSON.stringify({months,amount,currency})]);
