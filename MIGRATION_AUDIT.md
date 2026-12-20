@@ -603,3 +603,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - The separate `flutter-android-check.yml` run 50603036065 failed with zero jobs; no Android build was executed by that workflow.
 - The signed release workflow remains `workflow_dispatch` only and has not been manually dispatched. No new APK or current certificate fingerprint exists yet. The previous successful APK baseline fingerprint and metadata are recorded above.
 - Outstanding: commit the 12 individual 3D specialty PNGs and banner into `flutter_app/assets/specialties_3d/`, declare the folder in `pubspec.yaml`, add the 12-file asset guard, then manually run the signed release workflow and inspect its artifact/fingerprint output.
+
+### 3D specialty artwork connected — 2026-12-20
+
+- Uploaded and verified all 12 individual specialty PNGs plus `specialties_banner.png` under `flutter_app/assets/specialties_3d/` on `migration/ios-flutter-bootstrap`.
+- Connected the 12 featured specialty keys to their corresponding PNG files in the Flutter specialty grid; non-featured specialties continue using the existing legacy artwork path.
+- Replaced the banner's icon-only illustration with the supplied banner PNG, retaining a visual fallback if the asset cannot load.
+- Registered `assets/specialties_3d/` in `pubspec.yaml`.
+- Added an Android CI guard that fails if any of the 13 required PNGs is missing.
+- Changes are committed on the migration branch. Flutter analyze/tests for this exact asset-wiring revision and the new signed APK have not yet been confirmed. The standalone Android check workflow continues to report zero jobs; no new APK or new signing fingerprint is claimed.
