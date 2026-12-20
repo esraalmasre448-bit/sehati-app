@@ -140,7 +140,7 @@ jobs:
               # Put mirrors BEFORE public endpoints so HTTP 429 responses from
               # Maven Central do not prevent Gradle from trying the mirrors.
               reference = next((line for line in lines if line.strip()), "    ")
-              indent = re.match(r"\\s*", reference).group(0)
+              indent = re.match(r"\s*", reference).group(0)
               fallback_lines = [indent + item for item in mirrors]
               lines[0:0] = fallback_lines
               return match.group(1) + "\n".join(lines) + match.group(3)
