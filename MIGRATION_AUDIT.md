@@ -591,3 +591,15 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - The latest Flutter run [50602898240](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602898240) passed the first-twelve, search, children-filter and filter-chip widget tests. One normalization assertion expected a space even though the required normalizer removes all spaces.
 - Corrected the expected normalized string to `حديثيالولاده`; all other specialty tests in that run passed. Revalidation pending.
+
+
+## Latest validation — 2026-12-20
+
+- Commit under test: `215ebd361b200442fab7a7f1491dc7ae38d2d74c`.
+- [Admin migration validation run 50603037480](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50603037480): SUCCESS.
+  - Flutter analyze: passed.
+  - Flutter tests: 25 passed, including specialty first-twelve order, Arabic normalization, normalized search, popular/nearby/children/all filtering, and filter-chip widget interaction.
+  - PostgreSQL integration: passed.
+- The separate `flutter-android-check.yml` run 50603036065 failed with zero jobs; no Android build was executed by that workflow.
+- The signed release workflow remains `workflow_dispatch` only and has not been manually dispatched. No new APK or current certificate fingerprint exists yet. The previous successful APK baseline fingerprint and metadata are recorded above.
+- Outstanding: commit the 12 individual 3D specialty PNGs and banner into `flutter_app/assets/specialties_3d/`, declare the folder in `pubspec.yaml`, add the 12-file asset guard, then manually run the signed release workflow and inspect its artifact/fingerprint output.
