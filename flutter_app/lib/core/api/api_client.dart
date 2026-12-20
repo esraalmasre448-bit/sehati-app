@@ -58,7 +58,7 @@ class ApiClient {
           if(line.isEmpty){
             if(eventName=='notification'&&dataLines.isNotEmpty){
               try{
-                final decoded=jsonDecode(dataLines.join('\\n'));
+                final decoded=jsonDecode(dataLines.join('\n'));
                 if(decoded is Map<String,dynamic>)yield decoded;
               }catch(_){}
             }

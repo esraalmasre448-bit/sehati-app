@@ -477,6 +477,7 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Added migration 026 to remove the FCM outbox, provider-specific device-token table, and enqueue trigger; it adds a PostgreSQL `NOTIFY` trigger carrying only the recipient user ID and notification ID.
 - Replaced the FCM dispatcher with a server-owned PostgreSQL LISTEN service and authenticated SSE endpoint `GET /api/v1/notifications/stream`. Notification contents remain in PostgreSQL and are fetched only for the authenticated recipient. Existing `GET /api/v1/notifications` remains the reconnect/history recovery path.
 - Removed FCM credentials from `.env.example`, removed FCM service code/tests, and updated the API integration workflow to verify a real notification event reaches an authenticated SSE subscriber.
+- Added a Flutter SSE client to ApiClient and connected the notifications screen to live server events while that screen is open. It reconnects after stream interruptions and refreshes access credentials when the API returns 401.
 - No Firebase/FCM dependency or credentials are used by this server notification transport. SSE is live only while the app can maintain its connection; it does not wake a suspended/force-stopped app. iOS APNs direct integration and Android background delivery are explicitly not claimed as completed.
 - No secrets were read, written, or committed. No server deployment or mobile build was performed.
 
