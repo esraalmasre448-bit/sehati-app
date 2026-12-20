@@ -585,3 +585,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Baseline APK metadata: package `com.sehati.app`, app label `طريق صحتي`, versionName `1.0.0`, versionCode `190`.
 - The release workflow now asserts this exact baseline certificate and metadata, then compares the newly built APK's certificate, package and app label, and verifies the new versionCode remains `GITHUB_RUN_NUMBER` with unchanged versionName.
 - Repository source catalogue parity checked against Kotlin `Specialties.kt`: 83 specialties in Kotlin and 83 in Flutter, with no missing or extra names. The requested 12 are the first 12; 71 remain after them. No 12 additional specialties have been invented to reach 95.
+
+
+### Normalized newborn test expectation correction
+
+- The latest Flutter run [50602898240](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602898240) passed the first-twelve, search, children-filter and filter-chip widget tests. One normalization assertion expected a space even though the required normalizer removes all spaces.
+- Corrected the expected normalized string to `حديثيالولاده`; all other specialty tests in that run passed. Revalidation pending.

@@ -20,7 +20,7 @@ void main() {
       expect(normalizeSpecialtyQuery('آلامُ القَلْب'), 'الامالقلب');
       expect(normalizeSpecialtyQuery('جلديّة'), 'جلديه');
       expect(normalizeSpecialtyQuery('الأعصاب'), 'الاعصاب');
-      expect(normalizeSpecialtyQuery('حديثي الولادة'), 'حديثي الولاده');
+      expect(normalizeSpecialtyQuery('حديثي الولادة'), 'حديثيالولاده');
       expect(normalizeSpecialtyQuery('على  الهدى'), 'عليالهدي');
     });
 
