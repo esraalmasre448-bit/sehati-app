@@ -56,6 +56,10 @@ jobs:
           print("Firebase service account JSON validated; secret contents were not printed.")
           PY
 
+      - name: Test push Worker before deployment
+        working-directory: cloudflare-push
+        run: npm test
+
       - name: Install Wrangler
         run: npm install --global wrangler@4
 
