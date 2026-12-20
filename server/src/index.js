@@ -11,7 +11,7 @@ import doctorRoutes from './routes/doctor.js';
 import adminRoutes from './routes/admin.js';
 import communicationRoutes from './routes/communication.js';
 import medicalFileRoutes from './routes/medical-files.js';
-import { startPushDispatcher, stopPushDispatcher } from './services/push.js';
+import { startNotificationListener, stopNotificationListener } from './services/notification_stream.js';
 const app=express();
 app.set('trust proxy',1);
 app.disable('x-powered-by');
@@ -39,6 +39,6 @@ app.use((error,_req,res,_next)=>{
 });
 const port=Number(process.env.PORT||8080);
 const server=app.listen(port,'0.0.0.0',()=>console.log('Sehati API listening on '+port));
-startPushDispatcher();
-async function shutdown(){stopPushDispatcher();server.close();await pool.end();process.exit(0);}
+await startNotificationListener();
+async function shutdown(){stopNotificationListener();server.close();await pool.end();process.exit(0);}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

@@ -40,30 +40,23 @@ Configure the S3-compatible bucket before enabling medical file uploads:
 The API is a deployable Node.js service but has not been deployed to the production Sham Cloud account. A Docker image recipe and provider checklist are in `Dockerfile` and `DEPLOYMENT_SHAMCLOUD.md`. A successful CI run against temporary PostgreSQL is not a production deployment or a substitute for backup/restore and security validation.
 
 
-## Server push notifications
+## Central server notifications
 
-The central API stores in-app notifications in PostgreSQL. Migration
-`025_push_notification_outbox.sql` adds a transactional per-device delivery
-outbox: each new notification is queued for the recipient's registered devices
-by a database trigger. The API dispatcher retries transient FCM failures with
-bounded exponential backoff and removes tokens that Firebase reports as
-unregistered. Removing a device token also removes its pending delivery rows.
+All application notifications are created and stored by the Sehati API in PostgreSQL.
+Migration `026_server_notification_stream.sql` removes the earlier FCM delivery
+outbox/device-token dependency and adds a PostgreSQL notification event trigger.
+The API listens to PostgreSQL notifications and exposes authenticated
+`GET /api/v1/notifications/stream` as a Server-Sent Events (SSE) stream. Clients
+can reconnect and recover missed events from `GET /api/v1/notifications`.
 
-To enable delivery, set `PUSH_ENABLED=true`, `FCM_PROJECT_ID`, and
-`FCM_SERVICE_ACCOUNT_JSON` in the server's runtime environment. The service
-account must belong to that Firebase project and have permission to send FCM
-messages. Keep the JSON credential only in the server's secret environment;
-never commit it. With these values absent, in-app notifications and outbox
-records continue to work, but no external push request is made.
+This implementation does not use Firebase or FCM. Live SSE delivery works while
+the app maintains an active network connection (normally while foregrounded).
+SSE cannot wake an app that the operating system has suspended or force-stopped.
+Reliable remote system notifications while an app is terminated require the
+platform push transport; iOS uses Apple's APNs directly, while Android requires
+a supported push transport or accepts best-effort background synchronization.
+No background-delivery guarantee is claimed by this server-only stream.
 
-Android devices register their FCM registration token with
-`POST /api/v1/device-tokens` using `platform: "android"`; iOS devices use
-`platform: "ios"`. Logout should call `DELETE /api/v1/device-tokens` before
-clearing the session. APNs delivery is routed by FCM: the iOS app must be
-registered in the same Firebase project, and a valid APNs authentication key
-or certificate must be configured in Firebase Console. The server does not
-store APNs private keys or contact APNs directly.
-
-CI verifies token ownership, cross-account denial, transactional outbox
-creation, and API behavior against PostgreSQL 16. Live provider delivery still
-requires valid Firebase credentials and a real registered device.
+The PostgreSQL 16 integration workflow verifies that a newly inserted
+notification reaches the authenticated SSE subscriber. No push-provider
+credentials, Firebase project, or device token is required.

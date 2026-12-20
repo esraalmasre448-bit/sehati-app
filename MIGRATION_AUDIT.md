@@ -49,7 +49,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Photo.kt | medical_files_page.dart / file_picker | جزئي — image/document selection and family ownership exist; camera capture and S3 upload/download need device/storage verification |
 | Prescriptions.kt | patient prescriptions / doctor clinical actions | جزئي |
 | Privacy.kt | privacy information page and authenticated account deletion/anonymization flow | جزئي — granular consent, export, retention policy review and storage-backed deletion tests remain |
-| PushNotifications.kt | central notification rows and device-token endpoints exist; Flutter background provider delivery is not implemented | ناقص — no verified FCM/APNs delivery without introducing a push provider |
+| PushNotifications.kt | central PostgreSQL notifications + authenticated SSE stream; mobile foreground client integration and OS background transport remain | جزئي — server-side no-Firebase stream is implemented; SSE cannot wake a terminated app |
 | QueueBooking.kt | patient queue status + doctor queue APIs/UI | جزئي |
 | Renewal.kt | doctor renewal requests, admin confirm/reject, subscription/payment records and Flutter pages | جزئي — full payment-provider verification and broader concurrency/device tests remain |
 | SehatiTheme.kt | main.dart theme | جزئي — specialty page now has the requested light-purple visual structure; app-wide theme parity remains |
@@ -67,7 +67,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 2. **Specialty assets:** build restores original `sp_*.png` files from Kotlin and `icons.zip`; the requested 12 new 3D transparent PNG illustrations are not present as dedicated generated assets.
 3. **Doctor/clinic:** weekly schedule, availability enforcement, path-only logo reference, branch working hours, booking accept/reject, analytics and workplace configuration are implemented. Foreground workplace entry/exit is wired; background geofencing, device permission behavior and real image storage remain incomplete.
 4. **Patient:** Flutter counterparts exist for family profiles, health, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments. Medication supports multiple times/end dates and central persistence; account deletion anonymizes identity while retaining clinical/financial records. Other CRUD, sharing and authorization flows remain partially verified.
-5. **Notifications/audio:** booking notification rows and foreground sound cues exist; medication local notifications support daily times and action buttons. Background FCM/APNs delivery and custom event-specific sounds remain incomplete.
+5. **Notifications/audio:** booking notification rows and foreground sound cues exist; medication local notifications support daily times and action buttons. Background OS push delivery and custom event-specific sounds remain incomplete; central notification streaming is now server-owned and does not use Firebase.
 6. **Admin/developer:** dashboard includes overview/stats, account search by name/email/phone/ID, doctor approval, subscription grant/cancel/history, renewal decisions, settings, monitoring, audit logs and account notifications. Developer name/bio/manual HTTPS image URL and S3 asset upload controls exist; actual upload/replace/delete requires configured storage.
 7. **Backend:** the current branch contains migrations `001`–`016`, `018`–`022` (migration `017` is absent; numbering has not been renumbered). The latest PostgreSQL 16 workflow applied all present migrations successfully on commit `fd9d166f9ba66dcfa0c0b0f87e5d7448cbd1ad87` (run `50535016259`). Production deployment remains unrun. S3-backed files, push delivery, production security and operational review remain.
 8. **iOS:** Flutter iOS foundation check passed on commit 462c6f5. No signed IPA/TestFlight installation is evidenced; native background location/push and real-device validation remain pending.
@@ -471,22 +471,14 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Boundary: this does not prove OS delivery while the app is force-stopped, nor does it replace device-level reboot/DST testing. Android boot restoration still depends on the generated notification boot receiver; iOS delivery and pending-notification limits require physical-device validation.
 
 
-## Central server push delivery — 2026-12-20
+## Central server notifications — 2026-12-20
 
-- The central PostgreSQL API already stored in-app notifications and registered device tokens, but it had no server-side FCM/APNs delivery worker. The separate legacy Cloudflare Worker targets Firestore and is not used by the migrated central API.
-- Added migration 025 with a transactional per-device push outbox and a database trigger that queues each new in-app notification for the recipient's currently registered devices.
-- Added a server-side FCM HTTP v1 dispatcher with bounded exponential retry, stale-token removal on Firebase `UNREGISTERED`, Android notification-channel metadata, and APNs alert/background metadata carried through FCM. APNs credentials remain configured in Firebase Console; no private key is stored in this repository.
-- Hardened device-token registration so an authenticated account cannot silently claim a token already registered to another account. Cross-account token deletion remains scoped to the signed-in user.
-- Provider sending is disabled by default. It requires runtime-only `PUSH_ENABLED=true`, `FCM_PROJECT_ID`, and `FCM_SERVICE_ACCOUNT_JSON`; no secrets were read, written, or committed.
-- PostgreSQL 16/API CI now verifies token ownership, cross-account registration denial, cross-account deletion isolation, and notification-to-device outbox creation. Live FCM/APNs delivery and physical-device receipt are not claimed until Firebase/APNs credentials and real device tokens are configured.
+- Corrected the previous implementation: migration 025 and its FCM HTTP v1 worker were not compatible with the user's explicit no-Firebase requirement.
+- Added migration 026 to remove the FCM outbox, provider-specific device-token table, and enqueue trigger; it adds a PostgreSQL `NOTIFY` trigger carrying only the recipient user ID and notification ID.
+- Replaced the FCM dispatcher with a server-owned PostgreSQL LISTEN service and authenticated SSE endpoint `GET /api/v1/notifications/stream`. Notification contents remain in PostgreSQL and are fetched only for the authenticated recipient. Existing `GET /api/v1/notifications` remains the reconnect/history recovery path.
+- Removed FCM credentials from `.env.example`, removed FCM service code/tests, and updated the API integration workflow to verify a real notification event reaches an authenticated SSE subscriber.
+- No Firebase/FCM dependency or credentials are used by this server notification transport. SSE is live only while the app can maintain its connection; it does not wake a suspended/force-stopped app. iOS APNs direct integration and Android background delivery are explicitly not claimed as completed.
+- No secrets were read, written, or committed. No server deployment or mobile build was performed.
 
-
-### Central push delivery CI evidence
-
-- Implementation commit: `9702340e9e3ef87d592a5e3789a6e49e0687d080`.
-- Integration-test and audit follow-up commit: `781c5e8d3b921e9d3f0754bb466a292cacbfadbb`.
-- API checks [run 50591470973](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591470973) — success. This run installs dependencies, runs server syntax and unit tests, applies the migrations, starts the API, and verifies the API integration flow including device-token ownership and transactional push-outbox creation.
-- Admin migration validation [run 50591471014](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591471014) — success. PostgreSQL 16 migration/integration and Flutter analyze/widget tests passed.
-- API container check [run 50591421269](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591421269) — success on implementation commit `9702340`; the follow-up commit changed only the API workflow test and audit, not server/container source.
-- The separate Flutter Android check workflow was automatically triggered by the repository on these pushes but had no jobs; no APK/release build was intentionally started.
-- Delivery to real devices remains unverified: the server credentials, Firebase project/APNs configuration, and registered physical-device tokens have not been supplied. The provider remains disabled by default.
+### Verification status
+- Pending GitHub Actions for the new commit. Physical-device delivery and Flutter SSE client integration remain outstanding.

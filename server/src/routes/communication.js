@@ -77,30 +77,31 @@ router.get('/notifications',async(req,res,next)=>{
 });
 router.patch('/notifications/:id/read',async(req,res,next)=>{
  try{const r=await query('UPDATE sehati.notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 RETURNING id,read_at AS "readAt"',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الإشعار غير موجود.'});res.json({item:r.rows[0]});}
+router.get('/notifications/stream',async(req,res)=>{
+ res.status(200);
+ res.set({
+  'Content-Type':'text/event-stream; charset=utf-8',
+  'Cache-Control':'no-cache, no-transform',
+  Connection:'keep-alive',
+  'X-Accel-Buffering':'no'
+ });
+ res.flushHeaders?.();
+ res.write('event: ready\\ndata: {"connected":true}\\n\\n');
+ const {subscribeNotificationEvents}=await import('../services/notification_stream.js');
+ const unsubscribe=subscribeNotificationEvents(req.user.id,async(event)=>{
+  try{
+   const r=await query(`SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt"
+    FROM sehati.notifications WHERE id=$1 AND user_id=$2`,[event.notificationId,req.user.id]);
+   if(r.rowCount)res.write('event: notification\\ndata: '+JSON.stringify(r.rows[0])+'\\n\\n');
+  }catch(_){}
+ });
+ const heartbeat=setInterval(()=>{if(!res.writableEnded)res.write(': keep-alive\\n\\n');},25000);
+ const close=()=>{clearInterval(heartbeat);unsubscribe();};
+ req.on('close',close);
+ res.on('close',close);
+});
+
  catch(e){next(e);}
-});
-router.post('/device-tokens',async(req,res,next)=>{
- try{
-  const token=typeof req.body?.token==='string'?req.body.token.trim():'';
-  const platform=String(req.body?.platform||'').toLowerCase();
-  if(token.length<20||token.length>4096||!['android','ios','web'].includes(platform))
-   return res.status(400).json({error:'VALIDATION_ERROR',message:'رمز الجهاز أو نوعه غير صالح.'});
-  const result=await query(`INSERT INTO sehati.device_tokens AS existing(user_id,token,platform)
-   VALUES($1,$2,$3)
-   ON CONFLICT(token) DO UPDATE SET platform=EXCLUDED.platform,updated_at=now()
-   WHERE existing.user_id=EXCLUDED.user_id
-   RETURNING id`,[req.user.id,token,platform]);
-  if(!result.rowCount)return res.status(409).json({error:'DEVICE_TOKEN_IN_USE',message:'رمز الجهاز مرتبط بحساب آخر. ألغِ تسجيله من الحساب السابق أولاً.'});
-  res.status(201).json({success:true});
- }catch(e){next(e);}
-});
-router.delete('/device-tokens',async(req,res,next)=>{
- try{
-  const token=typeof req.body?.token==='string'?req.body.token.trim():'';
-  if(!token)return res.status(400).json({error:'VALIDATION_ERROR',message:'رمز الجهاز مطلوب.'});
-  await query('DELETE FROM sehati.device_tokens WHERE user_id=$1 AND token=$2',[req.user.id,token]);
-  res.json({success:true});
- }catch(e){next(e);}
 });
 
 router.get('/favorites',requireRole('patient'),async(req,res,next)=>{
