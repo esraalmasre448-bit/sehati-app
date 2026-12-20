@@ -479,3 +479,14 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Hardened device-token registration so an authenticated account cannot silently claim a token already registered to another account. Cross-account token deletion remains scoped to the signed-in user.
 - Provider sending is disabled by default. It requires runtime-only `PUSH_ENABLED=true`, `FCM_PROJECT_ID`, and `FCM_SERVICE_ACCOUNT_JSON`; no secrets were read, written, or committed.
 - PostgreSQL 16/API CI now verifies token ownership, cross-account registration denial, cross-account deletion isolation, and notification-to-device outbox creation. Live FCM/APNs delivery and physical-device receipt are not claimed until Firebase/APNs credentials and real device tokens are configured.
+
+
+### Central push delivery CI evidence
+
+- Implementation commit: `9702340e9e3ef87d592a5e3789a6e49e0687d080`.
+- Integration-test and audit follow-up commit: `781c5e8d3b921e9d3f0754bb466a292cacbfadbb`.
+- API checks [run 50591470973](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591470973) — success. This run installs dependencies, runs server syntax and unit tests, applies the migrations, starts the API, and verifies the API integration flow including device-token ownership and transactional push-outbox creation.
+- Admin migration validation [run 50591471014](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591471014) — success. PostgreSQL 16 migration/integration and Flutter analyze/widget tests passed.
+- API container check [run 50591421269](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50591421269) — success on implementation commit `9702340`; the follow-up commit changed only the API workflow test and audit, not server/container source.
+- The separate Flutter Android check workflow was automatically triggered by the repository on these pushes but had no jobs; no APK/release build was intentionally started.
+- Delivery to real devices remains unverified: the server credentials, Firebase project/APNs configuration, and registered physical-device tokens have not been supplied. The provider remains disabled by default.
