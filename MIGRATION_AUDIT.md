@@ -507,3 +507,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - It also prints package, application label, versionCode and versionName; it asserts package `com.sehati.app`, unchanged app label versus the baseline, and versionCode equal to `GITHUB_RUN_NUMBER`.
 - Workflow update is committed but has not yet been run manually. No new APK, current certificate fingerprint, or upgrade-compatibility result is claimed.
 - The twelve generated 3D PNG files are prepared locally but are not yet committed under `flutter_app/assets/specialties_3d/`; pubspec and asset guard remain pending. Widget-level interaction tests and device pixel-parity remain pending.
+
+
+### Specialty discovery compile correction
+
+- The first validation attempt on [run 50602001698](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602001698) failed in Flutter analyze because the new `initialSpecialty` constructor field had not been added to the widget declaration, and the previous local helper/featured-order constant remained unused.
+- Corrected the widget constructor/field and removed the duplicate unused declarations. PostgreSQL integration passed in that run; Flutter validation must be rerun on this correction commit.

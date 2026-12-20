@@ -13,8 +13,9 @@ import 'privacy_page.dart';
 import '../security/account_deletion_section.dart';
 
 class DoctorsPage extends StatefulWidget {
- const DoctorsPage({super.key, this.initialNearby = false, this.onLogout});
+ const DoctorsPage({super.key, this.initialNearby = false, this.initialSpecialty, this.onLogout});
  final bool initialNearby;
+ final String? initialSpecialty;
  final Future<void> Function()? onLogout;
  @override State<DoctorsPage> createState()=>_DoctorsPageState();
 }
@@ -29,11 +30,6 @@ class _DoctorsPageState extends State<DoctorsPage> {
   bool nearbyMode = false;
   bool locating = false;
   Position? currentPosition;
-
-  static const featuredOrder = <String>[
-    'صدرية','قلبية','أعصاب','عظمية ومفاصل','جلدية','جهاز هضمي','كلية',
-    'طب الأطفال','نسائية وتوليد','أورام','غدد صماء وسكري','باطنية',
-  ];
 
   @override
   void initState() {
@@ -355,11 +351,6 @@ class _DoctorsPageState extends State<DoctorsPage> {
     );
   }
 }
-
-String _normalizeSpecialtyText(String value) => value.toLowerCase()
-  .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
-  .replaceAll('ة', 'ه').replaceAll('ى', 'ي')
-  .replaceAll(RegExp(r'[\s\u064B-\u065F\u0670]'), '');
 
 class _SpecialtyRows extends StatelessWidget {
   const _SpecialtyRows({required this.items, required this.selected, required this.onPick});
