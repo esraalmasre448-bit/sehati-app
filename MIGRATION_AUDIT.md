@@ -438,3 +438,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Added PostgreSQL 16 HTTP integration assertions for both document kinds, appointment linkage, patient/doctor reads, patient-role denial, invalid appointment denial, and empty lab request validation. All SQL values remain parameterized and prescription creation is transactional.
 - **Not fully migrated yet:** legacy Arabic speech dictation (microphone/OS recognizer) is not implemented in Flutter; it remains a documented parity gap pending microphone permission and real-device validation. No APK/iOS build or device test is claimed.
 - Verification status: pending PostgreSQL 16 and Flutter analyze/widget checks. An audit-only follow-up commit is used to request the migration validation workflow without changing app build inputs; do not mark the batch complete until that run is green.
+
+
+### First integration attempt — corrected
+
+- Run [#50588140824](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588140824) applied migration 024 successfully, passed JavaScript syntax checks, and Flutter analyze passed. PostgreSQL HTTP integration reached prescription creation, then failed with the exact database error: `could not determine data type of parameter $4` in the notification's `jsonb_build_object(...,'kind',$4,...)` expression.
+- Root cause: PostgreSQL could not infer the parameter type inside the variadic JSON builder. Corrected by explicitly casting the bound value to `$4::text` in commit `1e271902ba5337f25360c209c28393f1495acf42`. No test was weakened. Re-run validation is required before this feature can be marked complete.
