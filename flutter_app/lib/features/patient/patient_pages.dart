@@ -229,8 +229,16 @@ class _DoctorsPageState extends State<DoctorsPage> {
                 style: TextStyle(color: Color(0xfff0eaff), fontSize: 13)),
             ])),
             const SizedBox(width: 8),
-            const Icon(Icons.medical_services_rounded, color: Color(0xffe7d8ff), size: 54),
-            const Icon(Icons.monitor_heart_rounded, color: Color(0xffffd6f1), size: 34),
+            Image.asset(
+              'assets/specialties_3d/specialties_banner.png',
+              width: 104,
+              height: 76,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.medical_services_rounded, color: Color(0xffe7d8ff), size: 54),
+                Icon(Icons.monitor_heart_rounded, color: Color(0xffffd6f1), size: 34),
+              ]),
+            ),
           ]),
         ),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(
@@ -381,8 +389,8 @@ class _SpecialtyTile extends StatelessWidget {
           border: Border.all(color: selected ? const Color(0xff6c3fc5) : const Color(0xffeee8f6), width: selected ? 1.5 : 1),
         ),
         child: Row(children: [
-          Image.asset('assets/specialties/sp_${item.image}.png',
-            width: 31, height: 34, fit: BoxFit.contain,
+          Image.asset(_specialtyArtworkAsset(item),
+            width: 42, height: 42, fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: const Color(0xff6c3fc5))),
           const SizedBox(width: 3),
           Expanded(child: Text(specialtyDisplayName(item), textAlign: TextAlign.center, maxLines: 2,
@@ -398,6 +406,26 @@ class _SpecialtyTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+String _specialtyArtworkAsset(SpecialtyInfo item) {
+  const featuredAssets = <String, String>{
+    'صدرية': 'chest',
+    'قلبية': 'heart',
+    'أعصاب': 'neurology',
+    'عظمية ومفاصل': 'orthopedics',
+    'جلدية': 'dermatology',
+    'جهاز هضمي': 'digestive',
+    'كلية': 'kidney_urinary',
+    'طب الأطفال': 'pediatrics',
+    'نسائية وتوليد': 'obgyn',
+    'أورام': 'oncology',
+    'غدد صماء وسكري': 'endocrinology',
+    'باطنية': 'internal_medicine',
+  };
+  final artwork = featuredAssets[item.name];
+  if (artwork != null) return 'assets/specialties_3d/$artwork.png';
+  return 'assets/specialties/sp_${item.image}.png';
 }
 
 IconData _specialtyFallbackIcon(String image) {
