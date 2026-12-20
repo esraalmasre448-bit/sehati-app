@@ -137,15 +137,12 @@ jobs:
               if "maven.aliyun.com/repository/public" in body:
                   return match.group(0)
               lines = body.splitlines()
-              standard = [
-                  i for i, line in enumerate(lines)
-                  if line.strip() in {"google()", "mavenCentral()", "gradlePluginPortal()"}
-              ]
-              insert = max(standard) + 1 if standard else 0
+              # Put mirrors BEFORE public endpoints so HTTP 429 responses from
+              # Maven Central do not prevent Gradle from trying the mirrors.
               reference = next((line for line in lines if line.strip()), "    ")
-              indent = re.match(r"\s*", reference).group(0)
+              indent = re.match(r"\\s*", reference).group(0)
               fallback_lines = [indent + item for item in mirrors]
-              lines[insert:insert] = fallback_lines
+              lines[0:0] = fallback_lines
               return match.group(1) + "\n".join(lines) + match.group(3)
           source = re.sub(r"(repositories\s*\{)([^{}]*)(\})", add_fallbacks, source)
           path.write_text(source)
