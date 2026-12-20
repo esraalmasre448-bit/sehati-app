@@ -513,3 +513,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - The first validation attempt on [run 50602001698](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602001698) failed in Flutter analyze because the new `initialSpecialty` constructor field had not been added to the widget declaration, and the previous local helper/featured-order constant remained unused.
 - Corrected the widget constructor/field and removed the duplicate unused declarations. PostgreSQL integration passed in that run; Flutter validation must be rerun on this correction commit.
+
+
+### Baseline APK selection correction
+
+- Checked the branch's signed-release history and found a later successful signed APK than the earlier baseline: run [50588975087](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588975087), artifact ID `17350927148`, artifact SHA-256 `9bc4d38b6b066f6d24ad3c8bfe78709b956f4e88e17f606c8701f1faa58b2bc3`.
+- Updated the release workflow's certificate comparison baseline to that latest successful signed release. Its certificate fingerprint will be read by `apksigner` during the next manual release run; artifact ZIP digest is not the signing-certificate fingerprint.

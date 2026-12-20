@@ -346,7 +346,7 @@ jobs:
           path: /tmp/previous-signed-release
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 50571484005
+          run-id: 50588975087
       - name: Verify signature, package, app label and version metadata
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
