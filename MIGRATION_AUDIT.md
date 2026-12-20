@@ -414,3 +414,12 @@ The legacy `Doctors.kt` profile editor includes optional hospital name and hospi
 ### Hospital profile CI correction
 
 The first run for commit `f8df75f` failed in `postgres-integration` because the profile read assertion expected hospital fields but the test PUT payload did not send them. The API route correctly merges the hospital fields into `profile_data` using the existing parameterized JSONB update. Corrected the CI fixture to send both values; the earlier failure is retained as evidence and this feature remains pending until all workflows pass on the corrected commit.
+
+
+## Doctor analytics improvement batch — 2026-12-20
+
+- Audited legacy `DoctorAnalytics.kt` against the existing Flutter page and PostgreSQL API. The core counters and manually recorded revenue were already present in the central API, but the Flutter page exposed no period selector, rendered daily activity as plain text rows, and had no actionable retry state.
+- Improved Flutter analytics with selectable 7/30/90/365-day windows, responsive metric cards, visual daily activity bars with accessible text semantics, safer numeric display, and an explicit retry action. Requests remain scoped to the authenticated doctor's API endpoint; revenue remains separated by currency and is explicitly labelled as manually recorded, not payment verification.
+- Added widget coverage for daily activity totals, completed counts, zero values and malformed numeric input.
+- Added a PostgreSQL HTTP integration assertion that an invalid analytics date range is rejected with HTTP 400. Existing integration coverage verifies successful analytics and revenue aggregation from a completed appointment.
+- Feature implementation commit and workflow evidence will be recorded after the matching CI runs complete. No production deployment or physical-device verification is claimed.
