@@ -9,6 +9,7 @@ import 'appointment_booking_page.dart';
 import 'emergency_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
+import '../../core/theme/theme_controller.dart';
 import '../security/app_lock.dart';
 import 'privacy_page.dart';
 import '../security/account_deletion_section.dart';
@@ -166,6 +167,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
           Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: Color(0xff77718a))),
         ]),
         actions: [
+          const ThemeModeAction(),
           StreamBuilder<Map<String,dynamic>>(
             stream: SehatiData.notificationEvents(),
             builder: (context, eventSnapshot) => FutureBuilder<List<Map<String,dynamic>>>(
