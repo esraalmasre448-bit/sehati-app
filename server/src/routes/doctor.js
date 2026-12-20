@@ -24,7 +24,7 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       dp.approved,dp.approval_status AS "approvalStatus",dp.city,dp.address,dp.clinic_name AS "clinicName",
       dp.consultation_fee AS "consultationFee",dp.start_hour AS "startHour",dp.end_hour AS "endHour",
       dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays",
-      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone",dp.profile_data->>'hospitalName' AS "hospitalName",dp.profile_data->>'hospitalHours' AS "hospitalHours"
+      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active' AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now())) AS "subscriptionActive",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone",dp.profile_data->>'hospitalName' AS "hospitalName",dp.profile_data->>'hospitalHours' AS "hospitalHours"
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.id=$1`,[req.user.id]);
     res.json({profile:r.rows[0]||null});
@@ -38,6 +38,11 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const slot=Number.isInteger(b.slotMinutes)?b.slotMinutes:null,capacity=Number.isInteger(b.dailyCapacity)?b.dailyCapacity:null;
     const fee=b.consultationFee==null?null:Number(b.consultationFee);
     const isAvailable=typeof b.isAvailable==='boolean'?b.isAvailable:null;
+    if(isAvailable===true){
+      const eligibility=await query(`SELECT dp.approved,EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=dp.user_id AND sub.status='active' AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now())) AS subscription_active FROM sehati.doctor_profiles dp WHERE dp.user_id=$1`,[req.user.id]);
+      if(!eligibility.rowCount||!eligibility.rows[0].approved||!eligibility.rows[0].subscription_active)
+        return res.status(403).json({error:'DOCTOR_NOT_ELIGIBLE',message:'يجب اعتماد حساب الطبيب وتفعيل الاشتراك قبل استقبال الحجوزات.'});
+    }
     const emergencyAvailable=typeof b.emergencyAvailable==='boolean'?b.emergencyAvailable:null;
     const emergencyPhone=b.emergencyPhone===undefined?undefined:String(b.emergencyPhone||'').trim().slice(0,32);
     if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\+?[0-9\s()\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
