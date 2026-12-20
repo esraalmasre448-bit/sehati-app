@@ -558,3 +558,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Extracted the four filter chips into a reusable widget and connected its selected state to the DoctorsPage filtering/location logic.
 - Added a widget test that taps each chip and verifies the selected state actually changes. Data-order/search behavior remains covered by the specialty discovery unit tests.
 - CI pending.
+
+
+### Specialty filter widget test harness correction
+
+- Flutter run [50602645011](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602645011) reported that the current Flutter test API does not expose `TestFlutterView.setPhysicalSize` or `setDevicePixelRatio`. The app analysis found no new Dart errors beyond those two test-harness calls.
+- Removed the unsupported test-view sizing calls; the chip widget test uses the standard test viewport. Revalidation pending.
