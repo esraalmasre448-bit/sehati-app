@@ -96,7 +96,6 @@ router.delete('/me',requireAuth,async(req,res,next)=>{
   await client.query('DELETE FROM sehati.medical_file_uploads WHERE owner_user_id=$1 OR uploaded_by=$1',[account.id]);
   await client.query('DELETE FROM sehati.conversations WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
   await client.query('DELETE FROM sehati.patient_favorites WHERE patient_id=$1 OR doctor_id=$1',[account.id]);
-  await client.query('DELETE FROM sehati.device_tokens WHERE user_id=$1',[account.id]);
   await client.query('DELETE FROM sehati.notifications WHERE user_id=$1',[account.id]);
   await client.query('DELETE FROM sehati.refresh_tokens WHERE user_id=$1',[account.id]);
   await client.query('DELETE FROM sehati.email_verification_codes WHERE user_id=$1',[account.id]);
