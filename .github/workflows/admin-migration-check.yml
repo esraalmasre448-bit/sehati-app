@@ -265,7 +265,7 @@ jobs:
           request GET /api/v1/doctor/branches "$DOCTOR_TOKEN" ""
           expect 200 "read clinic branch schedule and activation"
           echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | any(.id == $id and .workingHours["1"].slotMinutes == 15 and .workingHours["7"].enabled == false and .active == false and .mapUrl == "https://www.google.com/maps/search/?api=1&query=33.5,36.2")' >/dev/null
-          request GET "/api/v1/doctors/$DOCTOR_ID/branches" "" ""
+          request GET "/api/v1/doctors/$DOCTOR_ID/branches" "$PATIENT_TOKEN" ""
           expect 200 "public branch list excludes inactive branches"
           echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | all(.id != $id)' >/dev/null
           request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" '{"name":"Invalid map","city":"CI City","address":"CI Address","mapUrl":"javascript:alert(1)","workingHours":{}}'
