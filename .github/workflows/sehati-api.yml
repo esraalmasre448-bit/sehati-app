@@ -123,7 +123,7 @@ jobs:
           curl -NsS --max-time 6 http://localhost:8080/api/v1/notifications/stream -H "Authorization: Bearer $DOCTOR_TOKEN" > "$SSE_OUTPUT" &
           SSE_PID=$!
           sleep 1
-          PGPASSWORD=postgres psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.notifications(user_id,title,body,data) VALUES (:'doctor_id','SSE integration test','Server notification stream works','{}'::jsonb)"
+          PGPASSWORD=postgres psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.notifications(user_id,title,body,data) VALUES ('$DOCTOR_ID','SSE integration test','Server notification stream works','{}'::jsonb)"
           wait "$SSE_PID" || true
           grep -q 'event: notification' "$SSE_OUTPUT"
           grep -q 'SSE integration test' "$SSE_OUTPUT"
