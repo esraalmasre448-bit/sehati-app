@@ -74,6 +74,7 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
         setState(() => speechMessage = 'خدمة التعرف على الكلام غير متاحة على هذا الجهاز.');
         return;
       }
+      final baseText = target.text;
       await speech.listen(
         localeId: 'ar',
         listenFor: const Duration(minutes: 1),
@@ -81,7 +82,7 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
         onResult: (result) {
           if (!mounted || result.recognizedWords.trim().isEmpty) return;
           setState(() {
-            target.text = appendArabicTranscript(target.text, result.recognizedWords);
+            target.text = appendArabicTranscript(baseText, result.recognizedWords);
             target.selection = TextSelection.collapsed(offset: target.text.length);
           });
         },
@@ -177,7 +178,7 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
   Widget field(TextEditingController c, String label, {int lines = 1}) =>
       Padding(padding: const EdgeInsets.only(bottom: 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: TextField(controller: c, maxLines: lines,
+          Expanded(child: TextField(controller: c, maxLines: lines, readOnly: dictating,
             decoration: InputDecoration(labelText: label))),
           IconButton(
             tooltip: dictating ? 'إيقاف الإملاء' : 'إملاء عربي',

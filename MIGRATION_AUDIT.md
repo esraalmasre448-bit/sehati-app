@@ -456,7 +456,7 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Legacy `Prescriptions.kt` used Android `RecognizerIntent` with `EXTRA_LANGUAGE=ar` and appended recognized words to the current document body. The migrated Flutter clinical-actions screen previously had no microphone control.
 - Added Arabic speech-to-text input to the doctor prescription/lab-request text fields. Recognized text is appended without replacing manually entered text; the doctor can stop dictation and must still review/approve the complete document before sending. Unsupported recognition services and microphone errors are surfaced without claiming success.
-- Added Android RECORD_AUDIO and iOS microphone/speech-recognition usage descriptions to the generated runner configuration workflows.
+- Added Android RECORD_AUDIO and iOS microphone/speech-recognition usage descriptions to the generated runner configuration workflows. Partial speech results replace the current dictated segment instead of duplicating earlier partials; the target field is read-only while dictation is active.
 - Added unit tests for transcript append, empty results and duplicate final results.
 - Android/iOS build workflows are now manual-dispatch only during feature migration; final builds remain deferred until all features have been transferred as requested.
 - Pending verification: PostgreSQL/API and Flutter checks on the feature commit; real microphone permission and Arabic recognition must still be verified on physical Android/iOS devices. No device-level recognition is claimed.
