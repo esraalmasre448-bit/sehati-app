@@ -37,10 +37,9 @@ void main() {
       expect(popular.map((e) => e.name).toList(), ['قلبية', 'صدرية']);
       expect(nearby.map((e) => e.name).toList(), ['جلدية', 'أعصاب']);
       expect(children, isNotEmpty);
-      expect(children.every((e) => normalizeSpecialtyQuery(e.name).contains('اطفال') ||
-        e.aliases.any((a) => normalizeSpecialtyQuery(a).contains('اطفال') ||
-          normalizeSpecialtyQuery(a).contains('حديثي الولاده') ||
-          normalizeSpecialtyQuery(a).contains('الاموالجنين'))), isTrue);
+      expect(children.map((e) => e.name), containsAll([
+        'طب الأطفال', 'حديثي الولادة', 'طب الأم والجنين',
+      ]));
     });
   });
 }

@@ -525,3 +525,10 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Flutter run [50602185519](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602185519) passed analyze but failed two specialty tests: the raw Dart regex was double-escaped, so it matched literal backslashes instead of whitespace/Arabic diacritics.
 - Corrected the regex to remove whitespace and Arabic diacritics. PostgreSQL integration passed in that run; revalidation is pending.
+
+
+### Children filter test expectation correction
+
+- The Arabic normalization fix is in commit `3418759d3a5ad3f886247bb50c2310ff745657ff`.
+- Tightened the children-filter regression assertion to verify the known pediatric, newborn and maternal-fetal entries explicitly, rather than incorrectly checking only aliases and omitting the item names.
+- Revalidation remains pending.
