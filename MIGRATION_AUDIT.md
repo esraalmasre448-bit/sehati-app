@@ -423,3 +423,8 @@ The first run for commit `f8df75f` failed in `postgres-integration` because the 
 - Added widget coverage for daily activity totals, completed counts, zero values and malformed numeric input.
 - Added a PostgreSQL HTTP integration assertion that an invalid analytics date range is rejected with HTTP 400. Existing integration coverage verifies successful analytics and revenue aggregation from a completed appointment.
 - Feature implementation commit and workflow evidence will be recorded after the matching CI runs complete. No production deployment or physical-device verification is claimed.
+
+
+## Doctor booking availability control (2026-12-20)
+
+Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile_page.dart` and the central doctor profile API. The old flow allowed booking availability only after approval and an active subscription; Flutter had omitted the switch even though the API field existed. Flutter now loads and saves `isAvailable`, shows the approval/subscription reason when unavailable, and prevents enabling the switch unless both conditions are true. The API independently enforces the same rule and returns HTTP 403 for attempts to enable availability before eligibility; GET profile exposes the active-subscription state for the UI. The admin PostgreSQL integration workflow now attempts to enable availability for an unapproved doctor without an active subscription and expects HTTP 403, then the existing eligible-doctor test enables it successfully. Awaiting all workflow results for the feature commit; no physical-device verification claimed.
