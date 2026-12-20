@@ -25,4 +25,18 @@ void main() {
     expect(MedicationReminderService.isExpired(value), isTrue);
     expect(MedicationReminderService.isExpired(null), isFalse);
   });
+  test('keeps a plan active through its end date and expires it the following day', () {
+    final end = DateTime.utc(2026, 12, 20);
+    expect(MedicationReminderService.isExpiredAt('2026-12-20', end), isFalse);
+    expect(MedicationReminderService.isExpiredAt('2026-12-20', end.add(const Duration(days: 1))), isTrue);
+    expect(MedicationReminderService.isExpiredAt('2026-12-21', end), isFalse);
+  });
+
+  test('fails closed for malformed non-empty end dates', () {
+    final now = DateTime.utc(2026, 12, 20);
+    expect(MedicationReminderService.isExpiredAt('2026-02-30', now), isTrue);
+    expect(MedicationReminderService.isExpiredAt('20-12-2026', now), isTrue);
+    expect(MedicationReminderService.isExpiredAt('', now), isFalse);
+  });
+
 }

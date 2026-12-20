@@ -460,3 +460,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Added unit tests for transcript append, empty results and duplicate final results.
 - Android/iOS build workflows are now manual-dispatch only during feature migration; final builds remain deferred until all features have been transferred as requested.
 - Pending verification: PostgreSQL/API and Flutter checks on the feature commit; real microphone permission and Arabic recognition must still be verified on physical Android/iOS devices. No device-level recognition is claimed.
+
+
+## Medication reminder expiry hardening (2026-12-20)
+
+- Added strict ISO date-only parsing; malformed non-empty end dates now fail closed rather than leaving a recurring reminder active indefinitely.
+- Added local-plan expiry reconciliation: expired active plans are deactivated and their scheduled notifications cancelled.
+- Reconciliation runs when the medication screen is opened and when the app returns to foreground, covering offline periods and timezone/date changes observed on resume.
+- Added deterministic date-boundary and malformed-date unit tests.
+- Boundary: this does not prove OS delivery while the app is force-stopped, nor does it replace device-level reboot/DST testing. Android boot restoration still depends on the generated notification boot receiver; iOS delivery and pending-notification limits require physical-device validation.

@@ -11,7 +11,7 @@ class FamilyAndMedicationPage extends StatefulWidget {
 }
 
 class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final ApiClient api = ApiClient();
   late final TabController tabs = TabController(length: 2, vsync: this);
   final name = TextEditingController();
@@ -28,12 +28,14 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadFamily();
     _syncReminders();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     tabs.dispose();
     name.dispose();
     relation.dispose();
@@ -42,6 +44,13 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     time.dispose();
     api.close();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncReminders());
+    }
   }
 
   Future<List<Map<String, dynamic>>> load(String path) async {
@@ -59,6 +68,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   }
 
   Future<void> _syncReminders() async {
+    // Expire dated plans before restoring alarms; this also handles days spent offline.
+    await MedicationReminderService.expirePlans();
     // Restore locally saved reminders first: this path never needs a network.
     final localPlans = await MedicationReminderService.getPlans();
     for (final plan in localPlans) {
