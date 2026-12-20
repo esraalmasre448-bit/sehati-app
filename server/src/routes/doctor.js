@@ -242,7 +242,7 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
     const title=kind==='lab'?'طلب تحاليل جديد':'وصفة طبية جديدة';
     const body=kind==='lab'?'أرسل الطبيب طلب تحاليل إلى ملفك':'أضاف الطبيب وصفة طبية إلى ملفك';
     await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
-      VALUES($1,$2,$3,jsonb_build_object('type','prescription','kind',$4,'prescriptionId',$5::text))`,
+      VALUES($1,$2,$3,jsonb_build_object('type','prescription','kind',$4::text,'prescriptionId',$5::text))`,
       [patientId,title,body,kind,p.rows[0].id]);
     res.status(201).json({id:p.rows[0].id,success:true,kind});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
