@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import '../../data/specialty_catalog.dart';
+import '../../data/specialty_discovery.dart';
 import 'appointment_booking_page.dart';
 import 'emergency_page.dart';
 import 'communication_pages.dart';
@@ -37,6 +38,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
   @override
   void initState() {
     super.initState();
+    specialty = widget.initialSpecialty ?? '';
     _loadPopular();
     if (widget.initialNearby) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _enableNearby());
@@ -148,28 +150,13 @@ class _DoctorsPageState extends State<DoctorsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _normalizeSpecialtyText(search.text);
-    var shown = specialtyCatalog.where((item) =>
-      query.isEmpty || _normalizeSpecialtyText(item.name).contains(query) ||
-      item.aliases.any((alias) => _normalizeSpecialtyText(alias).contains(query))
-    ).toList();
-
-    if (filter == 'popular') {
-      shown = shown.where((e) => popularOrder.contains(e.name)).toList()
-        ..sort((a,b) => popularOrder.indexOf(a.name).compareTo(popularOrder.indexOf(b.name)));
-    } else if (filter == 'nearby') {
-      shown = shown.where((e) => nearbyOrder.contains(e.name)).toList()
-        ..sort((a,b) => nearbyOrder.indexOf(a.name).compareTo(nearbyOrder.indexOf(b.name)));
-    } else if (filter == 'children') {
-      shown = shown.where((e) => e.name.contains('أطفال') || e.name.contains('حديثي الولادة') || e.name.contains('الأم والجنين') ||
-        e.aliases.any((a) => a.contains('أطفال') || a.contains('اطفال') || a.contains('حديثي الولادة'))).toList();
-    } else {
-      shown.sort((a,b) {
-        final ai = featuredOrder.indexOf(a.name), bi = featuredOrder.indexOf(b.name);
-        final av = ai < 0 ? 999 : ai, bv = bi < 0 ? 999 : bi;
-        return av.compareTo(bv);
-      });
-    }
+    final query = normalizeSpecialtyQuery(search.text);
+    final shown = discoverSpecialties(
+      query: query,
+      filter: filter,
+      popularOrder: popularOrder,
+      nearbyOrder: nearbyOrder,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xfffaf9fd),
@@ -287,7 +274,11 @@ class _DoctorsPageState extends State<DoctorsPage> {
               const Padding(padding: EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
                 textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
             _SpecialtyRows(items: shown, selected: specialty,
-              onPick: (name) { final chosen = name == 'كلية' ? 'الكلى والمسالك' : name; setState(() => specialty = specialty == chosen ? '' : chosen); }),
+              onPick: (name) {
+                final chosen = name == 'كلية' ? 'الكلى والمسالك' : name;
+                Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                  DoctorsPage(initialSpecialty: chosen, onLogout: widget.onLogout)));
+              }),
             const SizedBox(height: 12),
             Row(children: [
               const Expanded(child: Divider(color: Color(0xffe1d9ef))),

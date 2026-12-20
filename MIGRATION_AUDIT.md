@@ -487,3 +487,14 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - API container check [run 50592605777](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592605777) — success: Docker image build and production Compose validation; no deployment.
 - The automatically-triggered Android check [run 50592604861](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592604861) reported failure with zero jobs; no Android build ran.
 - Physical-device delivery and reliable OS-level background push remain outstanding.
+
+
+## Specialty discovery regression coverage — 2026-12-20
+
+- Extracted Arabic search normalization and specialty filtering into a pure discovery layer used by DoctorsPage.
+- The all-specialties view retains the full catalogue, with the requested twelve entries sorted first in the specified order; remaining entries remain available by scrolling.
+- Arabic normalization handles أ/إ/آ → ا, ة → ه, ى → ي, and removes whitespace/diacritics.
+- Popular and nearby filters use their supplied live request/distance order; the children filter uses specialty names and aliases.
+- Specialty-card taps open DoctorsPage pre-filtered to the selected specialty.
+- Added regression tests for ordering, Arabic normalization, alias search and all filter modes. CI/device verification is pending.
+- The requested twelve 3D PNG files, specialty widget-interaction tests, and signed APK certificate comparison are not yet complete and are not claimed here.
