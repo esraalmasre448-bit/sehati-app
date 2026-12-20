@@ -33,7 +33,7 @@ List<SpecialtyInfo> discoverSpecialties({
     matches.removeWhere((item) {
       final name = normalizeSpecialtyQuery(item.name);
       return !name.contains('اطفال') &&
-          !name.contains('حديثي الولاده') &&
+          !(name.contains('حديثي') && name.contains('ولاد')) &&
           !name.contains('الاموالجنين');
     });
   } else {

@@ -570,3 +570,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - The specialties header now subscribes to the authenticated server notification event stream and re-fetches the unread notification count when an SSE event/reconnect arrives.
 - This updates the badge while the app can maintain its foreground SSE connection. It does not claim background wake-up or OS push delivery.
+
+
+### Newborn specialty filter edge case
+
+- The previous CI run [50602742383](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602742383) confirmed the filter-chip widget test passes, but the children filter test still omitted the newborn entry.
+- Changed newborn detection to match the stable `حديثي` + `ولاد` name fragments and added a direct normalization assertion for `حديثي الولادة`. Revalidation pending.
