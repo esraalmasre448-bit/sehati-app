@@ -24,7 +24,7 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       dp.approved,dp.approval_status AS "approvalStatus",dp.city,dp.address,dp.clinic_name AS "clinicName",
       dp.consultation_fee AS "consultationFee",dp.start_hour AS "startHour",dp.end_hour AS "endHour",
       dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays",
-      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone"
+      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone",dp.profile_data->>'hospitalName' AS "hospitalName",dp.profile_data->>'hospitalHours' AS "hospitalHours"
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.id=$1`,[req.user.id]);
     res.json({profile:r.rows[0]||null});
@@ -42,6 +42,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const emergencyPhone=b.emergencyPhone===undefined?undefined:String(b.emergencyPhone||'').trim().slice(0,32);
     if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\+?[0-9\s()\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
     const profileDataPatch={};if(emergencyAvailable!==null)profileDataPatch.emergency=emergencyAvailable;if(emergencyPhone!==undefined)profileDataPatch.emergencyPhone=emergencyPhone;
+    for(const key of ['hospitalName','hospitalHours'])if(b[key]!==undefined)profileDataPatch[key]=String(b[key]||'').trim().slice(0,key==='hospitalName'?160:500);
     const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
     if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||logoPath.startsWith('http://')||logoPath.startsWith('https://')))
       return res.status(400).json({error:'INVALID_LOGO_PATH',message:'مسار الشعار يجب أن يكون مساراً داخلياً تابعاً لحساب الطبيب.'});
