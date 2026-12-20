@@ -444,3 +444,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Run [#50588140824](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588140824) applied migration 024 successfully, passed JavaScript syntax checks, and Flutter analyze passed. PostgreSQL HTTP integration reached prescription creation, then failed with the exact database error: `could not determine data type of parameter $4` in the notification's `jsonb_build_object(...,'kind',$4,...)` expression.
 - Root cause: PostgreSQL could not infer the parameter type inside the variadic JSON builder. Corrected by explicitly casting the bound value to `$4::text` in commit `1e271902ba5337f25360c209c28393f1495acf42`. No test was weakened. Re-run validation is required before this feature can be marked complete.
+
+
+### API workflow fixture alignment — 2026-12-20
+
+- API checks run [#50588217776](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588217776) failed after the appointment was confirmed and the legacy prescription fixture called `POST /api/v1/doctor/prescriptions` without `appointmentId`. The route correctly returned HTTP 400; curl reported `curl: (22) The requested URL returned error: 400`.
+- Updated `.github/workflows/sehati-api.yml` to send the already-created confirmed `$APPOINTMENT_ID` and explicit `kind: rx` in commit `0840b931d1306213be3edb391ff88e0cd43c1595`. This preserves the new appointment-ownership guard. Re-run API checks before declaring the feature verified.
