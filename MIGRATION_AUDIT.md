@@ -391,4 +391,11 @@ Actual FCM/APNs background push delivery and configured custom audio files remai
 - Restored the legacy patient-list capability in Flutter: search by patient name/phone, all/new/follow-up filters, appointment count and latest appointment, with navigation to patient files.
 - Added a doctor-only PostgreSQL endpoint scoped to the signed-in doctor; cancelled appointments are excluded and approved/active subscription is required.
 - PostgreSQL 16 HTTP CI checks the real patient row and appointment aggregation, plus HTTP 403 for patient and admin roles. This read-only endpoint has no mutation rollback path.
+- Feature commit: `88ff4e6077304fe526e125682d667989bb411201`.
+- PostgreSQL 16/admin validation: [run 50571483984](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571483984) — success.
+- API checks: [run 50571483968](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571483968) — success.
+- Android build: [run 50571483938](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571483938) — success.
+- Signed Android release: [run 50571484005](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571484005) — success; artifact `sehati-android-signed-release`, SHA-256 `cd37fceac5be8bd1169d0617533ab6f1fb083aa7382afa1ee0e80eb04ea86a50`.
+- API container: [run 50571484002](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571484002) — success.
+- iOS foundation: [run 50571483951](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571483951) — success.
 - Device verification is not claimed.
