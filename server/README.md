@@ -38,3 +38,32 @@ Configure the S3-compatible bucket before enabling medical file uploads:
 
 ## Deployment status
 The API is a deployable Node.js service but has not been deployed to the production Sham Cloud account. A Docker image recipe and provider checklist are in `Dockerfile` and `DEPLOYMENT_SHAMCLOUD.md`. A successful CI run against temporary PostgreSQL is not a production deployment or a substitute for backup/restore and security validation.
+
+
+## Server push notifications
+
+The central API stores in-app notifications in PostgreSQL. Migration
+`025_push_notification_outbox.sql` adds a transactional per-device delivery
+outbox: each new notification is queued for the recipient's registered devices
+by a database trigger. The API dispatcher retries transient FCM failures with
+bounded exponential backoff and removes tokens that Firebase reports as
+unregistered. Removing a device token also removes its pending delivery rows.
+
+To enable delivery, set `PUSH_ENABLED=true`, `FCM_PROJECT_ID`, and
+`FCM_SERVICE_ACCOUNT_JSON` in the server's runtime environment. The service
+account must belong to that Firebase project and have permission to send FCM
+messages. Keep the JSON credential only in the server's secret environment;
+never commit it. With these values absent, in-app notifications and outbox
+records continue to work, but no external push request is made.
+
+Android devices register their FCM registration token with
+`POST /api/v1/device-tokens` using `platform: "android"`; iOS devices use
+`platform: "ios"`. Logout should call `DELETE /api/v1/device-tokens` before
+clearing the session. APNs delivery is routed by FCM: the iOS app must be
+registered in the same Firebase project, and a valid APNs authentication key
+or certificate must be configured in Firebase Console. The server does not
+store APNs private keys or contact APNs directly.
+
+CI verifies token ownership, cross-account denial, transactional outbox
+creation, and API behavior against PostgreSQL 16. Live provider delivery still
+requires valid Firebase credentials and a real registered device.

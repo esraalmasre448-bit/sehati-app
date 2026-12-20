@@ -80,14 +80,27 @@ router.patch('/notifications/:id/read',async(req,res,next)=>{
  catch(e){next(e);}
 });
 router.post('/device-tokens',async(req,res,next)=>{
- try{const token=String(req.body?.token||'').trim(),platform=String(req.body?.platform||'').toLowerCase();if(token.length<20||token.length>4096||!['android','ios','web'].includes(platform))return res.status(400).json({error:'VALIDATION_ERROR',message:'رمز الجهاز أو نوعه غير صالح.'});
-  await query(`INSERT INTO sehati.device_tokens(user_id,token,platform) VALUES($1,$2,$3)
-   ON CONFLICT(token) DO UPDATE SET user_id=EXCLUDED.user_id,platform=EXCLUDED.platform,updated_at=now()`,[req.user.id,token,platform]);res.status(201).json({success:true});
+ try{
+  const token=typeof req.body?.token==='string'?req.body.token.trim():'';
+  const platform=String(req.body?.platform||'').toLowerCase();
+  if(token.length<20||token.length>4096||!['android','ios','web'].includes(platform))
+   return res.status(400).json({error:'VALIDATION_ERROR',message:'رمز الجهاز أو نوعه غير صالح.'});
+  const result=await query(`INSERT INTO sehati.device_tokens AS existing(user_id,token,platform)
+   VALUES($1,$2,$3)
+   ON CONFLICT(token) DO UPDATE SET platform=EXCLUDED.platform,updated_at=now()
+   WHERE existing.user_id=EXCLUDED.user_id
+   RETURNING id`,[req.user.id,token,platform]);
+  if(!result.rowCount)return res.status(409).json({error:'DEVICE_TOKEN_IN_USE',message:'رمز الجهاز مرتبط بحساب آخر. ألغِ تسجيله من الحساب السابق أولاً.'});
+  res.status(201).json({success:true});
  }catch(e){next(e);}
 });
 router.delete('/device-tokens',async(req,res,next)=>{
- try{const token=String(req.body?.token||'');await query('DELETE FROM sehati.device_tokens WHERE user_id=$1 AND token=$2',[req.user.id,token]);res.json({success:true});}
- catch(e){next(e);}
+ try{
+  const token=typeof req.body?.token==='string'?req.body.token.trim():'';
+  if(!token)return res.status(400).json({error:'VALIDATION_ERROR',message:'رمز الجهاز مطلوب.'});
+  await query('DELETE FROM sehati.device_tokens WHERE user_id=$1 AND token=$2',[req.user.id,token]);
+  res.json({success:true});
+ }catch(e){next(e);}
 });
 
 router.get('/favorites',requireRole('patient'),async(req,res,next)=>{

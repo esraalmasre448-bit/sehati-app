@@ -469,3 +469,13 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Reconciliation runs when the medication screen is opened and when the app returns to foreground, covering offline periods and timezone/date changes observed on resume.
 - Added deterministic date-boundary and malformed-date unit tests.
 - Boundary: this does not prove OS delivery while the app is force-stopped, nor does it replace device-level reboot/DST testing. Android boot restoration still depends on the generated notification boot receiver; iOS delivery and pending-notification limits require physical-device validation.
+
+
+## Central server push delivery — 2026-12-20
+
+- The central PostgreSQL API already stored in-app notifications and registered device tokens, but it had no server-side FCM/APNs delivery worker. The separate legacy Cloudflare Worker targets Firestore and is not used by the migrated central API.
+- Added migration 025 with a transactional per-device push outbox and a database trigger that queues each new in-app notification for the recipient's currently registered devices.
+- Added a server-side FCM HTTP v1 dispatcher with bounded exponential retry, stale-token removal on Firebase `UNREGISTERED`, Android notification-channel metadata, and APNs alert/background metadata carried through FCM. APNs credentials remain configured in Firebase Console; no private key is stored in this repository.
+- Hardened device-token registration so an authenticated account cannot silently claim a token already registered to another account. Cross-account token deletion remains scoped to the signed-in user.
+- Provider sending is disabled by default. It requires runtime-only `PUSH_ENABLED=true`, `FCM_PROJECT_ID`, and `FCM_SERVICE_ACCOUNT_JSON`; no secrets were read, written, or committed.
+- PostgreSQL 16/API CI is extended to verify token ownership, cross-account denial, and notification-to-device outbox creation. Live FCM/APNs delivery and physical-device receipt are not claimed until Firebase/APNs credentials and real device tokens are configured.
