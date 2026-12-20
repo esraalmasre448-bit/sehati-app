@@ -576,3 +576,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - The previous CI run [50602742383](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602742383) confirmed the filter-chip widget test passes, but the children filter test still omitted the newborn entry.
 - Changed newborn detection to match the stable `حديثي` + `ولاد` name fragments and added a direct normalization assertion for `حديثي الولادة`. Revalidation pending.
+
+
+### Previous signed APK identity verified offline
+
+- Downloaded the latest successful release artifact from run [50588975087](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588975087) and inspected the APK's v2 signing block.
+- Baseline certificate SHA-256: `B22D4E76867F41197A946C9902DA93854C05823D00ED199EF7115FF22AA57DB0`.
+- Baseline APK metadata: package `com.sehati.app`, app label `طريق صحتي`, versionName `1.0.0`, versionCode `190`.
+- The release workflow now asserts this exact baseline certificate and metadata, then compares the newly built APK's certificate, package and app label, and verifies the new versionCode remains `GITHUB_RUN_NUMBER` with unchanged versionName.
+- Repository source catalogue parity checked against Kotlin `Specialties.kt`: 83 specialties in Kotlin and 83 in Flutter, with no missing or extra names. The requested 12 are the first 12; 71 remain after them. No 12 additional specialties have been invented to reach 95.

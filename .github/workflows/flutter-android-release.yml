@@ -360,6 +360,11 @@ jobs:
           CURRENT_CERT=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           PREVIOUS_CERT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test -n "$CURRENT_CERT" && test -n "$PREVIOUS_CERT"
+          EXPECTED_PREVIOUS_CERT="b22d4e76867f41197a946c9902da93854c05823d00ed199ef7115ff22aa57db0"
+          if [ "$PREVIOUS_CERT" != "$EXPECTED_PREVIOUS_CERT" ]; then
+            echo "::error::Downloaded baseline APK does not match the recorded latest successful signing certificate."
+            exit 1
+          fi
           echo "Current signing certificate SHA-256: $CURRENT_CERT"
           echo "Previous successful APK certificate SHA-256: $PREVIOUS_CERT"
           if [ "$CURRENT_CERT" != "$PREVIOUS_CERT" ]; then
@@ -373,12 +378,18 @@ jobs:
           PREVIOUS_PACKAGE=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -1)
           CURRENT_VERSION_CODE=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^package:.*versionCode='\\([^']*\\)'.*/\\1/p" | head -1)
           CURRENT_VERSION_NAME=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" | head -1)
+          PREVIOUS_VERSION_CODE=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package:.*versionCode='\\([^']*\\)'.*/\\1/p" | head -1)
+          PREVIOUS_VERSION_NAME=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" | head -1)
           CURRENT_LABEL=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^application-label:'\\(.*\\)'/\\1/p" | head -1)
           PREVIOUS_LABEL=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^application-label:'\\(.*\\)'/\\1/p" | head -1)
           test "$CURRENT_PACKAGE" = "com.sehati.app"
           test "$CURRENT_PACKAGE" = "$PREVIOUS_PACKAGE"
           test "$CURRENT_LABEL" = "$PREVIOUS_LABEL"
           test "$CURRENT_VERSION_CODE" = "$GITHUB_RUN_NUMBER"
+          test "$CURRENT_VERSION_NAME" = "$PREVIOUS_VERSION_NAME"
+          test "$PREVIOUS_VERSION_CODE" = "190"
+          echo "PREVIOUS_VERSION_CODE=$PREVIOUS_VERSION_CODE"
+          echo "PREVIOUS_VERSION_NAME=$PREVIOUS_VERSION_NAME"
           echo "PACKAGE=$CURRENT_PACKAGE"
           echo "APPLICATION_LABEL=$CURRENT_LABEL"
           echo "VERSION_CODE=$CURRENT_VERSION_CODE"
