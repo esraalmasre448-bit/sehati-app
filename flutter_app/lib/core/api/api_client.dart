@@ -56,7 +56,9 @@ class ApiClient {
         final dataLines=<String>[];
         await for(final line in response.stream.transform(utf8.decoder).transform(const LineSplitter())){
           if(line.isEmpty){
-            if(eventName=='notification'&&dataLines.isNotEmpty){
+            if(eventName=='ready'){
+              yield <String,dynamic>{'_event':'ready'};
+            }else if(eventName=='notification'&&dataLines.isNotEmpty){
               try{
                 final decoded=jsonDecode(dataLines.join('\n'));
                 if(decoded is Map<String,dynamic>)yield decoded;

@@ -66,7 +66,11 @@ async function connectListener(){
 }
 export async function startNotificationListener(){
  stopped=false;
- await connectListener();
+ try{await connectListener();}
+ catch(error){
+  console.error('Notification listener startup failed:',error.code||'DATABASE_LISTENER_ERROR');
+  scheduleReconnect();
+ }
 }
 export function stopNotificationListener(){
  stopped=true;

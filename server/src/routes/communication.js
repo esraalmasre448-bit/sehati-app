@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { subscribeNotificationEvents } from '../services/notification_stream.js';
 const router=Router();
 router.use(requireAuth);
 
@@ -93,7 +94,6 @@ router.get('/notifications/stream',async(req,res)=>{
  });
  res.flushHeaders?.();
  res.write('event: ready\ndata: {"connected":true}\n\n');
- const {subscribeNotificationEvents}=await import('../services/notification_stream.js');
  const unsubscribe=subscribeNotificationEvents(req.user.id,async(event)=>{
   try{
    const r=await query(`SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt"
@@ -102,7 +102,8 @@ router.get('/notifications/stream',async(req,res)=>{
   }catch(_){}
  });
  const heartbeat=setInterval(()=>{if(!res.writableEnded)res.write(': keep-alive\n\n');},25000);
- const close=()=>{clearInterval(heartbeat);unsubscribe();};
+ const authRotation=setTimeout(()=>res.end(),10*60*1000);
+ const close=()=>{clearInterval(heartbeat);clearTimeout(authRotation);unsubscribe();};
  req.on('close',close);
  res.on('close',close);
 });

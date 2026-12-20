@@ -46,6 +46,10 @@ class _NotificationsPageState extends State<NotificationsPage>{
  @override void initState(){super.initState();future=_load();_events=SehatiData.notificationEvents().listen(_receive);}
  Future<List<Map<String,dynamic>>> _load()async{final rows=await SehatiData.notifications().first;for(final n in rows){final data=n['data'];if(n['readAt']==null&&data is Map&&data['soundKey']=='booking_accepted'){BookingSoundCues.playNotificationOnce((n['id']??'').toString(),'booking_accepted');}}return rows;}
  void _receive(Map<String,dynamic> item){
+  if(item['_event']=='ready'){
+   if(mounted)setState(()=>future=_load());
+   return;
+  }
   final id=(item['id']??'').toString();
   if(id.isEmpty||_liveEvents.any((e)=>(e['id']??'').toString()==id))return;
   if(!mounted)return;
