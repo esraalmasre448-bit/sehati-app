@@ -8,7 +8,7 @@ const featuredSpecialtyNames = <String>[
 String normalizeSpecialtyQuery(String value) => value.toLowerCase()
     .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
     .replaceAll('ة', 'ه').replaceAll('ى', 'ي')
-    .replaceAll(RegExp(r'[\\s\\u064B-\\u065F\\u0670]'), '');
+    .replaceAll(RegExp(r'[\s\u064B-\u065F\u0670]'), '');
 
 List<SpecialtyInfo> discoverSpecialties({
   required String query,

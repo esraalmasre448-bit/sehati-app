@@ -519,3 +519,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Checked the branch's signed-release history and found a later successful signed APK than the earlier baseline: run [50588975087](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50588975087), artifact ID `17350927148`, artifact SHA-256 `9bc4d38b6b066f6d24ad3c8bfe78709b956f4e88e17f606c8701f1faa58b2bc3`.
 - Updated the release workflow's certificate comparison baseline to that latest successful signed release. Its certificate fingerprint will be read by `apksigner` during the next manual release run; artifact ZIP digest is not the signing-certificate fingerprint.
+
+
+### Arabic search normalization test correction
+
+- Flutter run [50602185519](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602185519) passed analyze but failed two specialty tests: the raw Dart regex was double-escaped, so it matched literal backslashes instead of whitespace/Arabic diacritics.
+- Corrected the regex to remove whitespace and Arabic diacritics. PostgreSQL integration passed in that run; revalidation is pending.
