@@ -11,7 +11,7 @@ import doctorRoutes from './routes/doctor.js';
 import adminRoutes from './routes/admin.js';
 import communicationRoutes from './routes/communication.js';
 import medicalFileRoutes from './routes/medical-files.js';
-import { startNotificationListener, stopNotificationListener } from './services/notification_stream.js';
+import { startNotificationListener, stopNotificationListener, notificationListenerStatus } from './services/notification_stream.js';
 const app=express();
 app.set('trust proxy',1);
 app.disable('x-powered-by');
@@ -22,7 +22,7 @@ app.use(cors({origin:(origin,cb)=>!origin||allowed.includes(origin)?cb(null,true
 app.use(express.json({limit:'1mb'}));
 app.use(rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
 app.get('/healthz',async(_req,res)=>{
-  try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected'});}
+  try{await pool.query('SELECT 1');const notifications=notificationListenerStatus();const healthy=notifications.connected;res.status(healthy?200:503).json({status:healthy?'ok':'degraded',database:'connected',notificationStream:notifications});}
   catch(_){res.status(503).json({status:'degraded',database:'unavailable'});}
 });
 app.use('/api/v1/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}),authRoutes);
@@ -40,5 +40,5 @@ app.use((error,_req,res,_next)=>{
 const port=Number(process.env.PORT||8080);
 const server=app.listen(port,'0.0.0.0',()=>console.log('Sehati API listening on '+port));
 await startNotificationListener();
-async function shutdown(){stopNotificationListener();server.close();await pool.end();process.exit(0);}
+async function shutdown(){await stopNotificationListener();await new Promise(resolve=>server.close(resolve));await pool.end();process.exit(0);}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
