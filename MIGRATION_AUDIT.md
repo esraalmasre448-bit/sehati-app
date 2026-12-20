@@ -545,3 +545,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Changed the header notification badge from a one-time Future read to the notifications stream, so the unread count refreshes when notification data changes.
 - Updated the nearby bottom-navigation label to `الأطباء القريبين` and added an accessible `الرئيسية` tooltip to the raised home action.
 - This is UI code only; the new 3D PNG folder and signed APK run are still pending.
+
+
+### Children filter precision correction
+
+- Flutter run [50602443285](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602443285) passed analyze and the Arabic normalization/search/first-twelve tests, but the children filter was too broad because it treated pediatric aliases on general adult specialties as pediatric entries.
+- Tightened the filter to use the specialty's own normalized name (children, newborn, or maternal-fetal) rather than unrelated aliases. The PostgreSQL integration job passed. Revalidation pending.

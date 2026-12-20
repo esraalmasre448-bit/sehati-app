@@ -32,11 +32,9 @@ List<SpecialtyInfo> discoverSpecialties({
   } else if (filter == 'children') {
     matches.removeWhere((item) {
       final name = normalizeSpecialtyQuery(item.name);
-      final aliases = item.aliases.map(normalizeSpecialtyQuery);
-      return !name.contains('اطفال') && !name.contains('حديثي الولاده') &&
-        !name.contains('الاموالجنين') &&
-        !aliases.any((alias) => alias.contains('اطفال') ||
-          alias.contains('حديثي الولاده') || alias.contains('الاموالجنين'));
+      return !name.contains('اطفال') &&
+          !name.contains('حديثي الولاده') &&
+          !name.contains('الاموالجنين');
     });
   } else {
     final originalIndex = <String,int>{for (var i=0;i<catalog.length;i++) catalog[i].name:i};
