@@ -96,7 +96,7 @@ jobs:
           curl -fsS "http://localhost:8080/api/v1/doctor/queues?date=$BOOK_DATE" -H "Authorization: Bearer $DOCTOR_TOKEN"
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/queues/next -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"date\":\"$BOOK_DATE\"}"
           curl -fsS "http://localhost:8080/api/v1/appointments/$APPOINTMENT_ID/queue-status" -H "Authorization: Bearer $TOKEN"
-          PRESCRIPTION_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$PATIENT_ID\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}")
+          PRESCRIPTION_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"rx\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}")
           PRESCRIPTION_ID=$(printf '%s' "$PRESCRIPTION_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
           test -n "$PRESCRIPTION_ID"
           curl -fsS -X POST "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/summary" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"summary":"CI visit summary","diagnosis":"CI diagnosis","recommendations":"Follow-up"}'
