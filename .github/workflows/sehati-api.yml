@@ -74,6 +74,23 @@ jobs:
           DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Doctor","email":"ci-doctor@example.test","phone":"0000000001","password":"TestPassword123!","accountType":"doctor"}')
           DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          PATIENT_DEVICE_TOKEN="ci-patient-fcm-token-000000000000000000000001"
+          DOCTOR_DEVICE_TOKEN="ci-doctor-fcm-token-0000000000000000000000002"
+          curl -fsS -X POST http://localhost:8080/api/v1/device-tokens -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"token\":\"$PATIENT_DEVICE_TOKEN\",\"platform\":\"android\"}"
+          curl -fsS -X POST http://localhost:8080/api/v1/device-tokens -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"token\":\"$DOCTOR_DEVICE_TOKEN\",\"platform\":\"ios\"}"
+          TOKEN_CONFLICT_STATUS=$(curl -sS -o /tmp/device-token-conflict.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/device-tokens -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"token\":\"$PATIENT_DEVICE_TOKEN\",\"platform\":\"android\"}")
+          test "$TOKEN_CONFLICT_STATUS" = "409"
+          TOKEN_OWNER_COUNT=$(PGPASSWORD=postgres psql "$DATABASE_URL" -v device_token="$PATIENT_DEVICE_TOKEN" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.device_tokens WHERE token=:'device_token' AND user_id=:'patient_id';
+          SQL
+          )
+          test "$TOKEN_OWNER_COUNT" = "1"
+          curl -fsS -X DELETE http://localhost:8080/api/v1/device-tokens -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"token\":\"$PATIENT_DEVICE_TOKEN\"}"
+          TOKEN_OWNER_COUNT=$(PGPASSWORD=postgres psql "$DATABASE_URL" -v device_token="$PATIENT_DEVICE_TOKEN" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.device_tokens WHERE token=:'device_token' AND user_id=:'patient_id';
+          SQL
+          )
+          test "$TOKEN_OWNER_COUNT" = "1"
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
           curl -fsS http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN"
           SPECIALTY_COUNT=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items.length")
@@ -119,6 +136,14 @@ jobs:
           CONVERSATION=$(curl -fsS -X POST http://localhost:8080/api/v1/conversations -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\"}")
           CONVERSATION_ID=$(printf '%s' "$CONVERSATION" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
           curl -fsS -X POST "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"body":"CI message"}'
+          PUSH_DELIVERY_COUNT=$(PGPASSWORD=postgres psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -v device_token="$DOCTOR_DEVICE_TOKEN" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.notification_push_deliveries pd
+          JOIN sehati.notifications n ON n.id=pd.notification_id
+          JOIN sehati.device_tokens dt ON dt.id=pd.device_token_id
+          WHERE n.user_id=:'doctor_id' AND dt.token=:'device_token';
+          SQL
+          )
+          test "$PUSH_DELIVERY_COUNT" -ge 1
           curl -fsS "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN"
           curl -fsS -X POST "http://localhost:8080/api/v1/favorites/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
           curl -fsS http://localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
