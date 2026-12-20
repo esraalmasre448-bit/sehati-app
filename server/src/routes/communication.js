@@ -76,7 +76,13 @@ router.get('/notifications',async(req,res,next)=>{
  catch(e){next(e);}
 });
 router.patch('/notifications/:id/read',async(req,res,next)=>{
- try{const r=await query('UPDATE sehati.notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 RETURNING id,read_at AS "readAt"',[req.params.id,req.user.id]);if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الإشعار غير موجود.'});res.json({item:r.rows[0]});}
+ try{
+  const r=await query('UPDATE sehati.notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 RETURNING id,read_at AS "readAt"',[req.params.id,req.user.id]);
+  if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الإشعار غير موجود.'});
+  res.json({item:r.rows[0]});
+ }catch(e){next(e);}
+});
+
 router.get('/notifications/stream',async(req,res)=>{
  res.status(200);
  res.set({
@@ -86,22 +92,19 @@ router.get('/notifications/stream',async(req,res)=>{
   'X-Accel-Buffering':'no'
  });
  res.flushHeaders?.();
- res.write('event: ready\\ndata: {"connected":true}\\n\\n');
+ res.write('event: ready\ndata: {"connected":true}\n\n');
  const {subscribeNotificationEvents}=await import('../services/notification_stream.js');
  const unsubscribe=subscribeNotificationEvents(req.user.id,async(event)=>{
   try{
    const r=await query(`SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt"
     FROM sehati.notifications WHERE id=$1 AND user_id=$2`,[event.notificationId,req.user.id]);
-   if(r.rowCount)res.write('event: notification\\ndata: '+JSON.stringify(r.rows[0])+'\\n\\n');
+   if(r.rowCount&&!res.writableEnded)res.write('event: notification\ndata: '+JSON.stringify(r.rows[0])+'\n\n');
   }catch(_){}
  });
- const heartbeat=setInterval(()=>{if(!res.writableEnded)res.write(': keep-alive\\n\\n');},25000);
+ const heartbeat=setInterval(()=>{if(!res.writableEnded)res.write(': keep-alive\n\n');},25000);
  const close=()=>{clearInterval(heartbeat);unsubscribe();};
  req.on('close',close);
  res.on('close',close);
-});
-
- catch(e){next(e);}
 });
 
 router.get('/favorites',requireRole('patient'),async(req,res,next)=>{
