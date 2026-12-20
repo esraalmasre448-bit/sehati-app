@@ -498,3 +498,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Specialty-card taps open DoctorsPage pre-filtered to the selected specialty.
 - Added regression tests for ordering, Arabic normalization, alias search and all filter modes. CI/device verification is pending.
 - The requested twelve 3D PNG files, specialty widget-interaction tests, and signed APK certificate comparison are not yet complete and are not claimed here.
+
+
+## Specialty discovery and signed APK identity checks — 2026-12-20
+
+- Commit `af2b6130d2d087fcd43e56af0e90c5cea9408f7c` extracts Arabic specialty search/filter logic and adds regression tests. The feature code has been pushed only to `migration/ios-flutter-bootstrap`.
+- The signed release workflow now downloads the latest successful signed APK artifact from run [50571484005](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50571484005), prints current and baseline certificate SHA-256 fingerprints, and fails if they differ.
+- It also prints package, application label, versionCode and versionName; it asserts package `com.sehati.app`, unchanged app label versus the baseline, and versionCode equal to `GITHUB_RUN_NUMBER`.
+- Workflow update is committed but has not yet been run manually. No new APK, current certificate fingerprint, or upgrade-compatibility result is claimed.
+- The twelve generated 3D PNG files are prepared locally but are not yet committed under `flutter_app/assets/specialties_3d/`; pubspec and asset guard remain pending. Widget-level interaction tests and device pixel-parity remain pending.
