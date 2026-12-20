@@ -482,4 +482,8 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - No secrets were read, written, or committed. No server deployment or mobile build was performed.
 
 ### Verification status
-- Pending GitHub Actions for the new commit. Physical-device delivery and Flutter SSE client integration remain outstanding.
+- API checks [run 50592605806](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592605806) — success: Node syntax/unit tests, PostgreSQL 16 migrations, authenticated SSE delivery integration.
+- Admin migration validation [run 50592605838](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592605838) — success: Flutter analyze, 20 widget/unit tests, PostgreSQL 16 admin integration.
+- API container check [run 50592605777](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592605777) — success: Docker image build and production Compose validation; no deployment.
+- The automatically-triggered Android check [run 50592604861](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50592604861) reported failure with zero jobs; no Android build ran.
+- Physical-device delivery and reliable OS-level background push remain outstanding.
