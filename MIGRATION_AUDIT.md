@@ -564,3 +564,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - Flutter run [50602645011](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/50602645011) reported that the current Flutter test API does not expose `TestFlutterView.setPhysicalSize` or `setDevicePixelRatio`. The app analysis found no new Dart errors beyond those two test-harness calls.
 - Removed the unsupported test-view sizing calls; the chip widget test uses the standard test viewport. Revalidation pending.
+
+
+### Live unread notification badge
+
+- The specialties header now subscribes to the authenticated server notification event stream and re-fetches the unread notification count when an SSE event/reconnect arrives.
+- This updates the badge while the app can maintain its foreground SSE connection. It does not claim background wake-up or OS push delivery.

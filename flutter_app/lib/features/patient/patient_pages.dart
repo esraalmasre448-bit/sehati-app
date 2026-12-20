@@ -166,25 +166,28 @@ class _DoctorsPageState extends State<DoctorsPage> {
           Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: Color(0xff77718a))),
         ]),
         actions: [
-          StreamBuilder<List<Map<String,dynamic>>>(
-            stream: SehatiData.notifications(),
-            builder: (context, snap) {
-              final count = snap.data?.where((n) => n['readAt'] == null).length ?? 0;
-              return IconButton(
-                tooltip: 'الإشعارات',
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
-                icon: Stack(clipBehavior: Clip.none, children: [
-                  const Icon(Icons.notifications_none_rounded, color: Color(0xff6c3fc5), size: 26),
-                  if (count > 0) Positioned(right: -7, top: -6, child: Container(
-                    constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: const BoxDecoration(color: Color(0xffe53955), shape: BoxShape.circle),
-                    child: Text(count > 99 ? '99+' : '$count', textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                  )),
-                ]),
-              );
-            },
+          StreamBuilder<Map<String,dynamic>>(
+            stream: SehatiData.notificationEvents(),
+            builder: (context, eventSnapshot) => FutureBuilder<List<Map<String,dynamic>>>(
+              future: SehatiData.notifications().first,
+              builder: (context, snap) {
+                final count = snap.data?.where((n) => n['readAt'] == null).length ?? 0;
+                return IconButton(
+                  tooltip: 'الإشعارات',
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
+                  icon: Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.notifications_none_rounded, color: Color(0xff6c3fc5), size: 26),
+                    if (count > 0) Positioned(right: -7, top: -6, child: Container(
+                      constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: const BoxDecoration(color: Color(0xffe53955), shape: BoxShape.circle),
+                      child: Text(count > 99 ? '99+' : '$count', textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                    )),
+                  ]),
+                );
+              },
+            ),
           ),
           Builder(builder: (ctx) => IconButton(
             tooltip: 'القائمة',
