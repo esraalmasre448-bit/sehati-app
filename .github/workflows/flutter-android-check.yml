@@ -161,6 +161,16 @@ jobs:
           test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
+      - name: Verify 3D specialty artwork assets
+        run: |
+          set -euo pipefail
+          for asset in chest dermatology digestive endocrinology heart internal_medicine kidney_urinary neurology obgyn oncology orthopedics pediatrics specialties_banner; do
+            test -s "assets/specialties_3d/${asset}.png" || {
+              echo "::error::Missing 3D specialty artwork: ${asset}.png"
+              exit 1
+            }
+          done
+          echo "Verified all 12 specialty illustrations and the specialty banner."
       - name: Install dependencies
         run: flutter pub get
       - name: Align Android plugin compile SDK
