@@ -403,6 +403,34 @@ jobs:
           echo "VERSION_NAME=$CURRENT_VERSION_NAME"
           echo "APPLICATION_ID_MATCH=YES"
           echo "APPLICATION_LABEL_MATCH=YES"
+      - name: Install previous APK and upgrade it on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -euo pipefail
+            APK=build/app/outputs/flutter-apk/app-release.apk
+            PREVIOUS_APK=$(find /tmp/previous-signed-release -type f -name '*.apk' | head -1)
+            test -s "$APK"
+            test -s "$PREVIOUS_APK"
+            adb install "$PREVIOUS_APK"
+            adb shell monkey -p com.sehati.app 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.sehati.app >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            adb shell pidof com.sehati.app >/dev/null
+            adb install -r "$APK"
+            adb shell monkey -p com.sehati.app 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.sehati.app >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            adb shell pidof com.sehati.app >/dev/null
+            echo "UPGRADE_INSTALL_AND_LAUNCH=PASS"
       - name: Name APK for installation
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/sehati.apk
       - name: Upload signed APK
