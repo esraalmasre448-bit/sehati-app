@@ -1,17 +1,10 @@
 name: Build APK
+# Legacy Kotlin APK workflow is retained for explicit manual maintenance only.
+# The Flutter signed-release workflow is authoritative; automatic Kotlin builds
+# could publish a competing APK/versionCode and confuse upgrade distribution.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - security/privacy-hardening-2026-10
-      - security/firestore-rules-fix-2026-10-31
-      - security/firestore-rules-fix-verified-2026-10-31
-      - feature/bidirectional-chat-push-notifications
-      - main
-      - feature/complete-health-platform-batch-2026-11-24
+
 env:
   KS_PASS: ${{ secrets.KS_PASS }}
   PUSH_WORKER_URL: ${{ secrets.PUSH_WORKER_URL }}
