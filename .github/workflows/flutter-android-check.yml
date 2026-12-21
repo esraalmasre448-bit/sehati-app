@@ -2,6 +2,12 @@ name: Flutter Android build check
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -15,6 +21,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate every workflow YAML with yaml.safe_load
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/yaml-venv
+          /tmp/yaml-venv/bin/pip install --disable-pip-version-check PyYAML
+          /tmp/yaml-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import yaml
+          files = sorted(Path(".github/workflows").glob("*.yml"))
+          files += sorted(Path(".github/workflows").glob("*.yaml"))
+          if not files:
+              raise SystemExit("No workflow YAML files found.")
+          for path in files:
+              with path.open(encoding="utf-8") as stream:
+                  document = yaml.safe_load(stream)
+              if not isinstance(document, dict):
+                  raise SystemExit(f"{path}: expected a YAML mapping at the document root")
+              print(f"YAML_OK {path}")
+          print(f"Validated {len(files)} GitHub Actions workflow files with yaml.safe_load.")
+          PY
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -50,7 +78,7 @@ jobs:
           text = path.read_text()
           permissions = """
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
-      <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+              <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
