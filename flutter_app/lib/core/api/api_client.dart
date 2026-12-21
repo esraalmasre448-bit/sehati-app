@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
@@ -114,10 +115,12 @@ class ApiClient {
       }
       if(response.statusCode<200||response.statusCode>=300)throw ApiException(response.statusCode,data['error']?.toString()??'HTTP_ERROR',data['message']?.toString()??'تعذر تنفيذ الطلب.');
       return data;
-    }on TimeoutException{throw const ApiException(0,'TIMEOUT','انتهت مهلة الاتصال بالخادم.');}
+    }on TimeoutException{throw const ApiException(0,'TIMEOUT','انتهت مهلة الاتصال بالخادم. تحقق من الشبكة وحاول مجدداً.');}
+    on HandshakeException{throw const ApiException(0,'TLS_ERROR','تعذر إنشاء اتصال TLS آمن مع الخادم. تحقق من شهادة الاتصال أو إعدادات الشبكة.');}
+    on SocketException{throw const ApiException(0,'NETWORK_ERROR','تعذر الوصول إلى الخادم عبر الشبكة. تحقق من الإنترنت أو عنوان الخادم.');}
     on ApiConfigurationException{rethrow;}
     on ApiException{rethrow;}
-    catch(_){throw const ApiException(0,'NETWORK_ERROR','تعذر الاتصال بخادم صحتي.');}
+    catch(_){throw const ApiException(0,'NETWORK_ERROR','تعذر الاتصال بالخادم بسبب خطأ في الشبكة.');}
   }
   void close()=>_client.close();
 }
