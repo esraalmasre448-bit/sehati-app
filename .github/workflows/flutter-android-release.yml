@@ -14,6 +14,9 @@ permissions:
 jobs:
   signed-apk:
     runs-on: ubuntu-24.04
+    env:
+      # Keep QEMU TCG enabled in the emulator action's child process.
+      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: flutter_app
@@ -519,9 +522,6 @@ jobs:
           echo "APPLICATION_LABEL_MATCH=YES"
       - name: Install previous APK and upgrade it on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
-        env:
-          # GitHub's standard Linux VM has no KVM; explicitly allow QEMU TCG.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
