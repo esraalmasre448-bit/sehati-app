@@ -376,16 +376,16 @@ jobs:
           test -x "$AAPT"
           CURRENT_CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK" 2>&1)
           PREVIOUS_CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" 2>&1)
-          CURRENT_CERT=$(printf '%s\\n' "$CURRENT_CERT_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
-          PREVIOUS_CERT=$(printf '%s\\n' "$PREVIOUS_CERT_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          CURRENT_CERT=$(printf '%s\n' "$CURRENT_CERT_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          PREVIOUS_CERT=$(printf '%s\n' "$PREVIOUS_CERT_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           if [[ ! "$CURRENT_CERT" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Could not extract a valid SHA-256 signing certificate fingerprint from current APK."
-            printf '%s\\n' "$CURRENT_CERT_OUTPUT"
+            printf '%s\n' "$CURRENT_CERT_OUTPUT"
             exit 1
           fi
           if [[ ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Could not extract a valid SHA-256 signing certificate fingerprint from previous APK."
-            printf '%s\\n' "$PREVIOUS_CERT_OUTPUT"
+            printf '%s\n' "$PREVIOUS_CERT_OUTPUT"
             exit 1
           fi
           # The pinned, previously successful APK is the signing baseline.
