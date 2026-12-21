@@ -111,7 +111,8 @@ class SehatiApp extends StatelessWidget {
         ),
       ),
     );
-${lightTheme}    return AnimatedBuilder(
+    final lightTheme = ThemeData.light(useMaterial3: true);
+    return AnimatedBuilder(
       animation: AppThemeController.instance,
       builder: (context, _) => MaterialApp(
       title: BrandIdentity.appName, debugShowCheckedModeBanner: false,
