@@ -403,6 +403,13 @@ jobs:
           echo "VERSION_NAME=$CURRENT_VERSION_NAME"
           echo "APPLICATION_ID_MATCH=YES"
           echo "APPLICATION_LABEL_MATCH=YES"
+      - name: Enable KVM for Android emulator
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm
       - name: Install previous APK and upgrade it on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -410,12 +417,22 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          force-avd-creation: true
           script: |
             set -euo pipefail
             APK=build/app/outputs/flutter-apk/app-release.apk
             PREVIOUS_APK=$(find /tmp/previous-signed-release -type f -name '*.apk' | head -1)
             test -s "$APK"
             test -s "$PREVIOUS_APK"
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb install "$PREVIOUS_APK"
             adb shell monkey -p com.sehati.app 1
             for attempt in $(seq 1 30); do
