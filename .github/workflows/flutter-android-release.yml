@@ -205,6 +205,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           path = Path("android/settings.gradle.kts")
           source = path.read_text()
           mirrors = [
@@ -214,27 +215,60 @@ jobs:
               'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }',
               'maven { url = uri("https://maven.aliyun.com/repository/public") }',
           ]
+
+          def block_bounds(text, name):
+              match = re.search(rf"\b{name}\s*\{{", text)
+              if not match:
+                  raise SystemExit(f"Could not locate {name} block in android/settings.gradle.kts.")
+              open_index = text.find("{", match.start())
+              depth = 0
+              for index in range(open_index, len(text)):
+                  if text[index] == "{":
+                      depth += 1
+                  elif text[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return open_index, index
+              raise SystemExit(f"Unclosed {name} block in android/settings.gradle.kts.")
+
+          plugin_open, plugin_close = block_bounds(source, "pluginManagement")
+          plugin_body = source[plugin_open + 1:plugin_close]
+          if not re.search(r"\brepositories\s*\{", plugin_body):
+              repository_lines = mirrors + ["google()", "mavenCentral()", "gradlePluginPortal()"]
+              repository_block = (
+                  "\n    repositories {\n"
+                  + "\n".join("        " + item for item in repository_lines)
+                  + "\n    }\n"
+              )
+              source = source[:plugin_open + 1] + repository_block + source[plugin_open + 1:]
+              print("Added pluginManagement.repositories with Maven Central mirrors.")
+
           def add_fallbacks(match):
               body = match.group(2)
               if "maven.aliyun.com/repository/public" in body:
                   return match.group(0)
               lines = body.splitlines()
-              # Put mirrors BEFORE public endpoints. Maven Central may return
-              # HTTP 429; mirrors listed after it are not a reliable fallback.
               reference = next((line for line in lines if line.strip()), "    ")
               indent = re.match(r"\s*", reference).group(0)
-              fallback_lines = [indent + item for item in mirrors]
-              lines[0:0] = fallback_lines
+              lines[0:0] = [indent + item for item in mirrors]
               return match.group(1) + "\n".join(lines) + match.group(3)
+
           matches = list(re.finditer(r"(repositories\s*\{)([^{}]*)(\})", source))
           if not matches:
               raise SystemExit("No Gradle repositories blocks found in android/settings.gradle.kts.")
           source = re.sub(r"(repositories\s*\{)([^{}]*)(\})", add_fallbacks, source)
-          required = ("maven-central.storage-download.googleapis.com/maven2", "maven.wso2.org/nexus/content/repositories/central")
-          if any(mirror not in source for mirror in required):
-              raise SystemExit("Could not inject the alternate Maven Central mirrors into Gradle repositories.")
+
+          plugin_open, plugin_close = block_bounds(source, "pluginManagement")
+          plugin_body = source[plugin_open + 1:plugin_close]
+          required = (
+              "maven-central.storage-download.googleapis.com/maven2",
+              "maven.wso2.org/nexus/content/repositories/central",
+              "gradlePluginPortal()",
+          )
+          if any(item not in plugin_body for item in required):
+              raise SystemExit("pluginManagement.repositories is missing a required mirror or plugin portal.")
           path.write_text(source)
-          print(f"Configured {len(matches)} Gradle repository blocks with multiple Maven Central mirrors.")
+          print(f"Configured pluginManagement and {len(matches)} Gradle repository blocks with Maven mirrors.")
           PY
       - name: Extract original specialty artwork
         run: |
