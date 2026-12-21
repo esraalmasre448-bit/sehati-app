@@ -97,7 +97,7 @@ jobs:
               }
           """
           source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
-          match = re.search(r'buildTypes\\s*\\{\\s*release\\s*\\{', source)
+          match = re.search(r'buildTypes\s*\{\s*release\s*\{', source)
           if not match:
               raise SystemExit("Could not locate release build type in generated Gradle file.")
 
@@ -119,16 +119,16 @@ jobs:
               raise SystemExit("Could not find the end of the generated release build type.")
 
           release_block = source[match.start():release_end]
-          release_block = re.sub(r'(?m)^\\s*signingConfig\\s*=.*(?:\\n|$)', '', release_block)
+          release_block = re.sub(r'(?m)^\s*signingConfig\s*=.*(?:\n|$)', '', release_block)
           release_open_in_block = release_block.find("{", release_block.find("release"))
           release_block = (
               release_block[:release_open_in_block + 1]
-              + '\\n            signingConfig = signingConfigs.getByName("fixed")'
+              + '\n            signingConfig = signingConfigs.getByName("fixed")'
               + release_block[release_open_in_block + 1:]
           )
           if release_block.count('signingConfig = signingConfigs.getByName("fixed")') != 1:
               raise SystemExit("Production release signing config was not applied exactly once.")
-          if re.search(r'signingConfig\\s*=\\s*signingConfigs(?:\\.debug|getByName\\(["\\']debug["\\']\\))', release_block):
+          if re.search(r"""signingConfig\s*=?\s*signingConfigs(?:\.debug|\.getByName\(\s*["']debug["']\s*\))""", release_block):
               raise SystemExit("Debug signing config is still present in the release build type.")
           source = source[:match.start()] + release_block + source[release_end:]
           app_gradle.write_text(source)
