@@ -331,9 +331,9 @@ jobs:
             grep -v "Picked up" /tmp/ktout | head -6
             rm -f "$OUT"; exit 1
           fi
-          FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)
+          FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           echo "Signing certificate SHA-256: $FP"
-          test "${#FP}" -eq 64 || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
+          [[ "$FP" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
           echo "SEHATI_SIGNING_CERT_SHA256=$FP" >> "$GITHUB_ENV"
           echo KEYSTORE_RESTORE_OK
       - name: Set up Gradle dependency cache
