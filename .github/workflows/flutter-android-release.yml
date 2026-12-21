@@ -298,8 +298,42 @@ jobs:
           test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
       - name: Restore production signing key
         run: |
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/sehati.keystore
-          keytool -list -keystore android/app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati >/dev/null
+          set -u
+          mkdir -p android/app
+          OUT=android/app/sehati.keystore
+          if [ -z "${KEYSTORE_B64:-}" ]; then echo "::error::KEYSTORE_B64 is empty in this run (secret missing or not available to this event)."; exit 1; fi
+          echo "KEYSTORE_B64 length (chars): ${#KEYSTORE_B64}"
+          # Remove whitespace, CR, and surrounding quotes that often sneak in when pasting a secret.
+          CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n"' )
+          if ! printf '%s' "$CLEAN" | base64 --decode > "$OUT" 2>/tmp/b64err; then
+            echo "::error::KEYSTORE_B64 is not valid base64 (the secret value is corrupted or was pasted incorrectly)."
+            rm -f "$OUT"; exit 1
+          fi
+          echo "Decoded keystore size (bytes): $(wc -c < "$OUT")"
+          if [ ! -s "$OUT" ]; then echo "::error::Decoded keystore is empty."; exit 1; fi
+          MAGIC=$(head -c 4 "$OUT" | od -An -tx1 | tr -d ' \n')
+          case "$MAGIC" in
+            feedfeed) KIND="JKS (NOT PKCS12)";;
+            30*) KIND="PKCS12/DER (looks valid)";;
+            *) KIND="UNKNOWN format";;
+          esac
+          echo "Decoded keystore first 4 bytes (hex): $MAGIC -> $KIND"
+          if [ -z "${KS_PASS:-}" ]; then echo "::error::KS_PASS is empty."; exit 1; fi
+          if ! keytool -list -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati > /tmp/ktout 2>&1; then
+            if grep -qi "password was incorrect\|Keystore was tampered" /tmp/ktout; then
+              echo "::error::KS_PASS does not match this keystore (wrong password, or KEYSTORE_B64 belongs to a different keystore)."
+            elif grep -qi "does not exist" /tmp/ktout; then
+              echo "::error::Alias 'sehati' does not exist in this keystore."
+            else
+              echo "::error::keytool could not open the keystore as PKCS12."
+            fi
+            echo "keytool output (no secrets):"
+            grep -v "Picked up" /tmp/ktout | head -6
+            rm -f "$OUT"; exit 1
+          fi
+          FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)
+          echo "Signing certificate SHA-256: $FP"
+          echo KEYSTORE_RESTORE_OK
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
       - name: Verify 3D specialty artwork assets
