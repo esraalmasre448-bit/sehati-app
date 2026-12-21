@@ -41,7 +41,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
     if (!ApiConfig.isConfigured) {
-      setState(() => message = 'خادم طريق صحتي غير مربوط حالياً. سيتم ضبط عنوانه بعد تجهيز السيرفر.');
+      setState(() => message = 'عنوان خادم صحتي غير مضبوط داخل هذه النسخة. يلزم إعادة بناء التطبيق بعنوان API صحيح.');
       return;
     }
     setState(() { busy = true; message = ''; });
