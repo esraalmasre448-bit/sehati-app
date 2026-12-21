@@ -145,7 +145,7 @@ jobs:
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="طريق صحتي"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="My Health Journey"', text, count=1)
           permissions = """
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -199,6 +199,52 @@ jobs:
           activity_source = activity_source.replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
           activity_source = activity_source.replace("class MainActivity : FlutterActivity()", "class MainActivity : FlutterFragmentActivity()")
           main_activity.write_text(activity_source)
+          PY
+      - name: Apply approved My Health Journey launcher icon
+        run: |
+          python3 -m pip install --user Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          source_path = Path("assets/branding/my-health-journey-logo.png")
+          if not source_path.is_file():
+              raise SystemExit("Approved My Health Journey logo is missing.")
+          source = Image.open(source_path).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res = Path("android/app/src/main/res")
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+              source.resize((size, size), Image.Resampling.LANCZOS).save(target / "ic_launcher.png")
+
+          foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          mark = source.copy()
+          mark.thumbnail((360, 360), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(mark, ((432 - mark.width) // 2, (432 - mark.height) // 2))
+          adaptive = res / "mipmap-xxxhdpi"
+          foreground.save(adaptive / "ic_launcher_foreground.png")
+
+          adaptive_xml = res / "mipmap-anydpi-v26"
+          adaptive_xml.mkdir(parents=True, exist_ok=True)
+          (adaptive_xml / "ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """)
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "ic_launcher_background.xml").write_text("""<resources>
+              <color name="ic_launcher_background">#050505</color>
+          </resources>
+          """)
+          print("Approved logo applied to legacy and adaptive Android launcher icons.")
           PY
       - name: Configure resilient Maven mirrors
         run: |
