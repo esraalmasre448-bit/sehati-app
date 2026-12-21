@@ -374,8 +374,8 @@ jobs:
           test -n "$APKSIGNER"
           AAPT="$(dirname "$APKSIGNER")/aapt"
           test -x "$AAPT"
-          CURRENT_CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK" 2>&1)
-          PREVIOUS_CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" 2>&1)
+          CURRENT_CERT_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)
+          PREVIOUS_CERT_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$PREVIOUS_APK" 2>&1)
           CURRENT_CERT=$(printf '%s\n' "$CURRENT_CERT_OUTPUT" | awk '
             /certificate SHA-256 digest:/ {
               sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", $0)
@@ -394,6 +394,30 @@ jobs:
               exit
             }
           ')
+          if [[ ! "$CURRENT_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "apksigner output did not expose a SHA-256 digest; trying keytool on current APK."
+            CURRENT_CERT_OUTPUT=$(keytool -printcert -jarfile "$APK" 2>&1 || true)
+            CURRENT_CERT=$(printf '%s\n' "$CURRENT_CERT_OUTPUT" | awk '
+              /SHA-?256:/ {
+                sub(/^.*SHA-?256:[[:space:]]*/, "", $0)
+                gsub(/[^[:xdigit:]]/, "", $0)
+                print tolower($0)
+                exit
+              }
+            ')
+          fi
+          if [[ ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "apksigner output did not expose a SHA-256 digest; trying keytool on previous APK."
+            PREVIOUS_CERT_OUTPUT=$(keytool -printcert -jarfile "$PREVIOUS_APK" 2>&1 || true)
+            PREVIOUS_CERT=$(printf '%s\n' "$PREVIOUS_CERT_OUTPUT" | awk '
+              /SHA-?256:/ {
+                sub(/^.*SHA-?256:[[:space:]]*/, "", $0)
+                gsub(/[^[:xdigit:]]/, "", $0)
+                print tolower($0)
+                exit
+              }
+            ')
+          fi
           if [[ ! "$CURRENT_CERT" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Could not extract a valid SHA-256 signing certificate fingerprint from current APK."
             printf '%s\n' "$CURRENT_CERT_OUTPUT"
