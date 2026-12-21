@@ -35,12 +35,11 @@ jobs:
         run: |
           test -n "$KS_PASS" || { echo "::error::GitHub secret KS_PASS is missing."; exit 1; }
           test -n "$KEYSTORE_B64" || { echo "::error::GitHub secret KEYSTORE_B64 is missing."; exit 1; }
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            case "$SEHATI_API_BASE_URL" in
-              https://*) ;;
-              *) echo "::error::SEHATI_API_BASE_URL must be HTTPS when provided."; exit 1 ;;
-            esac
-          fi
+          test -n "$SEHATI_API_BASE_URL" || { echo "::error::GitHub secret SEHATI_API_BASE_URL is required; refusing to build an APK without an API endpoint."; exit 1; }
+          case "$SEHATI_API_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::SEHATI_API_BASE_URL must use HTTPS."; exit 1 ;;
+          esac
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -341,11 +340,9 @@ jobs:
           flutter test
       - name: Build signed release APK
         run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1000))
+          test "$BUILD_NUMBER" -gt 190 || { echo "::error::Calculated Android versionCode is not newer than the pinned baseline."; exit 1; }
+          flutter build apk --release --build-name 1.0.0 --build-number "$BUILD_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
       - name: Download latest successful signed APK for upgrade comparison
         uses: actions/download-artifact@v4
         with:
@@ -390,9 +387,10 @@ jobs:
           test "$CURRENT_PACKAGE" = "com.sehati.app"
           test "$CURRENT_PACKAGE" = "$PREVIOUS_PACKAGE"
           test "$CURRENT_LABEL" = "$PREVIOUS_LABEL"
-          test "$CURRENT_VERSION_CODE" = "$GITHUB_RUN_NUMBER"
+          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))
+          test "$CURRENT_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
+          test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
           test "$CURRENT_VERSION_NAME" = "$PREVIOUS_VERSION_NAME"
-          test "$PREVIOUS_VERSION_CODE" = "190"
           echo "PREVIOUS_VERSION_CODE=$PREVIOUS_VERSION_CODE"
           echo "PREVIOUS_VERSION_NAME=$PREVIOUS_VERSION_NAME"
           echo "PACKAGE=$CURRENT_PACKAGE"
