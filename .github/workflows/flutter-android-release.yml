@@ -83,18 +83,20 @@ jobs:
           source = app_gradle.read_text()
           source = re.sub(r'namespace\s*=\s*"[^"]+"', 'namespace = "com.sehati.app"', source, count=1)
           source = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.sehati.app"', source, count=1)
+          # Always configure the dedicated production signing identity explicitly.
+          # The keystore is PKCS12; do not rely on Gradle's default JKS type or a debug fallback.
           signing = """
               signingConfigs {
-                  create("fixed") {
-                      storeFile = file("sehati.keystore")
-                      storePassword = System.getenv("KS_PASS")
+                  maybeCreate("fixed").apply {
+                      storeFile = rootProject.file("app/sehati.keystore")
+                      storeType = "PKCS12"
+                      storePassword = System.getenv("KS_PASS") ?: error("KS_PASS is missing")
                       keyAlias = "sehati"
-                      keyPassword = System.getenv("KS_PASS")
+                      keyPassword = System.getenv("KS_PASS") ?: error("KS_PASS is missing")
                   }
               }
           """
-          if "signingConfigs {" not in source:
-              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+          source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
           match = re.search(r'buildTypes\s*\{\s*release\s*\{', source)
           if not match:
               raise SystemExit("Could not locate release build type in generated Gradle file.")
