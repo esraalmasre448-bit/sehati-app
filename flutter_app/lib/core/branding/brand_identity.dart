@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class BrandIdentity {
-  static const appName = 'Tareeq Sehati';
+  static const appName = 'My Health Journey';
   static const arabicName = 'طريق صحتي';
   static const developerCredit = 'Developed by 𝐒𝐨𝐡𝐚𝐢𝐛 𝐀𝐥-𝐓𝐮𝐫𝐤𝐦𝐚𝐧𝐢';
   static const midnight = Color(0xff050b20);
@@ -18,23 +18,28 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            colors: [BrandIdentity.cyan, BrandIdentity.violet],
-          ),
+          borderRadius: BorderRadius.circular(size * .22),
+          border: Border.all(color: const Color(0xffef233c), width: 1.4),
           boxShadow: [
             BoxShadow(
-              color: BrandIdentity.cyan.withOpacity(.28),
+              color: const Color(0xffef233c).withOpacity(.32),
               blurRadius: 28,
               spreadRadius: 2,
             ),
           ],
         ),
-        child: Icon(
-          Icons.health_and_safety_rounded,
-          color: Colors.white,
-          size: size * .62,
+        child: Image.asset(
+          'assets/branding/my-health-journey-logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
+            Icons.health_and_safety_rounded,
+            color: Colors.white,
+            size: size * .62,
+          ),
         ),
       );
 }
