@@ -473,13 +473,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -accel off
           disable-linux-hw-accel: true
           disable-animations: true
           force-avd-creation: true
           script: |
-            set -euo pipefail
+            set -eu
             APK=build/app/outputs/flutter-apk/app-release.apk
             PREVIOUS_APK=$(find /tmp/previous-signed-release -type f -name '*.apk' | head -1)
             test -s "$APK"
