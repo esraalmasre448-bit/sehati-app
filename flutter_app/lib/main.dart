@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/theme/theme_controller.dart';
+import 'core/branding/brand_identity.dart';
+import 'features/security/app_lock.dart';
+import 'core/api/api_client.dart';
+import 'data/auth_repository.dart';
+import 'features/auth/auth_page.dart';
+import 'features/patient/patient_pages.dart';
+import 'features/patient/family_medication_page.dart';
+import 'features/doctor/doctor_dashboard_page.dart';
+import 'features/patient/communication_pages.dart';
+import 'features/admin/admin_dashboard_page.dart';
+import 'features/patient/medical_files_page.dart';
+import 'features/patient/visit_preparation_page.dart';
+import 'features/patient/visit_summary_page.dart';
+import 'features/patient/emergency_page.dart';
+import 'features/patient/patient_services_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppThemeController.instance.load();
+  runApp(const SehatiApp());
+}
+
+class SehatiApp extends StatelessWidget {
+  const SehatiApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const midnight = Color(0xff050b20);
+    const panel = Color(0xff0b1530);
+    const cyan = Color(0xff20c9ff);
+    const violet = Color(0xffa43cff);
+    const edge = Color(0xff263c78);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: cyan,
+      brightness: Brightness.dark,
+      surface: panel,
+    ).copyWith(
+      primary: cyan,
+      secondary: violet,
+      tertiary: const Color(0xffd35cff),
+      surface: panel,
+      onSurface: const Color(0xfff4f6ff),
+      outline: edge,
+    );
+    final darkTheme = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: midnight,
+      canvasColor: midnight,
+      fontFamily: 'Arial',
+      appBarTheme: const AppBarTheme(
+        backgroundColor: midnight,
+        foregroundColor: Color(0xfff4f6ff),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: edge),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: edge),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: cyan, width: 1.6),
+        ),
+        filled: true,
+        fillColor: const Color(0xff091229),
+        labelStyle: const TextStyle(color: Color(0xffb7c8f2)),
+        prefixIconColor: cyan,
+      ),
+      cardTheme: CardThemeData(
+        color: panel,
+        surfaceTintColor: Colors.transparent,
+        elevation: 5,
+        shadowColor: const Color(0x882c6fff),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: edge, width: 1.1),
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: Color(0xff080f27),
+        indicatorColor: Color(0xff263c78),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(color: Color(0xffe9edff), fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: panel,
+        selectedColor: const Color(0xff20265b),
+        side: const BorderSide(color: edge),
+        labelStyle: const TextStyle(color: Color(0xfff4f6ff)),
+        secondaryLabelStyle: const TextStyle(color: cyan),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xff173e91),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
+    );
+    final lightTheme = ThemeData.light(useMaterial3: true);
+    return AnimatedBuilder(
+      animation: AppThemeController.instance,
+      builder: (context, _) => MaterialApp(
+      title: BrandIdentity.appName, debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: AppThemeController.instance.mode,
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: BrandedSplash(child: ApiAuthGate()),
+      ),
+      ),
+    );
+  }
+}
+
+class ApiAuthGate extends StatefulWidget {
+  const ApiAuthGate({super.key});
+  @override
+  State<ApiAuthGate> createState() => _ApiAuthGateState();
+}
+
+class _ApiAuthGateState extends State<ApiAuthGate> {
+  late final ApiClient api;
+  late final AuthRepository auth;
+  late Future<Map<String, dynamic>?> session;
+
+  @override
+  void initState() {
+    super.initState();
+    api = ApiClient();
+    auth = AuthRepository(api);
+    session = _loadSession();
+  }
+
+  Future<Map<String, dynamic>?> _loadSession() async {
+    if (await api.readAccessToken() == null) return null;
+    try {
+      return await auth.currentUser();
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) await api.clearSession();
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _refresh() => setState(() => session = _loadSession());
+
+  @override
+  void dispose() { api.close(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
+    future: session,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      final user = snapshot.data;
+      if (user == null) return _LoginWithRefresh(onLogin: _refresh);
+      final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
+      if (role == 'admin') {
+        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
+      }
+      if (role == 'doctor' || role == 'clinic') {
+        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); }));
+      }
+      return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
+    },
+  );
+}
+
+class _LoginWithRefresh extends StatefulWidget {
+  const _LoginWithRefresh({required this.onLogin});
+  final VoidCallback onLogin;
+  @override
+  State<_LoginWithRefresh> createState() => _LoginWithRefreshState();
+}
+class _LoginWithRefreshState extends State<_LoginWithRefresh> {
+  @override
+  Widget build(BuildContext context) => AuthPage(onAuthenticated: widget.onLogin);
+}
+
+class SehatiHomePage extends StatefulWidget {
+  const SehatiHomePage({super.key, required this.user, required this.onLogout});
+  final Map<String, dynamic> user;
+  final Future<void> Function() onLogout;
+  @override
+  State<SehatiHomePage> createState() => _SehatiHomePageState();
+}
+
+class _SehatiHomePageState extends State<SehatiHomePage> {
+  int index = 0;
+  bool _elderlyMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadElderlyMode();
+  }
+
+  Future<void> _loadElderlyMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _elderlyMode = prefs.getBool('elderly_mode') ?? false);
+  }
+
+  Future<void> _setElderlyMode(bool enabled) async {
+    setState(() => _elderlyMode = enabled);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('elderly_mode', enabled);
+  }
+  static const titles = ['التخصصات الطبية', 'الأطباء القريبين', 'الرئيسية', 'مواعيدي', 'حسابي'];
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      DoctorsPage(onLogout: widget.onLogout),
+      DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
+      _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode, onLogout: widget.onLogout),
+      const PatientAppointmentsPage(),
+      PatientProfilePage(onAccountDeleted: widget.onLogout),
+    ];
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
+      child: Theme(
+        data: Theme.of(context).copyWith(visualDensity: _elderlyMode ? VisualDensity.comfortable : VisualDensity.standard),
+        child: Scaffold(
+      appBar: index < 2 ? null : AppBar(
+        title: Text(titles[index], style: const TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          const ThemeModeAction(),
+          IconButton(tooltip: 'الإشعارات', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())), icon: const Icon(Icons.notifications_none)),
+          IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
+        ],
+      ),
+      body: pages[index],
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => setState(() => index = 2),
+        backgroundColor: const Color(0xff6c3fc5),
+        foregroundColor: Colors.white,
+        elevation: 5,
+        shape: const CircleBorder(),
+        tooltip: 'الرئيسية',
+        child: const Icon(Icons.home_rounded, size: 28),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: BottomAppBar(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        child: SizedBox(height: 62, child: Row(children: [
+          _navButton(0, Icons.grid_view_rounded, 'التخصصات'),
+          _navButton(1, Icons.near_me_outlined, 'الأطباء القريبين'),
+          const SizedBox(width: 72),
+          _navButton(3, Icons.calendar_month_outlined, 'مواعيدي'),
+          _navButton(4, Icons.person_outline_rounded, 'حسابي'),
+        ])),
+      ),
+        ),
+      ),
+    );
+  }
+  Widget _navButton(int target, IconData icon, String label) {
+    final active = index == target;
+    return Expanded(child: InkWell(
+      onTap: () => setState(() => index = target),
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 22, color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f)),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 1, style: TextStyle(fontSize: target == 1 ? 8 : 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+          color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f))),
+      ])),
+    ));
+  }
+
+}
+
+class _Dashboard extends StatelessWidget {
+  const _Dashboard({required this.user, required this.onSelect, required this.elderlyMode, required this.onElderlyModeChanged, required this.onLogout});
+  final Map<String, dynamic> user;
+  final ValueChanged<int> onSelect;
+  final bool elderlyMode;
+  final ValueChanged<bool> onElderlyModeChanged;
+  final Future<void> Function() onLogout;
+  @override
+  Widget build(BuildContext context) {
+    final displayName = (user['name'] ?? user['fullName'] ?? '').toString();
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      Card(child: SwitchListTile(
+        secondary: const Icon(Icons.accessibility_new),
+        title: const Text('وضع كبار السن', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(elderlyMode ? 'الخطوط والعناصر مكبّرة' : 'تكبير الخطوط وتسهيل اللمس'),
+        value: elderlyMode,
+        onChanged: onElderlyModeChanged,
+      )),
+      Container(padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff087fd1), Color(0xff6524b8), Color(0xff170d43)]),
+          borderRadius: BorderRadius.circular(24)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.favorite, color: Color(0xff42d8ff), size: 32), const SizedBox(height: 14),
+          Text('أهلاً $displayName', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+          const Text('رعايتك الصحية تبدأ من هنا', style: TextStyle(color: Colors.white))])),
+      const SizedBox(height: 20), const Text('الخدمات الصحية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      Card(child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.grid_view_rounded)),
+        title: const Text('مركز الخدمات الصحية', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('كل خدماتك الطبية في مكان واحد'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(
+          builder: (_) => PatientServicesPage(userId: (user['id'] ?? '').toString()),
+        )),
+      )),
+      const SizedBox(height: 10),
+      Card(child: ListTile(
+        leading: const CircleAvatar(backgroundColor: Color(0xff5b1722), child: Icon(Icons.emergency, color: Color(0xffff6b75))),
+        title: const Text('الطوارئ', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xffff7b83))),
+        subtitle: const Text('أطباء الطوارئ وأقرب مستشفى'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyPage())),
+      )),
+      _tile(context, Icons.medical_services, 'الأطباء والتخصصات', 'ابحث عن طبيب معتمد', 0),
+      _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 3),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.health_and_safety)), title: const Text('الملف الصحي'), subtitle: const Text('أدر معلوماتك الصحية'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientHealthPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.receipt_long)), title: const Text('الوصفات الطبية'), subtitle: const Text('راجع وصفاتك'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientPrescriptionsPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.checklist, color: Color(0xff42d8ff))),
+        title: const Text('الاستعداد للزيارة', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('قائمة تجهيزاتك قبل موعد الطبيب'), trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => VisitPreparationPage(userId: (user['id'] ?? '').toString()))))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.family_restroom, color: Color(0xffb56bff))),
+        title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.person_outline, color: Color(0xff42d8ff))), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PatientProfilePage(onAccountDeleted: onLogout))))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.folder_copy_outlined, color: Color(0xff42d8ff))), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConversationListPage(userId: (user['id'] ?? '').toString()))))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.favorite_border, color: Color(0xffb56bff))), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.assignment_outlined, color: Color(0xff42d8ff))), title: const Text('ملخص قبل زيارة الطبيب'), subtitle: const Text('جهّز الأعراض والأدوية والأسئلة'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => VisitSummaryPage(userId: (user['id'] ?? '').toString()))))),
+      const SizedBox(height: 12),
+      const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
+  }
+  Widget _tile(BuildContext context, IconData icon, String title, String subtitle, int target) =>
+    Card(child: ListTile(leading: CircleAvatar(child: Icon(icon)), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_left), onTap: () => onSelect(target)));
+}

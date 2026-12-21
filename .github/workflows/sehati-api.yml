@@ -1,0 +1,136 @@
+name: Sehati API checks
+on:
+  push:
+    paths:
+      - 'server/**'
+      - 'database/migrations/**'
+      - '.github/workflows/sehati-api.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'database/migrations/**'
+      - '.github/workflows/sehati-api.yml'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sehati
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sehati"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sehati
+      JWT_ACCESS_SECRET: test-only-secret-with-at-least-thirty-two-bytes
+      CORS_ORIGINS: http://localhost:3000
+      PORT: 8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --ignore-scripts
+      - run: npm run check
+      - name: Apply database migrations
+        run: |
+          for migration in ../database/migrations/*.sql; do
+            echo "Applying $(basename "$migration")"
+            PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Start API and verify authentication and patient data
+        run: |
+          npm start > /tmp/sehati-api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/healthz
+          RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          PATIENT_ID=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
+          TOKEN=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          REFRESH=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
+          test -n "$TOKEN"
+          ROTATED=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          TOKEN=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          REFRESH=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
+          curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X PUT http://localhost:8080/api/v1/health-profile -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"O+","allergies":"none","conditions":"none"}'
+          FAMILY_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/family-members -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Family","relation":"relative"}')
+          FAMILY_ID=$(printf '%s' "$FAMILY_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).item.id")
+          curl -fsS -X PUT "http://localhost:8080/api/v1/family-members/$FAMILY_ID/health-profile" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"A+","allergies":"none"}'
+          curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"time\":\"08:00\",\"familyMemberId\":\"$FAMILY_ID\"}"
+          curl -fsS http://localhost:8080/api/v1/notifications -H "Authorization: Bearer $TOKEN"
+          DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Doctor","email":"ci-doctor@example.test","phone":"0000000001","password":"TestPassword123!","accountType":"doctor"}')
+          DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
+          DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
+          curl -fsS http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN"
+          SPECIALTY_COUNT=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items.length")
+          test "$SPECIALTY_COUNT" -ge 83
+          curl -fsS http://localhost:8080/api/v1/specialties/popular -H "Authorization: Bearer $TOKEN"
+          SPECIALTY_ID=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items[0].id")
+          curl -fsS -X PUT http://localhost:8080/api/v1/doctor/profile -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"specialtyId\":\"$SPECIALTY_ID\",\"licenseNumber\":\"CI-LICENSE-001\",\"yearsExperience\":5,\"city\":\"Daraa\",\"address\":\"Clinic Street\",\"clinicName\":\"CI Clinic\",\"consultationFee\":10000,\"startHour\":9,\"endHour\":17,\"slotMinutes\":30,\"dailyCapacity\":30,\"workDays\":[1,2,3,4,5,6,7]}"
+          ADMIN_HASH=$(node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('AdminPassword123!', 12))")
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin')"
+          ADMIN_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"ci-admin@example.test","password":"AdminPassword123!"}')
+          ADMIN_TOKEN=$(printf '%s' "$ADMIN_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
+          curl -fsS -X PATCH "http://localhost:8080/api/v1/admin/doctors/$DOCTOR_ID/approval" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"status":"approved"}'
+          EXPIRES=$(date -u -d '+30 days' +'%Y-%m-%dT%H:%M:%SZ')
+          curl -fsS -X POST "http://localhost:8080/api/v1/admin/doctors/$DOCTOR_ID/subscription" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"planName\":\"CI Monthly\",\"amount\":10000,\"currency\":\"SYP\",\"expiresAt\":\"$EXPIRES\"}"
+          BOOK_DATE=$(date -u -d tomorrow +'%Y-%m-%d')
+          BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\",\"note\":\"CI appointment\"}")
+          APPOINTMENT_ID=$(printf '%s' "$BOOKING" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).appointmentId")
+          test -n "$APPOINTMENT_ID"
+          curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"confirmed"}'
+          curl -fsS "http://localhost:8080/api/v1/doctor/queues?date=$BOOK_DATE" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          curl -fsS -X POST http://localhost:8080/api/v1/doctor/queues/next -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"date\":\"$BOOK_DATE\"}"
+          curl -fsS "http://localhost:8080/api/v1/appointments/$APPOINTMENT_ID/queue-status" -H "Authorization: Bearer $TOKEN"
+          PRESCRIPTION_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/prescriptions -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"rx\",\"diagnosis\":\"CI test diagnosis\",\"items\":[{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"frequency\":\"daily\",\"duration\":\"5 days\"}]}")
+          PRESCRIPTION_ID=$(printf '%s' "$PRESCRIPTION_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
+          test -n "$PRESCRIPTION_ID"
+          curl -fsS -X POST "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/summary" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"summary":"CI visit summary","diagnosis":"CI diagnosis","recommendations":"Follow-up"}'
+          curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"done"}'
+          curl -fsS http://localhost:8080/api/v1/prescriptions -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X DELETE "http://localhost:8080/api/v1/prescriptions/$PRESCRIPTION_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS "http://localhost:8080/api/v1/doctor/prescriptions" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          curl -fsS -X DELETE "http://localhost:8080/api/v1/doctor/prescriptions/$PRESCRIPTION_ID" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          FILE_ID=$(PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -q -tA -c "INSERT INTO sehati.medical_files(owner_user_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category) VALUES('$PATIENT_ID','$PATIENT_ID','ci/$PATIENT_ID/test.pdf','test.pdf','application/pdf',128,'medical') RETURNING id")
+          test -n "$FILE_ID"
+          curl -fsS -X POST "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS "http://localhost:8080/api/v1/doctor/patients/$PATIENT_ID/medical-files" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          curl -fsS -X DELETE "http://localhost:8080/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS "http://localhost:8080/api/v1/doctor/patients/$PATIENT_ID/medical-files" -H "Authorization: Bearer $DOCTOR_TOKEN"
+          curl -fsS http://localhost:8080/api/v1/visit-summaries -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/doctor/analytics -H "Authorization: Bearer $DOCTOR_TOKEN"
+          SECOND_BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\"}")
+          SECOND_APPOINTMENT_ID=$(printf '%s' "$SECOND_BOOKING" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).appointmentId")
+          curl -fsS -X PATCH "http://localhost:8080/api/v1/appointments/$SECOND_APPOINTMENT_ID/cancel" -H "Authorization: Bearer $TOKEN"
+          CONVERSATION=$(curl -fsS -X POST http://localhost:8080/api/v1/conversations -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\"}")
+          CONVERSATION_ID=$(printf '%s' "$CONVERSATION" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).id")
+          curl -fsS -X POST "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"body":"CI message"}'
+          SSE_OUTPUT=$(mktemp)
+          curl -NsS --max-time 6 http://localhost:8080/api/v1/notifications/stream -H "Authorization: Bearer $DOCTOR_TOKEN" > "$SSE_OUTPUT" &
+          SSE_PID=$!
+          sleep 1
+          PGPASSWORD=postgres psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.notifications(user_id,title,body,data) VALUES ('$DOCTOR_ID','SSE integration test','Server notification stream works','{}'::jsonb)"
+          wait "$SSE_PID" || true
+          grep -q 'event: notification' "$SSE_OUTPUT"
+          grep -q 'SSE integration test' "$SSE_OUTPUT"
+          rm -f "$SSE_OUTPUT"
+          curl -fsS "http://localhost:8080/api/v1/conversations/$CONVERSATION_ID/messages" -H "Authorization: Bearer $TOKEN"
+          curl -fsS -X POST "http://localhost:8080/api/v1/favorites/$DOCTOR_ID" -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/visit-summaries -H "Authorization: Bearer $TOKEN"
+          STORAGE_STATUS=$(curl -sS -o /tmp/storage-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/medical-files/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"fileName":"ci.pdf","mimeType":"application/pdf","sizeBytes":128}')
+          test "$STORAGE_STATUS" = "503"

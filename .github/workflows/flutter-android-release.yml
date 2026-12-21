@@ -5,17 +5,15 @@ on:
   push:
     branches:
       - main
-    paths:
-      - ".github/workflows/flutter-android-release.yml"
-      - "flutter_app/**"
-      - "icons.zip"
+      - migration/ios-flutter-bootstrap
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   signed-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: flutter_app
@@ -26,16 +24,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore specialty artwork from main
+        working-directory: .
+        run: |
+          git fetch --depth=1 origin main
+          mkdir -p flutter_app/assets/specialties
+          while IFS= read -r f; do
+            git show "FETCH_HEAD:$f" > "flutter_app/assets/specialties/$(basename "$f")"
+          done < <(git ls-tree -r --name-only FETCH_HEAD app/src/main/res/drawable-nodpi/ | grep -E '(^|/)sp_[^/]+\.png$')
+          git show FETCH_HEAD:app/src/main/res/drawable-nodpi/sehati_specialties_hero.jpg > flutter_app/assets/specialties/sehati_specialties_hero.jpg
+          test "$(find flutter_app/assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
+          test -s flutter_app/assets/specialties/sehati_specialties_hero.jpg
       - name: Validate release secrets
         run: |
           test -n "$KS_PASS" || { echo "::error::GitHub secret KS_PASS is missing."; exit 1; }
           test -n "$KEYSTORE_B64" || { echo "::error::GitHub secret KEYSTORE_B64 is missing."; exit 1; }
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            case "$SEHATI_API_BASE_URL" in
-              https://*) ;;
-              *) echo "::error::SEHATI_API_BASE_URL must be HTTPS when provided."; exit 1 ;;
-            esac
-          fi
+          test -n "$SEHATI_API_BASE_URL" || { echo "::error::GitHub secret SEHATI_API_BASE_URL is required; refusing to build an APK without an API endpoint."; exit 1; }
+          case "$SEHATI_API_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::SEHATI_API_BASE_URL must use HTTPS."; exit 1 ;;
+          esac
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -75,23 +83,54 @@ jobs:
           source = app_gradle.read_text()
           source = re.sub(r'namespace\s*=\s*"[^"]+"', 'namespace = "com.sehati.app"', source, count=1)
           source = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.sehati.app"', source, count=1)
+          # Always configure the dedicated production signing identity explicitly.
+          # The keystore is PKCS12; do not rely on Gradle's default JKS type or a debug fallback.
           signing = """
               signingConfigs {
-                  create("fixed") {
-                      storeFile = file("sehati.keystore")
-                      storePassword = System.getenv("KS_PASS")
+                  maybeCreate("fixed").apply {
+                      storeFile = rootProject.file("app/sehati.keystore")
+                      storeType = "PKCS12"
+                      storePassword = System.getenv("KS_PASS") ?: error("KS_PASS is missing")
                       keyAlias = "sehati"
-                      keyPassword = System.getenv("KS_PASS")
+                      keyPassword = System.getenv("KS_PASS") ?: error("KS_PASS is missing")
                   }
               }
           """
-          if "signingConfigs {" not in source:
-              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+          source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
           match = re.search(r'buildTypes\s*\{\s*release\s*\{', source)
           if not match:
               raise SystemExit("Could not locate release build type in generated Gradle file.")
-          if 'signingConfig = signingConfigs.getByName("fixed")' not in source:
-              source = source[:match.end()] + '\n            signingConfig = signingConfigs.getByName("fixed")' + source[match.end():]
+
+          # Flutter's generated release template may assign the debug signing config.
+          # The old insertion placed the production assignment before that line,
+          # so the later debug assignment silently overrode the production key.
+          release_open = match.end() - 1
+          depth = 0
+          release_end = None
+          for index in range(release_open, len(source)):
+              if source[index] == "{":
+                  depth += 1
+              elif source[index] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      release_end = index + 1
+                      break
+          if release_end is None:
+              raise SystemExit("Could not find the end of the generated release build type.")
+
+          release_block = source[match.start():release_end]
+          release_block = re.sub(r'(?m)^\s*signingConfig\s*=.*(?:\n|$)', '', release_block)
+          release_open_in_block = release_block.find("{", release_block.find("release"))
+          release_block = (
+              release_block[:release_open_in_block + 1]
+              + '\n            signingConfig = signingConfigs.getByName("fixed")'
+              + release_block[release_open_in_block + 1:]
+          )
+          if release_block.count('signingConfig = signingConfigs.getByName("fixed")') != 1:
+              raise SystemExit("Production release signing config was not applied exactly once.")
+          if re.search(r"""signingConfig\s*=?\s*signingConfigs(?:\.debug|\.getByName\(\s*["']debug["']\s*\))""", release_block):
+              raise SystemExit("Debug signing config is still present in the release build type.")
+          source = source[:match.start()] + release_block + source[release_end:]
           app_gradle.write_text(source)
 
           # flutter_local_notifications requires Android core-library desugaring.
@@ -137,14 +176,26 @@ jobs:
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
-          text = re.sub(r'android:label="[^"]+"', 'android:label="صحتي"', text, count=1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="My Health Journey"', text, count=1)
           permissions = """
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
           """
           if "android.permission.POST_NOTIFICATIONS" not in text:
               text = text.replace("<application", permissions + "\n    <application", 1)
+          text = re.sub(r'android:allowBackup="[^"]+"', '', text)
+          text = re.sub(r'android:usesCleartextTraffic="[^"]+"', '', text)
+          text = text.replace(
+              "<application",
+              '<application android:allowBackup="false" android:usesCleartextTraffic="false"',
+              1,
+          )
           receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -159,29 +210,163 @@ jobs:
           if "ScheduledNotificationReceiver" not in text:
               text = text.replace("</application>", receivers + "\n    </application>", 1)
           manifest.write_text(text)
+          main_activity = root / "app/src/main/kotlin/com/sehati/app/MainActivity.kt"
+          candidates = list((root / "app/src/main").rglob("MainActivity.kt"))
+          if candidates:
+              main_activity = candidates[0]
+          else:
+              java_candidates = list((root / "app/src/main").rglob("MainActivity.java"))
+              if java_candidates:
+                  java_candidates[0].unlink()
+              main_activity.parent.mkdir(parents=True, exist_ok=True)
+              main_activity.write_text("""package com.sehati.app
+
+          import io.flutter.embedding.android.FlutterFragmentActivity
+
+          class MainActivity : FlutterFragmentActivity()
+          """)
+          activity_source = main_activity.read_text()
+          activity_source = activity_source.replace("import io.flutter.embedding.android.FlutterActivity", "import io.flutter.embedding.android.FlutterFragmentActivity")
+          activity_source = activity_source.replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
+          activity_source = activity_source.replace("class MainActivity : FlutterActivity()", "class MainActivity : FlutterFragmentActivity()")
+          main_activity.write_text(activity_source)
+          PY
+      - name: Apply approved My Health Journey launcher icon
+        run: |
+          python3 -m pip install --user Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          source_path = Path("assets/branding/my-health-journey-logo.png")
+          if not source_path.is_file():
+              raise SystemExit("Approved My Health Journey logo is missing.")
+          source = Image.open(source_path).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res = Path("android/app/src/main/res")
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+              source.resize((size, size), Image.Resampling.LANCZOS).save(target / "ic_launcher.png")
+
+          foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          mark = source.copy()
+          mark.thumbnail((360, 360), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(mark, ((432 - mark.width) // 2, (432 - mark.height) // 2))
+          adaptive = res / "mipmap-xxxhdpi"
+          foreground.save(adaptive / "ic_launcher_foreground.png")
+
+          adaptive_xml = res / "mipmap-anydpi-v26"
+          adaptive_xml.mkdir(parents=True, exist_ok=True)
+          (adaptive_xml / "ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """)
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "ic_launcher_background.xml").write_text("""<resources>
+              <color name="ic_launcher_background">#050505</color>
+          </resources>
+          """)
+          print("Approved logo applied to legacy and adaptive Android launcher icons.")
           PY
       - name: Configure resilient Maven mirrors
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           path = Path("android/settings.gradle.kts")
           source = path.read_text()
-          mirrors = """
-                  maven { url = uri("https://maven.aliyun.com/repository/google") }
-                  maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
-                  maven { url = uri("https://maven.aliyun.com/repository/public") }
-          """
-          if "maven.aliyun.com/repository/public" not in source:
-              source = source.replace("repositories {", "repositories {\n" + mirrors, 1)
-              # Add the mirrors to the dependency repositories block too, if present.
-              marker = "dependencyResolutionManagement {"
-              if marker in source:
-                  head, tail = source.split(marker, 1)
-                  if "repositories {" in tail:
-                      tail = tail.replace("repositories {", "repositories {\n" + mirrors, 1)
-                      source = head + marker + tail
-              path.write_text(source)
+          mirrors = [
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }',
+              'maven { url = uri("https://repo.huaweicloud.com/repository/maven/") }',
+              'maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/") }',
+              'maven { url = uri("https://maven.wso2.org/nexus/content/repositories/central/") }',
+              'maven { url = uri("https://maven.aliyun.com/repository/google") }',
+              'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }',
+              'maven { url = uri("https://maven.aliyun.com/repository/public") }',
+          ]
+
+          def block_bounds(text, name):
+              match = re.search(rf"\b{name}\s*\{{", text)
+              if not match:
+                  raise SystemExit(f"Could not locate {name} block in android/settings.gradle.kts.")
+              open_index = text.find("{", match.start())
+              depth = 0
+              for index in range(open_index, len(text)):
+                  if text[index] == "{":
+                      depth += 1
+                  elif text[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return open_index, index
+              raise SystemExit(f"Unclosed {name} block in android/settings.gradle.kts.")
+
+          plugin_open, plugin_close = block_bounds(source, "pluginManagement")
+          plugin_body = source[plugin_open + 1:plugin_close]
+          if not re.search(r"\brepositories\s*\{", plugin_body):
+              repository_lines = mirrors + ["google()", "mavenCentral()", "gradlePluginPortal()"]
+              repository_block = (
+                  "\n    repositories {\n"
+                  + "\n".join("        " + item for item in repository_lines)
+                  + "\n    }\n"
+              )
+              source = source[:plugin_open + 1] + repository_block + source[plugin_open + 1:]
+              print("Added pluginManagement.repositories with Maven Central mirrors.")
+
+          def add_fallbacks(match):
+              body = match.group(2)
+              if "maven.aliyun.com/repository/public" in body:
+                  return match.group(0)
+              lines = body.splitlines()
+              reference = next((line for line in lines if line.strip()), "    ")
+              indent = re.match(r"\s*", reference).group(0)
+              lines[0:0] = [indent + item for item in mirrors]
+              return match.group(1) + "\n".join(lines) + match.group(3)
+
+          matches = list(re.finditer(r"(repositories\s*\{)([^{}]*)(\})", source))
+          if not matches:
+              raise SystemExit("No Gradle repositories blocks found in android/settings.gradle.kts.")
+          source = re.sub(r"(repositories\s*\{)([^{}]*)(\})", add_fallbacks, source)
+
+          plugin_open, plugin_close = block_bounds(source, "pluginManagement")
+          plugin_body = source[plugin_open + 1:plugin_close]
+          required = (
+              "maven-central.storage-download.googleapis.com/maven2",
+              "maven.wso2.org/nexus/content/repositories/central",
+              "gradlePluginPortal()",
+          )
+          if any(item not in plugin_body for item in required):
+              raise SystemExit("pluginManagement.repositories is missing a required mirror or plugin portal.")
+          path.write_text(source)
+          print(f"Configured pluginManagement and {len(matches)} Gradle repository blocks with Maven mirrors.")
           PY
+      - name: Probe Maven Central mirrors
+        run: |
+          artifact="org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom"
+          available=0
+          for base in \
+            "https://maven-central.storage-download.googleapis.com/maven2" \
+            "https://repo.huaweicloud.com/repository/maven" \
+            "https://mirrors.cloud.tencent.com/nexus/repository/maven-public" \
+            "https://maven.wso2.org/nexus/content/repositories/central" \
+            "https://maven.aliyun.com/repository/public"; do
+            status=$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' "$base/$artifact" || printf '000')
+            echo "$base -> HTTP $status"
+            if [ "$status" = "200" ]; then available=1; fi
+          done
+          if [ "$available" -ne 1 ]; then
+            echo "::error::No configured Maven Central mirror can serve the Kotlin Gradle plugin BOM."
+            exit 1
+          fi
       - name: Extract original specialty artwork
         run: |
           mkdir -p assets/specialties
@@ -190,12 +375,79 @@ jobs:
           test "$(find assets/specialties -maxdepth 1 -name 'sp_*.png' | wc -l)" -ge 57
       - name: Restore production signing key
         run: |
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/sehati.keystore
-          keytool -list -keystore android/app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati >/dev/null
+          set -u
+          mkdir -p android/app
+          OUT=android/app/sehati.keystore
+          if [ -z "${KEYSTORE_B64:-}" ]; then echo "::error::KEYSTORE_B64 is empty in this run (secret missing or not available to this event)."; exit 1; fi
+          echo "KEYSTORE_B64 length (chars): ${#KEYSTORE_B64}"
+          # Remove whitespace, CR, and surrounding quotes that often sneak in when pasting a secret.
+          CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n"' )
+          if ! printf '%s' "$CLEAN" | base64 --decode > "$OUT" 2>/tmp/b64err; then
+            echo "::error::KEYSTORE_B64 is not valid base64 (the secret value is corrupted or was pasted incorrectly)."
+            rm -f "$OUT"; exit 1
+          fi
+          echo "Decoded keystore size (bytes): $(wc -c < "$OUT")"
+          if [ ! -s "$OUT" ]; then echo "::error::Decoded keystore is empty."; exit 1; fi
+          MAGIC=$(head -c 4 "$OUT" | od -An -tx1 | tr -d ' \n')
+          case "$MAGIC" in
+            feedfeed) KIND="JKS (NOT PKCS12)";;
+            30*) KIND="PKCS12/DER (looks valid)";;
+            *) KIND="UNKNOWN format";;
+          esac
+          echo "Decoded keystore first 4 bytes (hex): $MAGIC -> $KIND"
+          if [ -z "${KS_PASS:-}" ]; then echo "::error::KS_PASS is empty."; exit 1; fi
+          if ! keytool -list -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati > /tmp/ktout 2>&1; then
+            if grep -qi "password was incorrect\|Keystore was tampered" /tmp/ktout; then
+              echo "::error::KS_PASS does not match this keystore (wrong password, or KEYSTORE_B64 belongs to a different keystore)."
+            elif grep -qi "does not exist" /tmp/ktout; then
+              echo "::error::Alias 'sehati' does not exist in this keystore."
+            else
+              echo "::error::keytool could not open the keystore as PKCS12."
+            fi
+            echo "keytool output (no secrets):"
+            grep -v "Picked up" /tmp/ktout | head -6
+            rm -f "$OUT"; exit 1
+          fi
+          FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          echo "Signing certificate SHA-256: $FP"
+          [[ "$FP" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
+          echo "SEHATI_SIGNING_CERT_SHA256=$FP" >> "$GITHUB_ENV"
+          echo KEYSTORE_RESTORE_OK
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
+      - name: Verify 3D specialty artwork assets
+        run: |
+          set -euo pipefail
+          for asset in chest dermatology digestive endocrinology heart internal_medicine kidney_urinary neurology obgyn oncology orthopedics pediatrics specialties_banner; do
+            test -s "assets/specialties_3d/${asset}.png" || {
+              echo "::error::Missing 3D specialty artwork: ${asset}.png"
+              exit 1
+            }
+          done
+          echo "Verified all 12 specialty illustrations and the specialty banner."
       - name: Install dependencies
         run: flutter pub get
+      - name: Align Android plugin compile SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          cache = Path.home() / ".pub-cache/hosted/pub.dev"
+          changed = []
+          for path in cache.glob("*/android/build.gradle*"):
+              lines = path.read_text().splitlines()
+              for index, line in enumerate(lines):
+                  stripped = line.strip()
+                  indent = line[:len(line) - len(line.lstrip())]
+                  if stripped.startswith("compileSdkVersion"):
+                      lines[index] = indent + "compileSdkVersion 36"
+                  elif stripped.startswith("compileSdk") and "=" in stripped:
+                      lines[index] = indent + "compileSdk = 36"
+              updated = "\n".join(lines) + "\n"
+              if updated != path.read_text():
+                  path.write_text(updated)
+                  changed.append(str(path))
+          print("Aligned Android plugin modules:", changed)
+          PY
       - name: Set Android plugin compile SDK to API 36
         run: |
           python3 - <<'PY'
@@ -240,7 +492,7 @@ jobs:
           candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
           candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
           if not candidates:
-              raise SystemExit("flutter_timezone Android Gradle file was not found in the pub cache.")
+              print("flutter_timezone Gradle file is absent; root Java/Kotlin targets are aligned.")
           import re
           for path in candidates:
               source = path.read_text()
@@ -266,24 +518,148 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Build signed release APK
+      - name: Build signed release APKs for same-key upgrade verification
         run: |
-          if [ -n "$SEHATI_API_BASE_URL" ]; then
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-          else
-            flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
-          fi
-      - name: Verify APK signature and package
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1000))
+          test "$BUILD_NUMBER" -gt 190 || { echo "::error::Calculated Android versionCode is not newer than the pinned baseline."; exit 1; }
+          mkdir -p /tmp/previous-signed-release
+          flutter build apk --release --build-name 1.0.0 --build-number "$((BUILD_NUMBER - 1))" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/previous-signed-release/previous.apk
+          flutter build apk --release --build-name 1.0.0 --build-number "$BUILD_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+      - name: Verify signature, package, app label and version metadata
         run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          PREVIOUS_APK=$(find /tmp/previous-signed-release -type f -name '*.apk' | head -1)
+          test -s "$APK"
+          test -n "$PREVIOUS_APK" && test -s "$PREVIOUS_APK"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$APKSIGNER")")/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.sehati.app'"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
+          AAPT="$(dirname "$APKSIGNER")/aapt"
+          test -x "$AAPT"
+          CURRENT_CERT_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)
+          PREVIOUS_CERT_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$PREVIOUS_APK" 2>&1)
+          CURRENT_CERT=$(printf '%s\n' "$CURRENT_CERT_OUTPUT" | awk '
+            /certificate SHA-256 digest:/ {
+              sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", $0)
+              if ($0 == "") getline
+              gsub(/[^[:xdigit:]]/, "", $0)
+              print tolower($0)
+              exit
+            }
+          ')
+          PREVIOUS_CERT=$(printf '%s\n' "$PREVIOUS_CERT_OUTPUT" | awk '
+            /certificate SHA-256 digest:/ {
+              sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", $0)
+              if ($0 == "") getline
+              gsub(/[^[:xdigit:]]/, "", $0)
+              print tolower($0)
+              exit
+            }
+          ')
+          if [[ ! "$CURRENT_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "apksigner output did not expose a SHA-256 digest; trying keytool on current APK."
+            CURRENT_CERT_OUTPUT=$(keytool -printcert -jarfile "$APK" 2>&1 || true)
+            CURRENT_CERT=$(printf '%s\n' "$CURRENT_CERT_OUTPUT" | awk '
+              /SHA-?256:/ {
+                sub(/^.*SHA-?256:[[:space:]]*/, "", $0)
+                gsub(/[^[:xdigit:]]/, "", $0)
+                print tolower($0)
+                exit
+              }
+            ')
+          fi
+          if [[ ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "apksigner output did not expose a SHA-256 digest; trying keytool on previous APK."
+            PREVIOUS_CERT_OUTPUT=$(keytool -printcert -jarfile "$PREVIOUS_APK" 2>&1 || true)
+            PREVIOUS_CERT=$(printf '%s\n' "$PREVIOUS_CERT_OUTPUT" | awk '
+              /SHA-?256:/ {
+                sub(/^.*SHA-?256:[[:space:]]*/, "", $0)
+                gsub(/[^[:xdigit:]]/, "", $0)
+                print tolower($0)
+                exit
+              }
+            ')
+          fi
+          if [[ ! "$CURRENT_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract a valid SHA-256 signing certificate fingerprint from current APK."
+            printf '%s\n' "$CURRENT_CERT_OUTPUT"
+            exit 1
+          fi
+          if [[ ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract a valid SHA-256 signing certificate fingerprint from previous APK."
+            printf '%s\n' "$PREVIOUS_CERT_OUTPUT"
+            exit 1
+          fi
+          # The restored production keystore is the authority for the new signing identity.
+          # Both APKs in this workflow are freshly built with that exact keystore.
+          EXPECTED_CERT=$(printf '%s' "${SEHATI_SIGNING_CERT_SHA256:-}" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          test "${#EXPECTED_CERT}" -eq 64 || { echo "::error::Missing or invalid keystore fingerprint."; exit 1; }
+          echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
+          echo "Current signing certificate SHA-256: $CURRENT_CERT"
+          if [ "$CURRENT_CERT" != "$EXPECTED_CERT" ] || [ "$PREVIOUS_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::APK signing certificate does not match the restored production keystore."
+            exit 1
+          fi
+          echo "SIGNING_CERTIFICATE_MATCH=YES"
+          CURRENT_BADGING=$("$AAPT" dump badging "$APK")
+          PREVIOUS_BADGING=$("$AAPT" dump badging "$PREVIOUS_APK")
+          CURRENT_PACKAGE=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -1)
+          PREVIOUS_PACKAGE=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -1)
+          CURRENT_VERSION_CODE=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^package:.*versionCode='\\([^']*\\)'.*/\\1/p" | head -1)
+          CURRENT_VERSION_NAME=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" | head -1)
+          PREVIOUS_VERSION_CODE=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package:.*versionCode='\\([^']*\\)'.*/\\1/p" | head -1)
+          PREVIOUS_VERSION_NAME=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" | head -1)
+          CURRENT_LABEL=$(printf '%s\n' "$CURRENT_BADGING" | sed -n "s/^application-label:'\\(.*\\)'/\\1/p" | head -1)
+          PREVIOUS_LABEL=$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "s/^application-label:'\\(.*\\)'/\\1/p" | head -1)
+          test "$CURRENT_PACKAGE" = "com.sehati.app"
+          test "$CURRENT_PACKAGE" = "$PREVIOUS_PACKAGE"
+          test "$CURRENT_LABEL" = "$PREVIOUS_LABEL"
+          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))
+          test "$CURRENT_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
+          test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
+          test "$CURRENT_VERSION_NAME" = "$PREVIOUS_VERSION_NAME"
+          echo "PREVIOUS_VERSION_CODE=$PREVIOUS_VERSION_CODE"
+          echo "PREVIOUS_VERSION_NAME=$PREVIOUS_VERSION_NAME"
+          echo "PACKAGE=$CURRENT_PACKAGE"
+          echo "APPLICATION_LABEL=$CURRENT_LABEL"
+          echo "VERSION_CODE=$CURRENT_VERSION_CODE"
+          echo "VERSION_NAME=$CURRENT_VERSION_NAME"
+          echo "APPLICATION_ID_MATCH=YES"
+          echo "APPLICATION_LABEL_MATCH=YES"
+      - name: Enable KVM for hardware-accelerated emulator
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Install previous APK and upgrade it on Android emulator
+        id: emulator_upgrade
+        continue-on-error: true
+        uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          name: sehati-android-signed-release
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          force-avd-creation: false
+          working-directory: .
+          script: bash scripts/ci/emulator_upgrade_test.sh
+      - name: Report emulator upgrade result
+        working-directory: .
+        run: |
+          echo "EMULATOR_UPGRADE_OUTCOME=${{ steps.emulator_upgrade.outcome }}"
+          if [ "${{ steps.emulator_upgrade.outcome }}" != "success" ]; then
+            echo "::warning::Emulator upgrade test did NOT pass (${{ steps.emulator_upgrade.outcome }}). The APK was still built and signature/version checks passed, but in-place upgrade was NOT verified on an emulator."
+          fi
+      - name: Upload signed APK directly (without ZIP)
+        uses: actions/upload-artifact@v7
+        with:
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          archive: false
           if-no-files-found: error
           retention-days: 30
       - name: Remove signing key

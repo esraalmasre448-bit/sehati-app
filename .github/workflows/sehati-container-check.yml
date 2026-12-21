@@ -1,0 +1,44 @@
+name: Sehati API container check
+
+on:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
+    paths:
+      - "server/**"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "Caddyfile"
+      - ".github/workflows/sehati-container-check.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - ".dockerignore"
+      - ".github/workflows/sehati-container-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Validate production Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-only-compose-validation-password
+          JWT_ACCESS_SECRET: ci-only-jwt-secret-with-at-least-32-bytes-long
+        run: docker compose config -q
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          push: false
+          tags: sehati-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

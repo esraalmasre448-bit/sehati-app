@@ -1,0 +1,542 @@
+name: Admin migration validation
+on:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
+    paths:
+      - ".github/workflows/admin-migration-check.yml"
+      - "server/**"
+      - "database/migrations/**"
+      - "flutter_app/**"
+      - "MIGRATION_AUDIT.md"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sehati_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sehati_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/sehati_test
+      JWT_ACCESS_SECRET: ci-only-integration-secret-at-least-32-bytes
+      PORT: 8080
+      CORS_ORIGINS: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install server dependencies
+        working-directory: server
+        run: npm install --no-audit --no-fund
+      - name: Apply all schema migrations to PostgreSQL 16
+        working-directory: server
+        run: npm run migrate
+      - name: Check server JavaScript syntax
+        working-directory: server
+        run: |
+          node --check src/index.js
+          node --check src/routes/auth.js
+          node --check src/routes/admin.js
+          node --check src/routes/doctor.js
+          node --check src/routes/appointments.js
+          node --check src/routes/patient.js
+          node --check scripts/migrate.js
+      - name: Run API and exercise admin flows over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd server
+          npm start > /tmp/sehati-api.log 2>&1 &
+          API_PID=$!
+          cleanup() {
+            kill "$API_PID" 2>/dev/null || true
+            wait "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 40); do
+            code="$(curl -sS -o /tmp/health.json -w '%{http_code}' http://127.0.0.1:8080/healthz || true)"
+            if [ "$code" = "200" ]; then break; fi
+            sleep 2
+          done
+          test "${code:-}" = "200" || { cat /tmp/sehati-api.log; exit 1; }
+
+          request() {
+            local method="$1" path="$2" token="$3" payload="$4"
+            local args=(-sS -o /tmp/response.json -w '%{http_code}' -X "$method" "http://127.0.0.1:8080$path" -H "Content-Type: application/json")
+            if [ -n "$token" ]; then args+=(-H "Authorization: Bearer $token"); fi
+            if [ -n "$payload" ]; then args+=(-d "$payload"); fi
+            HTTP_CODE="$(curl "${args[@]}")"
+            RESPONSE="$(cat /tmp/response.json)"
+            if [ "$HTTP_CODE" -ge 500 ] && [ "$path" != "/api/v1/admin/assets/presign" ]; then
+              echo "HTTP 5xx: $method $path -> $HTTP_CODE"
+              echo "$RESPONSE"
+              cat /tmp/sehati-api.log
+              exit 1
+            fi
+          }
+          expect() {
+            local wanted="$1" label="$2"
+            if [ "$HTTP_CODE" != "$wanted" ]; then
+              echo "$label expected HTTP $wanted, got $HTTP_CODE"
+              echo "$RESPONSE"
+              cat /tmp/sehati-api.log
+              exit 1
+            fi
+            echo "PASS $label HTTP $HTTP_CODE"
+          }
+
+          suffix="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          admin_email="ci-admin-$suffix@example.test"
+          patient_email="ci-patient-$suffix@example.test"
+          doctor_email="ci-doctor-$suffix@example.test"
+          clinic_email="ci-clinic-$suffix@example.test"
+          password="Integration-Test-Password-2026!"
+
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Admin\",\"email\":\"$admin_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
+          expect 201 "register admin seed"
+          psql "$DATABASE_URL" -v email="$admin_email" <<'SQL'
+          UPDATE sehati.users SET role='admin' WHERE email=:'email';
+          SQL
+          request POST /api/v1/auth/login "" "{\"email\":\"$admin_email\",\"password\":\"$password\"}"
+          expect 200 "admin login"
+          ADMIN_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          test -n "$ADMIN_TOKEN" && test "$ADMIN_TOKEN" != "null"
+
+          request PUT /api/v1/admin/profile "$ADMIN_TOKEN" '{"name":"CI Admin Updated"}'
+          expect 200 "update admin account display name"
+          request GET /api/v1/admin/profile "$ADMIN_TOKEN" ""
+          expect 200 "read admin account display name"
+          echo "$RESPONSE" | jq -e '.profile.name == "CI Admin Updated"' >/dev/null
+
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Patient\",\"email\":\"$patient_email\",\"password\":\"$password\",\"accountType\":\"patient\"}"
+          expect 201 "patient registration"
+          PATIENT_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
+          test -n "$PATIENT_ID" && test "$PATIENT_ID" != "null"
+          PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          test -n "$PATIENT_TOKEN" && test "$PATIENT_TOKEN" != "null"
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Doctor\",\"email\":\"$doctor_email\",\"password\":\"$password\",\"accountType\":\"doctor\"}"
+          expect 201 "doctor registration"
+          DOCTOR_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
+          test -n "$DOCTOR_ID" && test "$DOCTOR_ID" != "null"
+          request POST /api/v1/auth/register "" "{\"name\":\"CI Clinic\",\"email\":\"$clinic_email\",\"password\":\"$password\",\"accountType\":\"clinic\"}"
+          expect 201 "clinic registration"
+          CLINIC_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
+          test -n "$CLINIC_ID" && test "$CLINIC_ID" != "null"
+          echo "$RESPONSE" | jq -e '.user.role == "doctor" and .user.accountType == "clinic"' >/dev/null
+          request POST /api/v1/auth/login "" "{\"email\":\"$clinic_email\",\"password\":\"$password\"}"
+          expect 200 "clinic login"
+          CLINIC_REFRESH="$(echo "$RESPONSE" | jq -r '.refreshToken')"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request POST /api/v1/auth/refresh "" "{\"refreshToken\":\"$CLINIC_REFRESH\"}"
+          expect 200 "clinic session refresh"
+          CLINIC_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request GET /api/v1/auth/me "$CLINIC_TOKEN" ""
+          expect 200 "clinic authenticated profile"
+          echo "$RESPONSE" | jq -e '.user.accountType == "clinic"' >/dev/null
+          request GET /api/v1/notifications "$ADMIN_TOKEN" ""
+          expect 200 "admin notifications list"
+          echo "$RESPONSE" | jq -e '.items | any(.data.accountType == "clinic")' >/dev/null
+          CLINIC_NOTIFICATION_ID="$(echo "$RESPONSE" | jq -r '.items[] | select(.data.accountType == "clinic") | .id' | head -n 1)"
+          test -n "$CLINIC_NOTIFICATION_ID"
+          request PATCH "/api/v1/notifications/$CLINIC_NOTIFICATION_ID/read" "$ADMIN_TOKEN" '{}'
+          expect 200 "admin mark notification read"
+
+          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
+          UPDATE sehati.doctor_profiles
+          SET license_number='CI-LICENSE',
+              specialty_id=(SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order LIMIT 1),
+              city='CI City', address='CI Address', clinic_name='CI Clinic'
+          WHERE user_id=:'doctor_id';
+          SQL
+
+          request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
+          expect 200 "doctor approval"
+          request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"pending"}'
+          expect 200 "revoke doctor approval"
+          request POST /api/v1/auth/login "" "{\"email\":\"$doctor_email\",\"password\":\"$password\"}"
+          expect 200 "login unapproved doctor for availability guard"
+          UNAPPROVED_DOCTOR_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request PUT /api/v1/doctor/profile "$UNAPPROVED_DOCTOR_TOKEN" '{"isAvailable":true}'
+          expect 403 "deny booking availability before doctor approval and active subscription"
+          request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":50,"currency":"SYP"}'
+          expect 201 "admin subscription grant before approval"
+          request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
+          expect 200 "restore doctor approval"
+          request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
+          expect 200 "admin account search"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id and .hasProfile == true and (.specialty | type == "string"))' >/dev/null
+          request GET "/api/v1/admin/accounts?query=CI%20Clinic" "$ADMIN_TOKEN" ""
+          expect 200 "admin clinic account search"
+          echo "$RESPONSE" | jq -e --arg id "$CLINIC_ID" '.items | any(.id == $id and .providerType == "clinic")' >/dev/null
+          request GET "/api/v1/admin/accounts?query=$doctor_email" "$ADMIN_TOKEN" ""
+          expect 200 "admin account search by email"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id)' >/dev/null
+          request GET "/api/v1/admin/accounts?query=CI%20Patient" "$ADMIN_TOKEN" ""
+          expect 200 "provider account list scope"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
+          expect 200 "admin overview profile statistics"
+          echo "$RESPONSE" | jq -e '.overview.profiles >= 2 and .overview.doctors >= 1 and .overview.clinics >= 1 and .overview.total_users == 3' >/dev/null
+          request GET /api/v1/admin/stats "$ADMIN_TOKEN" ""
+          expect 200 "stats api"
+          echo "$RESPONSE" | jq -e '.stats.total_users == 3 and .stats.clinics >= 1' >/dev/null
+          request GET /api/v1/admin/monitoring "$ADMIN_TOKEN" ""
+          expect 200 "admin database monitoring"
+          echo "$RESPONSE" | jq -e '.database == "connected"' >/dev/null
+          request GET /api/v1/admin/audit-logs "$ADMIN_TOKEN" ""
+          expect 200 "admin audit log viewer API"
+          echo "$RESPONSE" | jq -e '.items | any(.action == "doctor.approval.updated")' >/dev/null
+          request PUT /api/v1/admin/settings/contact "$ADMIN_TOKEN" '{"name":"CI Admin","phone":"+963900000000","shamCashCode":"CI-SHAM","notes":"CI payment instructions","subscriptionPrices":"legacy prices","price1":"100 SYP","price3":"270 SYP","price6":"500 SYP","price12":"900 SYP","developerName":"CI Developer","developerBio":"المطوّر والمسؤول عن تطوير التطبيق وتشغيله.","developerPhotoUrl":""}'
+          expect 200 "save admin payment and contact settings"
+          request GET /api/v1/admin/settings/contact "$ADMIN_TOKEN" ""
+          expect 200 "read admin developer settings"
+          echo "$RESPONSE" | jq -e '.settings.developer_name == "CI Developer" and .settings.developer_bio == "المطوّر والمسؤول عن تطوير التطبيق وتشغيله." and .settings.price1 == "100 SYP" and .settings.price12 == "900 SYP"' >/dev/null
+          request POST /api/v1/admin/assets/presign "$ADMIN_TOKEN" '{"assetType":"payment_qr","mimeType":"image/png","sizeBytes":1024}'
+          expect 503 "fail closed when S3 storage is not configured"
+          request PUT /api/v1/admin/settings/contact "$ADMIN_TOKEN" '{"developerName":"CI Developer","developerBio":"CI bio","developerPhotoUrl":"http://insecure.example/photo.png"}'
+          expect 400 "reject insecure developer photo URL"
+          request POST "/api/v1/admin/doctors/$DOCTOR_ID/subscription" "$ADMIN_TOKEN" '{"months":1,"paymentMethod":"cash","amount":100,"currency":"SYP"}'
+          expect 201 "grant cash subscription"
+          GRANTED_SUBSCRIPTION_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$GRANTED_SUBSCRIPTION_ID" && test "$GRANTED_SUBSCRIPTION_ID" != "null"
+          request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
+          expect 200 "admin overview subscription metrics"
+          echo "$RESPONSE" | jq -e '.overview.active_subscriptions >= 1 and .overview.paid_operations_last_100 >= 1 and .overview.expired_subscriptions >= 0 and .overview.expiring_soon >= 0 and .overview.renewal_operations >= 0' >/dev/null
+
+          request POST /api/v1/auth/login "" "{\"email\":\"$doctor_email\",\"password\":\"$password\"}"
+          expect 200 "doctor login"
+          DOCTOR_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request GET /api/v1/admin/overview "$PATIENT_TOKEN" ""
+          expect 403 "deny patient access to admin API"
+          request GET /api/v1/admin/overview "$DOCTOR_TOKEN" ""
+          expect 403 "deny doctor access to admin API"
+          request GET /api/v1/settings/contact "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads admin payment instructions"
+          echo "$RESPONSE" | jq -e '.settings.contact_notes == "CI payment instructions" and .settings.sham_cash_code == "CI-SHAM"' >/dev/null
+
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" "{\"bio\":\"CI schedule profile\",\"licenseNumber\":\"CI-LICENSE\",\"yearsExperience\":5,\"city\":\"CI City\",\"address\":\"CI Address\",\"clinicName\":\"CI Clinic\",\"consultationFee\":250,\"startHour\":0,\"endHour\":24,\"slotMinutes\":10,\"dailyCapacity\":500,\"workDays\":[1,2,3,4,5,6,7],\"isAvailable\":true,\"logoPath\":\"doctors/$DOCTOR_ID/logo/ci-logo.png\",\"emergencyAvailable\":true,\"emergencyPhone\":\"+963900000002\",\"hospitalName\":\"CI Hospital\",\"hospitalHours\":\"Sunday 08:00-14:00\"}"
+          expect 200 "save doctor schedule availability and logo path"
+          request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
+          expect 200 "read doctor schedule and logo path"
+          echo "$RESPONSE" | jq -e --arg logo "doctors/$DOCTOR_ID/logo/ci-logo.png" '.profile.isAvailable == true and .profile.logoPath == $logo and .profile.startHour == 0 and .profile.endHour == 24 and .profile.slotMinutes == 10 and .profile.dailyCapacity == 500 and (.profile.workDays|length) == 7' >/dev/null
+          echo "$RESPONSE" | jq -e '.profile.emergencyAvailable == true and .profile.emergencyPhone == "+963900000002" and .profile.hospitalName == "CI Hospital" and .profile.hospitalHours == "Sunday 08:00-14:00"' >/dev/null
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"emergencyAvailable":true,"emergencyPhone":"not-a-phone"}'
+          expect 400 "reject invalid doctor emergency phone"
+          request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"CI Clinic Workplace","latitude":33.5138,"longitude":36.2765,"radiusMeters":180}'
+          expect 200 "save clinic geofence configuration"
+          WORKPLACE_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$WORKPLACE_ID" && test "$WORKPLACE_ID" != "null"
+          request GET /api/v1/doctor/workplaces "$DOCTOR_TOKEN" ""
+          expect 200 "read doctor workplace configuration"
+          echo "$RESPONSE" | jq -e --arg id "$WORKPLACE_ID" '.items | any(.id == $id and .workplaceType == "clinic" and .radiusMeters == 180)' >/dev/null
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" "{\"workplaceId\":\"$WORKPLACE_ID\",\"status\":\"AT_WORK\"}"
+          expect 200 "record doctor entering configured workplace"
+          echo "$RESPONSE" | jq -e --arg id "$WORKPLACE_ID" '.presence.workplaceId == $id and .presence.status == "AT_WORK"' >/dev/null
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" '{"workplaceId":null,"status":"OFFSITE"}'
+          expect 200 "record doctor leaving workplace"
+          request POST /api/v1/doctor/workplace-presence "$DOCTOR_TOKEN" '{"workplaceId":"00000000-0000-0000-0000-000000000001","status":"AT_WORK"}'
+          expect 404 "reject workplace not owned by doctor"
+          request DELETE /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" ""
+          expect 200 "delete doctor workplace configuration"
+          request GET /api/v1/doctor/workplaces "$DOCTOR_TOKEN" ""
+          expect 200 "verify workplace deletion"
+          echo "$RESPONSE" | jq -e '([.items[] | select(.workplaceType == "clinic")]|length) == 0' >/dev/null
+          request PUT /api/v1/doctor/workplaces/clinic "$DOCTOR_TOKEN" '{"name":"Invalid coordinates","latitude":91,"longitude":0,"radiusMeters":180}'
+          expect 400 "reject invalid workplace coordinates"
+          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" "{\"name\":\"CI Branch\",\"city\":\"CI City\",\"address\":\"CI Address\",\"mapUrl\":\"https://www.google.com/maps/search/?api=1&query=33.5,36.2\",\"isPrimary\":true,\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":8,\"endHour\":16,\"slotMinutes\":20,\"dailyCapacity\":40},\"2\":{\"enabled\":false}}}"
+          expect 201 "create clinic branch with weekly schedule and map link"
+          BRANCH_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$BRANCH_ID" && test "$BRANCH_ID" != "null"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":9,\"endHour\":17,\"slotMinutes\":15,\"dailyCapacity\":35},\"7\":{\"enabled\":false}}}"
+          expect 200 "update clinic branch weekly schedule"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" '{"active":false}'
+          expect 200 "deactivate clinic branch"
+          request GET /api/v1/doctor/branches "$DOCTOR_TOKEN" ""
+          expect 200 "read clinic branch schedule and activation"
+          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | any(.id == $id and .workingHours["1"].slotMinutes == 15 and .workingHours["7"].enabled == false and .active == false and .mapUrl == "https://www.google.com/maps/search/?api=1&query=33.5,36.2")' >/dev/null
+          request GET "/api/v1/doctors/$DOCTOR_ID/branches" "$PATIENT_TOKEN" ""
+          expect 200 "public branch list excludes inactive branches"
+          echo "$RESPONSE" | jq -e --arg id "$BRANCH_ID" '.items | all(.id != $id)' >/dev/null
+          request POST /api/v1/doctor/branches "$DOCTOR_TOKEN" '{"name":"Invalid map","city":"CI City","address":"CI Address","mapUrl":"javascript:alert(1)","workingHours":{}}'
+          expect 400 "reject unsafe clinic map URL"
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":false}'
+          expect 200 "disable doctor booking availability"
+          booking_date="$(date -u -d tomorrow +%F)"
+          request POST /api/v1/auth/login "" "{\"email\":\"$patient_email\",\"password\":\"$password\"}"
+          expect 200 "patient login"
+          PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
+          request GET /api/v1/emergency/doctors "$PATIENT_TOKEN" ""
+          expect 200 "patient lists approved emergency doctors"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id and .phone == "+963900000002")' >/dev/null
+          request POST /api/v1/medication-plans "$PATIENT_TOKEN" '{"medicine":"CI medication","dose":"1 tablet","time":"08:00, 14:30, 20:00","endDate":"2099-12-31"}'
+          expect 201 "save multi-time medication reminder plan"
+          MEDICATION_PLAN_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$MEDICATION_PLAN_ID" && test "$MEDICATION_PLAN_ID" != "null"
+          echo "$RESPONSE" | jq -e '.item.time == "08:00, 14:30, 20:00" and .item.endDate == "2099-12-31"' >/dev/null
+          request GET /api/v1/medication-plans "$PATIENT_TOKEN" ""
+          expect 200 "read multi-time medication reminder plan"
+          echo "$RESPONSE" | jq -e --arg id "$MEDICATION_PLAN_ID" '.items | any(.id == $id and .time == "08:00, 14:30, 20:00" and .endDate == "2099-12-31")' >/dev/null
+          request POST /api/v1/medication-plans "$PATIENT_TOKEN" '{"medicine":"Invalid medication","dose":"1","time":"08:00, 25:00"}'
+          expect 400 "reject invalid medication reminder time"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 409 "reject booking while doctor unavailable"
+          echo "$RESPONSE" | jq -e '.status == "DOCTOR_UNAVAILABLE"' >/dev/null
+          request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":true}'
+          expect 200 "enable doctor booking availability"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 201 "patient creates booking request"
+          APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
+          test -n "$APPOINTMENT_ID" && test "$APPOINTMENT_ID" != "null"
+          request GET /api/v1/doctor/patients "$DOCTOR_TOKEN" ""
+          expect 200 "doctor patient directory"
+          echo "$RESPONSE" | jq -e --arg id "$PATIENT_ID" '.items | any(.patientId == $id and .appointmentCount == 1 and .name == "CI Patient")' >/dev/null
+          request GET /api/v1/doctor/patients "$PATIENT_TOKEN" ""
+          expect 403 "deny patient access to doctor patient directory"
+          request GET /api/v1/doctor/patients "$ADMIN_TOKEN" ""
+          expect 403 "deny admin access to doctor patient directory"
+          request PATCH "/api/v1/doctor/appointments/$APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
+          expect 200 "doctor accepts booking"
+          request GET /api/v1/notifications "$DOCTOR_TOKEN" ""
+          expect 200 "doctor booking notification"
+          echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '.items | any(.data.appointmentId == $id and .data.soundKey == "doctor_new_booking_request")' >/dev/null
+          request GET /api/v1/notifications "$PATIENT_TOKEN" ""
+          expect 200 "patient booking and acceptance notifications"
+          echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_created")]|length) == 1 and ([.items[] | select(.data.appointmentId == $id and .data.soundKey == "booking_accepted")]|length) == 1' >/dev/null
+          request PATCH "/api/v1/doctor/appointments/$APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"done"}'
+          expect 200 "doctor completes appointment before payment recording"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"rx\",\"diagnosis\":\"CI diagnosis\",\"items\":[{\"medicine\":\"CI medicine\",\"dose\":\"1 tablet\",\"frequency\":\"twice daily\",\"duration\":\"5 days\"}]}"
+          expect 201 "doctor creates appointment-linked medication prescription"
+          RX_ID="$(echo "$RESPONSE" | jq -r '.id')"
+          test -n "$RX_ID" && test "$RX_ID" != "null"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\",\"diagnosis\":\"طلب تحاليل\",\"documentText\":\"CBC و Ferritin\"}"
+          expect 201 "doctor creates appointment-linked lab request"
+          LAB_ID="$(echo "$RESPONSE" | jq -r '.id')"
+          test -n "$LAB_ID" && test "$LAB_ID" != "null"
+          request GET /api/v1/prescriptions "$PATIENT_TOKEN" ""
+          expect 200 "patient reads prescriptions and lab requests"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" --arg appointment "$APPOINTMENT_ID" '.items | any(.id == $rx and .kind == "rx" and .appointmentId == $appointment and .items[0].medicine == "CI medicine") and any(.id == $lab and .kind == "lab" and .documentText == "CBC و Ferritin" and .appointmentId == $appointment)' >/dev/null
+          request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads issued prescriptions and lab requests"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | any(.id == $rx and .kind == "rx") and any(.id == $lab and .kind == "lab")' >/dev/null
+          request POST /api/v1/doctor/prescriptions "$PATIENT_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\",\"documentText\":\"unauthorized\"}"
+          expect 403 "deny patient creating doctor prescription"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"00000000-0000-0000-0000-000000000000\",\"kind\":\"lab\",\"documentText\":\"invalid appointment\"}"
+          expect 403 "reject prescription linked to another or missing appointment"
+          request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\"}"
+          expect 400 "reject empty lab request"
+          request POST "/api/v1/doctor/appointments/$APPOINTMENT_ID/payment" "$DOCTOR_TOKEN" '{"amount":125.5,"currency":"SYP"}'
+          expect 201 "doctor records manual appointment payment"
+          request POST "/api/v1/doctor/appointments/$APPOINTMENT_ID/payment" "$DOCTOR_TOKEN" '{"amount":125.5,"currency":"SYP"}'
+          expect 409 "prevent duplicate appointment payment recording"
+          request GET /api/v1/doctor/appointments "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads recorded appointment payment"
+          echo "$RESPONSE" | jq -e --arg id "$APPOINTMENT_ID" '.items | any(.id == $id and .paidAmount == 125.5 and .paidCurrency == "SYP")' >/dev/null
+          request GET "/api/v1/doctor/analytics?from=$booking_date&to=$booking_date" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor analytics include manual revenue"
+          echo "$RESPONSE" | jq -e '.revenueByCurrency | any(.currency == "SYP" and .amount == 125.5 and .appointments == 1)' >/dev/null
+          request GET "/api/v1/doctor/analytics?from=2026-02-30&to=$booking_date" "$DOCTOR_TOKEN" ""
+          expect 400 "reject invalid doctor analytics date range"
+          request POST /api/v1/family-members "$PATIENT_TOKEN" '{"name":"CI Family Member","relation":"child"}'
+          expect 201 "create family member for medical file ownership"
+          FAMILY_MEMBER_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$FAMILY_MEMBER_ID" && test "$FAMILY_MEMBER_ID" != "null"
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" '{"name":"CI Family Member Updated","relation":"parent"}'
+          expect 200 "update owned family member"
+          echo "$RESPONSE" | jq -e '.item.name == "CI Family Member Updated" and .item.relation == "parent"' >/dev/null
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID" "$DOCTOR_TOKEN" '{"name":"Unauthorized","relation":"other"}'
+          expect 403 "reject doctor editing patient family member"
+          request PUT "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" '{"bloodType":"O+","allergies":"CI allergy","conditions":"CI condition","medicalHistory":"CI history","surgeries":"","notes":"CI family profile","emergencyContact":"+963900000001"}'
+          expect 200 "save family member health profile"
+          request GET "/api/v1/family-members/$FAMILY_MEMBER_ID/health-profile" "$PATIENT_TOKEN" ""
+          expect 200 "read family member health profile"
+          echo "$RESPONSE" | jq -e '.profile.bloodType == "O+" and .profile.allergies == "CI allergy" and .profile.emergencyContact == "+963900000001"' >/dev/null
+          request PUT /api/v1/health-profile "$PATIENT_TOKEN" '{"bloodType":"A+","allergies":"Patient CI allergy","conditions":"Patient CI condition","medicalHistory":"Patient CI history","surgeries":"Patient CI surgery","notes":"Patient CI notes","emergencyContact":"+963900000003"}'
+          expect 200 "save patient health profile"
+          request GET /api/v1/health-profile/shares "$PATIENT_TOKEN" ""
+          expect 200 "list eligible health profile sharing doctors"
+          request POST "/api/v1/health-profile/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "patient grants health profile access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/health-profile" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads health profile with active patient consent"
+          echo "$RESPONSE" | jq -e '.profile.bloodType == "A+" and .profile.allergies == "Patient CI allergy"' >/dev/null
+          request DELETE "/api/v1/health-profile/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes health profile access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/health-profile" "$DOCTOR_TOKEN" ""
+          expect 403 "doctor loses health profile access after revocation"
+          request GET /api/v1/favorites "$PATIENT_TOKEN" ""
+          expect 200 "list patient favorite doctors"
+          request POST "/api/v1/favorites/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "add approved doctor to patient favorites"
+          request GET /api/v1/favorites "$PATIENT_TOKEN" ""
+          expect 200 "read patient favorite doctor"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.doctorId == $id)' >/dev/null
+          request DELETE "/api/v1/favorites/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "remove patient favorite doctor"
+          request DELETE "/api/v1/favorites/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 404 "reject removing missing favorite"
+          FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
+          INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
+          VALUES (:'patient_id',NULL,:'patient_id','ci/medical/patient-file.pdf','CI Patient File','application/pdf',1234,'medical')
+          RETURNING id;
+          SQL
+          )"
+          FAMILY_FILE_ID="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -v family_id="$FAMILY_MEMBER_ID" -qAt <<'SQL'
+          INSERT INTO sehati.medical_files(owner_user_id,family_member_id,uploaded_by,storage_key,original_name,mime_type,size_bytes,category)
+          VALUES (:'patient_id',:'family_id',:'patient_id','ci/medical/family-file.pdf','CI Family File','application/pdf',1234,'medical')
+          RETURNING id;
+          SQL
+          )"
+          test -n "$FILE_ID" && test -n "$FAMILY_FILE_ID"
+          request GET /api/v1/medical-files "$PATIENT_TOKEN" ""
+          expect 200 "list patient and family medical files"
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member Updated")' >/dev/null
+          request POST "/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "share patient-owned file with eligible doctor"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads explicitly shared patient file"
+          echo "$RESPONSE" | jq -e --arg id "$FILE_ID" '.items | any(.id == $id)' >/dev/null
+          request DELETE "/api/v1/medical-files/$FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes medical file access"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor loses access after revocation"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          request POST "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 403 "reject sharing family file without family-member appointment"
+          request GET "/api/v1/medical-files/eligible-doctors?familyMemberId=$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" ""
+          expect 200 "list eligible doctors for family member"
+          echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\",\"familyMemberId\":\"$FAMILY_MEMBER_ID\"}"
+          expect 201 "create appointment for family member"
+          FAMILY_APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
+          request PATCH "/api/v1/doctor/appointments/$FAMILY_APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
+          expect 200 "doctor confirms family member appointment"
+          request POST "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 201 "share family file after matching appointment"
+          request GET "/api/v1/doctor/patients/$PATIENT_ID/medical-files" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor reads explicitly shared family member file"
+          echo "$RESPONSE" | jq -e --arg id "$FAMILY_FILE_ID" '.items | any(.id == $id and .familyMemberName == "CI Family Member Updated")' >/dev/null
+          request DELETE "/api/v1/medical-files/$FAMILY_FILE_ID/share/$DOCTOR_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient revokes family member file access"
+          psql "$DATABASE_URL" -v file_id="$FILE_ID" -v family_file_id="$FAMILY_FILE_ID" <<'SQL'
+          DELETE FROM sehati.medical_files WHERE id IN (:'file_id',:'family_file_id');
+          SQL
+          request DELETE /api/v1/auth/me "$PATIENT_TOKEN" "{\"password\":\"$password\"}"
+          expect 200 "delete and anonymize patient account"
+          echo "$RESPONSE" | jq -e '.success == true and .anonymized == true and .medicalHistoryRetained == true' >/dev/null
+          request GET /api/v1/auth/me "$PATIENT_TOKEN" ""
+          expect 401 "reject deleted patient session"
+          deleted_patient_count="$(psql "$DATABASE_URL" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.users WHERE email IS NULL AND full_name='حساب محذوف' AND is_active=false AND deleted_at IS NOT NULL;
+          SQL
+          )"
+          test "$deleted_patient_count" -ge 1
+          retained_appointments="$(psql "$DATABASE_URL" -v patient_id="$PATIENT_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.appointments WHERE patient_id=:'patient_id' AND patient_name_snapshot='حساب محذوف';
+          SQL
+          )"
+          test "$retained_appointments" -ge 1
+          request POST /api/v1/doctor/renewal-requests "$DOCTOR_TOKEN" '{"months":1,"amountDeclared":150,"currency":"SYP","note":"CI renewal"}'
+          expect 201 "doctor renewal request"
+          RENEWAL_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          test -n "$RENEWAL_ID" && test "$RENEWAL_ID" != "null"
+
+          request POST "/api/v1/admin/renewal-requests/$RENEWAL_ID/confirm" "$ADMIN_TOKEN" '{}'
+          expect 200 "confirm renewal request"
+          EXPIRED_SUBSCRIPTION_ID="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
+          INSERT INTO sehati.subscriptions(doctor_id,plan_name,status,starts_at,expires_at,amount,currency,created_at)
+          VALUES(:'doctor_id','CI expired plan','active',now()-interval '2 days',now()-interval '1 day',0,'SYP',now()+interval '1 minute')
+          RETURNING id;
+          SQL
+          )"
+          test -n "$EXPIRED_SUBSCRIPTION_ID"
+          request GET /api/v1/admin/overview "$ADMIN_TOKEN" ""
+          expect 200 "expire overdue subscriptions in admin overview"
+          echo "$RESPONSE" | jq -e '.overview.expired_subscriptions >= 1' >/dev/null
+          expired_status_count="$(psql "$DATABASE_URL" -v sub_id="$EXPIRED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='expired';
+          SQL
+          )"
+          expired_audit_count="$(psql "$DATABASE_URL" -v sub_id="$EXPIRED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.audit_logs WHERE action='subscription.expired' AND entity_id=:'sub_id';
+          SQL
+          )"
+          test "$expired_status_count" = "1"
+          test "$expired_audit_count" = "1"
+          request GET /api/v1/admin/subscriptions/history "$ADMIN_TOKEN" ""
+          expect 200 "read expiry action history"
+          echo "$RESPONSE" | jq -e --arg id "$EXPIRED_SUBSCRIPTION_ID" '.items | any(.id == $id and .lastAction == "subscription.expired")' >/dev/null
+          request POST "/api/v1/admin/subscriptions/$GRANTED_SUBSCRIPTION_ID/cancel" "$ADMIN_TOKEN" '{}'
+          expect 200 "cancel subscription"
+          request GET /api/v1/admin/subscriptions/history "$ADMIN_TOKEN" ""
+          expect 200 "read subscription history actions"
+          echo "$RESPONSE" | jq -e --arg id "$GRANTED_SUBSCRIPTION_ID" '.items | any(.id == $id and .lastAction == "subscription.cancelled")' >/dev/null
+
+          doctor_count="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.users WHERE id=:'doctor_id' AND role='doctor';
+          SQL
+          )"
+          subscription_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.subscriptions WHERE id=:'sub_id' AND status='cancelled';
+          SQL
+          )"
+          remaining_active_subscriptions="$(psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.subscriptions WHERE doctor_id=:'doctor_id' AND status='active';
+          SQL
+          )"
+          audit_count="$(psql "$DATABASE_URL" -v sub_id="$GRANTED_SUBSCRIPTION_ID" -qAt <<'SQL'
+          SELECT count(*) FROM sehati.audit_logs WHERE action='subscription.cancelled' AND entity_type='subscription' AND entity_id=:'sub_id';
+          SQL
+          )"
+          test "$doctor_count" = "1"
+          test "$subscription_count" = "1"
+          test "$remaining_active_subscriptions" = "0"
+          test "$audit_count" = "1"
+          echo "PASS PostgreSQL-backed admin integration flows"
+
+  flutter-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare specialty artwork for Flutter analysis
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="app/src/main/res/drawable-nodpi"
+          target_dir="flutter_app/assets/specialties"
+          mkdir -p "$target_dir"
+          cp "$source_dir"/sp_*.png "$target_dir"/
+          cp "$source_dir/sehati_specialties_hero.jpg" "$target_dir/"
+          specialty_count="$(find "$target_dir" -maxdepth 1 -type f -name 'sp_*.png' | wc -l)"
+          echo "Prepared specialty artwork: $specialty_count PNG files"
+          test "$specialty_count" -ge 57
+          test -s "$target_dir/sehati_specialties_hero.jpg"
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Widget tests
+        run: flutter test

@@ -1,59 +1,44 @@
-'use strict';
-const fs = require('fs');
-const path = require('path');
-const Fastify = require('fastify');
-const { Pool } = require('pg');
-
-const app = Fastify({ logger: true });
-const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 10 })
-  : null;
-
-async function dbOk() {
-  if (!pool) return false;
-  try { await pool.query('select 1'); return true; } catch (e) { return false; }
-}
-
-async function migrate() {
-  if (!pool) return;
-  await pool.query('create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())');
-  const dir = path.join(__dirname, '..', 'migrations');
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
-  for (const f of files) {
-    const done = await pool.query('select 1 from schema_migrations where name=$1', [f]);
-    if (done.rowCount) continue;
-    const client = await pool.connect();
-    try {
-      await client.query('begin');
-      await client.query(fs.readFileSync(path.join(dir, f), 'utf8'));
-      await client.query('insert into schema_migrations(name) values ($1)', [f]);
-      await client.query('commit');
-      app.log.info({ migration: f }, 'applied');
-    } catch (e) {
-      await client.query('rollback');
-      throw e;
-    } finally {
-      client.release();
-    }
-  }
-}
-
-app.get('/health', async () => ({
-  ok: true,
-  service: 'sehati-server',
-  db: await dbOk(),
-  time: new Date().toISOString(),
-}));
-
-async function start() {
-  for (let i = 0; i < 20; i++) {
-    try { await migrate(); break; }
-    catch (e) {
-      if (i === 19) throw e;
-      app.log.warn('database not ready, retrying...');
-      await new Promise(r => setTimeout(r, 2000));
-    }
-  }
-  await app.listen({ port: Number(process.env.PORT || 3000), host: '0.0.0.0' });
-}
-start().catch(e => { app.log.error(e); process.exit(1); });
+import 'dotenv/config';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import { pool } from './db.js';
+import authRoutes from './routes/auth.js';
+import patientRoutes from './routes/patient.js';
+import appointmentRoutes from './routes/appointments.js';
+import doctorRoutes from './routes/doctor.js';
+import adminRoutes from './routes/admin.js';
+import communicationRoutes from './routes/communication.js';
+import medicalFileRoutes from './routes/medical-files.js';
+import { startNotificationListener, stopNotificationListener, notificationListenerStatus } from './services/notification_stream.js';
+const app=express();
+app.set('trust proxy',1);
+app.disable('x-powered-by');
+app.use(helmet());
+const allowed=(process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+if(!process.env.JWT_ACCESS_SECRET || Buffer.byteLength(process.env.JWT_ACCESS_SECRET)<32) throw new Error('JWT_ACCESS_SECRET must contain at least 32 bytes');
+app.use(cors({origin:(origin,cb)=>!origin||allowed.includes(origin)?cb(null,true):cb(new Error('Origin not allowed')),credentials:false}));
+app.use(express.json({limit:'1mb'}));
+app.use(rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
+app.get('/healthz',async(_req,res)=>{
+  try{await pool.query('SELECT 1');const notifications=notificationListenerStatus();const healthy=notifications.connected;res.status(healthy?200:503).json({status:healthy?'ok':'degraded',database:'connected',notificationStream:notifications});}
+  catch(_){res.status(503).json({status:'degraded',database:'unavailable'});}
+});
+app.use('/api/v1/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}),authRoutes);
+app.use('/api/v1',patientRoutes);
+app.use('/api/v1',appointmentRoutes);
+app.use('/api/v1',doctorRoutes);
+app.use('/api/v1',adminRoutes);
+app.use('/api/v1',communicationRoutes);
+app.use('/api/v1',medicalFileRoutes);
+app.use((req,res)=>res.status(404).json({error:'NOT_FOUND',message:'المسار غير موجود.'}));
+app.use((error,_req,res,_next)=>{
+  console.error('API error:',error.message);
+  res.status(500).json({error:'INTERNAL_ERROR',message:'حدث خطأ داخلي. حاول لاحقاً.'});
+});
+const port=Number(process.env.PORT||8080);
+const server=app.listen(port,'0.0.0.0',()=>console.log('Sehati API listening on '+port));
+await startNotificationListener();
+async function shutdown(){await stopNotificationListener();await new Promise(resolve=>server.close(resolve));await pool.end();process.exit(0);}
+process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

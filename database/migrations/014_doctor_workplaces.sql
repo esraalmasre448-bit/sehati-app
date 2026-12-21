@@ -1,0 +1,6 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS sehati.doctor_workplaces(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),doctor_id uuid NOT NULL REFERENCES sehati.users(id) ON DELETE CASCADE,workplace_type varchar(16) NOT NULL CHECK(workplace_type IN ('clinic','hospital')),name varchar(120) NOT NULL,latitude numeric(10,7) NOT NULL CHECK(latitude BETWEEN -90 AND 90),longitude numeric(10,7) NOT NULL CHECK(longitude BETWEEN -180 AND 180),radius_meters integer NOT NULL DEFAULT 180 CHECK(radius_meters BETWEEN 50 AND 1000),is_enabled boolean NOT NULL DEFAULT true,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(doctor_id,workplace_type));
+CREATE INDEX IF NOT EXISTS doctor_workplaces_enabled_idx ON sehati.doctor_workplaces(doctor_id,is_enabled);
+CREATE TABLE IF NOT EXISTS sehati.doctor_workplace_presence(doctor_id uuid PRIMARY KEY REFERENCES sehati.users(id) ON DELETE CASCADE,workplace_id uuid REFERENCES sehati.doctor_workplaces(id) ON DELETE SET NULL,status varchar(12) NOT NULL DEFAULT 'OFFSITE' CHECK(status IN ('AT_WORK','OFFSITE')),updated_at timestamptz NOT NULL DEFAULT now(),CHECK((status='AT_WORK' AND workplace_id IS NOT NULL) OR (status='OFFSITE' AND workplace_id IS NULL)));
+INSERT INTO sehati.schema_migrations(version) VALUES ('014_doctor_workplaces') ON CONFLICT(version) DO NOTHING;
+COMMIT;
