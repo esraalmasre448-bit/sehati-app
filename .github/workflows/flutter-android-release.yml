@@ -414,6 +414,9 @@ jobs:
           echo "APPLICATION_LABEL_MATCH=YES"
       - name: Install previous APK and upgrade it on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          # GitHub's standard Linux VM has no KVM; explicitly allow QEMU TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -421,6 +424,7 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -accel off
+          disable-linux-hw-accel: true
           disable-animations: true
           force-avd-creation: true
           script: |
