@@ -655,13 +655,11 @@ jobs:
           if [ "${{ steps.emulator_upgrade.outcome }}" != "success" ]; then
             echo "::warning::Emulator upgrade test did NOT pass (${{ steps.emulator_upgrade.outcome }}). The APK was still built and signature/version checks passed, but in-place upgrade was NOT verified on an emulator."
           fi
-      - name: Name APK for installation
-        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/sehati.apk
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v4
+      - name: Upload signed APK directly (without ZIP)
+        uses: actions/upload-artifact@v7
         with:
-          name: sehati-android-signed-release
-          path: flutter_app/build/app/outputs/flutter-apk/sehati.apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          archive: false
           if-no-files-found: error
           retention-days: 30
       - name: Remove signing key
