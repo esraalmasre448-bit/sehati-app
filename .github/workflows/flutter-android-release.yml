@@ -2,6 +2,9 @@ name: Sehati signed Android release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - migration/ios-flutter-bootstrap
 
 permissions:
   contents: read
