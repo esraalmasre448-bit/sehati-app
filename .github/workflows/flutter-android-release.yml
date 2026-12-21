@@ -14,13 +14,12 @@ permissions:
 jobs:
   signed-apk:
     runs-on: ubuntu-24.04
-    env:
-      # Keep QEMU TCG enabled in the emulator action's child process.
-      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: flutter_app
     env:
+      # Keep QEMU TCG enabled in the emulator action's child process.
+      ANDROID_I_WANT_MY_TCG: "yes"
       KS_PASS: ${{ secrets.KS_PASS }}
       KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
       SEHATI_API_BASE_URL: ${{ secrets.SEHATI_API_BASE_URL }}
