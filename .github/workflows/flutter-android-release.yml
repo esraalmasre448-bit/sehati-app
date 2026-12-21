@@ -208,6 +208,8 @@ jobs:
           path = Path("android/settings.gradle.kts")
           source = path.read_text()
           mirrors = [
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }',
+              'maven { url = uri("https://maven.wso2.org/nexus/content/repositories/central/") }',
               'maven { url = uri("https://maven.aliyun.com/repository/google") }',
               'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }',
               'maven { url = uri("https://maven.aliyun.com/repository/public") }',
@@ -224,8 +226,15 @@ jobs:
               fallback_lines = [indent + item for item in mirrors]
               lines[0:0] = fallback_lines
               return match.group(1) + "\n".join(lines) + match.group(3)
+          matches = list(re.finditer(r"(repositories\s*\{)([^{}]*)(\})", source))
+          if not matches:
+              raise SystemExit("No Gradle repositories blocks found in android/settings.gradle.kts.")
           source = re.sub(r"(repositories\s*\{)([^{}]*)(\})", add_fallbacks, source)
+          required = ("maven-central.storage-download.googleapis.com/maven2", "maven.wso2.org/nexus/content/repositories/central")
+          if any(mirror not in source for mirror in required):
+              raise SystemExit("Could not inject the alternate Maven Central mirrors into Gradle repositories.")
           path.write_text(source)
+          print(f"Configured {len(matches)} Gradle repository blocks with multiple Maven Central mirrors.")
           PY
       - name: Extract original specialty artwork
         run: |
