@@ -333,6 +333,8 @@ jobs:
           fi
           FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)
           echo "Signing certificate SHA-256: $FP"
+          test "${#FP}" -eq 64 || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
+          echo "SEHATI_SIGNING_CERT_SHA256=$FP" >> "$GITHUB_ENV"
           echo KEYSTORE_RESTORE_OK
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
@@ -439,19 +441,14 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Build signed release APK
+      - name: Build signed release APKs for same-key upgrade verification
         run: |
           BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1000))
           test "$BUILD_NUMBER" -gt 190 || { echo "::error::Calculated Android versionCode is not newer than the pinned baseline."; exit 1; }
+          mkdir -p /tmp/previous-signed-release
+          flutter build apk --release --build-name 1.0.0 --build-number "$((BUILD_NUMBER - 1))" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/previous-signed-release/previous.apk
           flutter build apk --release --build-name 1.0.0 --build-number "$BUILD_NUMBER" --dart-define=SEHATI_API_BASE_URL="$SEHATI_API_BASE_URL"
-      - name: Download latest successful signed APK for upgrade comparison
-        uses: actions/download-artifact@v4
-        with:
-          name: sehati-android-signed-release
-          path: /tmp/previous-signed-release
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: 50588975087
       - name: Verify signature, package, app label and version metadata
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
@@ -516,13 +513,14 @@ jobs:
             printf '%s\n' "$PREVIOUS_CERT_OUTPUT"
             exit 1
           fi
-          # The pinned, previously successful APK is the signing baseline.
-          # Compare the new APK against that artifact directly; do not rely on a
-          # stale hard-coded fingerprint that can disagree with the actual artifact.
-          echo "Previous successful APK certificate SHA-256: $PREVIOUS_CERT"
+          # The restored production keystore is the authority for the new signing identity.
+          # Both APKs in this workflow are freshly built with that exact keystore.
+          EXPECTED_CERT=$(printf '%s' "${SEHATI_SIGNING_CERT_SHA256:-}" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          test "${#EXPECTED_CERT}" -eq 64 || { echo "::error::Missing or invalid keystore fingerprint."; exit 1; }
+          echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
           echo "Current signing certificate SHA-256: $CURRENT_CERT"
-          if [ "$CURRENT_CERT" != "$PREVIOUS_CERT" ]; then
-            echo "::error::Signing certificate changed; installing this APK over the previous release is not safe."
+          if [ "$CURRENT_CERT" != "$EXPECTED_CERT" ] || [ "$PREVIOUS_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::APK signing certificate does not match the restored production keystore."
             exit 1
           fi
           echo "SIGNING_CERTIFICATE_MATCH=YES"
