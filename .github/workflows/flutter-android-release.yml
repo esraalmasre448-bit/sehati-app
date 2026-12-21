@@ -210,6 +210,8 @@ jobs:
           source = path.read_text()
           mirrors = [
               'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }',
+              'maven { url = uri("https://repo.huaweicloud.com/repository/maven/") }',
+              'maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/") }',
               'maven { url = uri("https://maven.wso2.org/nexus/content/repositories/central/") }',
               'maven { url = uri("https://maven.aliyun.com/repository/google") }',
               'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }',
@@ -270,6 +272,24 @@ jobs:
           path.write_text(source)
           print(f"Configured pluginManagement and {len(matches)} Gradle repository blocks with Maven mirrors.")
           PY
+      - name: Probe Maven Central mirrors
+        run: |
+          artifact="org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom"
+          available=0
+          for base in \
+            "https://maven-central.storage-download.googleapis.com/maven2" \
+            "https://repo.huaweicloud.com/repository/maven" \
+            "https://mirrors.cloud.tencent.com/nexus/repository/maven-public" \
+            "https://maven.wso2.org/nexus/content/repositories/central" \
+            "https://maven.aliyun.com/repository/public"; do
+            status=$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' "$base/$artifact" || printf '000')
+            echo "$base -> HTTP $status"
+            if [ "$status" = "200" ]; then available=1; fi
+          done
+          if [ "$available" -ne 1 ]; then
+            echo "::error::No configured Maven Central mirror can serve the Kotlin Gradle plugin BOM."
+            exit 1
+          fi
       - name: Extract original specialty artwork
         run: |
           mkdir -p assets/specialties
