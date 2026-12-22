@@ -624,3 +624,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - **Tests:** no feature-specific test or CI run has passed yet in this work batch. Must run `flutter pub get`, `flutter analyze`, `flutter test`, signed Android workflow, and authenticated API tests for presign/complete/download/delete/share authorization.
 - **Blocked / device checks:** S3 live upload/download is blocked until storage is configured; API routes requiring an authenticated session were not exercised in this batch. Camera capture requires physical Android and iOS device verification. iOS camera usage-description configuration still needs confirmation in the iOS build pipeline.
 - **Release:** no new APK or green workflow link is available yet.
+
+
+### Medical-file replacement cleanup handling — 2026-12-22
+
+- Commit: `bf007f13b74628ecc0f56c3d3a0475e17ff0f675`.
+- After the replacement upload is completed, failure to delete the previous file is now reported as a partial cleanup outcome rather than a failed replacement; the list reloads so the newly committed file is visible and the old file can be removed separately.
+- Validation observed for release run `51068018417`: Flutter analyze and test step passed; signed APK build and same-key upgrade verification are still running.
+- Validation observed for Android check run `51068018429`: analyze and widget tests passed; APK build is still running.
+- This is not feature completion. Authenticated API authorization tests, live storage configuration, physical camera tests, and iOS camera usage-description validation remain outstanding.
