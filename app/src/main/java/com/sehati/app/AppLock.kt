@@ -66,7 +66,7 @@ object AppLockStore {
     fun setBio(c: Context, v: Boolean) { secure(c).edit().putBoolean("bio", v).apply() }
     fun resetFails(c: Context) { secure(c).edit().putInt("fails", 0).apply() }
     fun clear(c: Context) {
-        secure(c).edit().clear().commit()
+        try { secure(c).edit().clear().commit() } catch (_: Exception) { /* Keystore may be unavailable. */ }
         legacy(c).edit().clear().commit()
     }
     fun maxFails(): Int = MAX_FAILS
@@ -92,11 +92,12 @@ object AppLockStore {
         require(validCode(code)) { "PIN must contain 4–32 characters." }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val prefs = secure(c)
+        val biometricWasEnabled = prefs.getBoolean("bio", legacy(c).getBoolean("bio", false))
         val saved = prefs.edit()
             .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("hash", Base64.encodeToString(derive(code, salt), Base64.NO_WRAP))
             .putInt("fails", 0)
-            .putBoolean("bio", false)
+            .putBoolean("bio", biometricWasEnabled)
             .commit()
         check(saved) { "Could not securely save the app lock." }
     }
@@ -268,7 +269,17 @@ fun AppLockSection() {
                     Text("فتح بالبصمة", color = BText, modifier = Modifier.weight(1f))
                     Switch(
                         checked = bio,
-                        onCheckedChange = { bio = it; AppLockStore.setBio(ctx, it) },
+                        onCheckedChange = { value ->
+                            if (value) {
+                                askBiometric(ctx, {
+                                    AppLockStore.setBio(ctx, true)
+                                    bio = true
+                                }) { err = it }
+                            } else {
+                                AppLockStore.setBio(ctx, false)
+                                bio = false
+                            }
+                        },
                         colors = SwitchDefaults.colors(checkedTrackColor = BRed)
                     )
                 }
@@ -301,7 +312,6 @@ fun AppLockSection() {
                     else if (a != b) err = "الرمزان غير متطابقين"
                     else {
                         AppLockStore.set(ctx, a)
-                        if (!enabled && canBio) { bio = true; AppLockStore.setBio(ctx, true) }
                         enabled = true
                         dialog = ""
                     }
