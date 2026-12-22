@@ -101,31 +101,35 @@ object AppLockStore {
         check(saved) { "Could not securely save the app lock." }
     }
 
-    private fun legacyCheck(c: Context, code: String): Boolean = try {
-        val old = legacy(c)
-        val saltText = old.getString("salt", null) ?: return false
-        val expectedText = old.getString("hash", null) ?: return false
-        val spec = PBEKeySpec(code.toCharArray(), Base64.decode(saltText, Base64.NO_WRAP), 20_000, 256)
-        val actual = try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
-        } finally { spec.clearPassword() }
-        java.security.MessageDigest.isEqual(actual, Base64.decode(expectedText, Base64.NO_WRAP))
-    } catch (_: Exception) { false }
+    private fun legacyCheck(c: Context, code: String): Boolean {
+        return try {
+            val old = legacy(c)
+            val saltText = old.getString("salt", null) ?: return false
+            val expectedText = old.getString("hash", null) ?: return false
+            val spec = PBEKeySpec(code.toCharArray(), Base64.decode(saltText, Base64.NO_WRAP), 20_000, 256)
+            val actual = try {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+            } finally { spec.clearPassword() }
+            java.security.MessageDigest.isEqual(actual, Base64.decode(expectedText, Base64.NO_WRAP))
+        } catch (_: Exception) { false }
+    }
 
-    fun check(c: Context, code: String): Boolean = try {
-        val prefs = secure(c)
-        if (prefs.getInt("fails", 0) >= MAX_FAILS) return false
-        val saltText = prefs.getString("salt", null)
-        val hashText = prefs.getString("hash", null)
-        if (saltText != null && hashText != null) {
-            val actual = derive(code, Base64.decode(saltText, Base64.NO_WRAP))
-            java.security.MessageDigest.isEqual(actual, Base64.decode(hashText, Base64.NO_WRAP))
-        } else if (legacyCheck(c, code)) {
-            // Upgrade an existing installation's weaker legacy hash after a valid PIN entry.
-            set(c, code)
-            true
-        } else false
-    } catch (_: Exception) { false }
+    fun check(c: Context, code: String): Boolean {
+        return try {
+            val prefs = secure(c)
+            if (prefs.getInt("fails", 0) >= MAX_FAILS) return false
+            val saltText = prefs.getString("salt", null)
+            val hashText = prefs.getString("hash", null)
+            if (saltText != null && hashText != null) {
+                val actual = derive(code, Base64.decode(saltText, Base64.NO_WRAP))
+                java.security.MessageDigest.isEqual(actual, Base64.decode(hashText, Base64.NO_WRAP))
+            } else if (legacyCheck(c, code)) {
+                // Upgrade an existing installation's weaker legacy hash after a valid PIN entry.
+                set(c, code)
+                true
+            } else false
+        } catch (_: Exception) { false }
+    }
 
     fun validCode(code: String): Boolean = code.length in 4..32
 
