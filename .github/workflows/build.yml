@@ -46,7 +46,7 @@ jobs:
           test -s app/sehati.keystore
       - name: Verify approved production keystore identity
         env:
-          EXPECTED_CERT_SHA256: 1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af
+          EXPECTED_CERT_SHA256: a4ee82bad6ab591f206de1024d27a1fabe0cfd508475aee10b9524ff22c38f8c
         run: |
           keytool -list -keystore app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati >/dev/null
           ACTUAL_CERT_SHA256="$(keytool -list -v -keystore app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
