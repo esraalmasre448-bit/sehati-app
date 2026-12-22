@@ -64,7 +64,9 @@ object AppLockStore {
     } catch (_: Exception) { false }
 
     fun setBio(c: Context, v: Boolean) { secure(c).edit().putBoolean("bio", v).apply() }
-    fun resetFails(c: Context) { secure(c).edit().putInt("fails", 0).apply() }
+    fun resetFails(c: Context) {
+        try { secure(c).edit().putInt("fails", 0).commit() } catch (_: Exception) { /* Keep the lock closed if secure state is unavailable. */ }
+    }
     fun clear(c: Context) {
         try { secure(c).edit().clear().commit() } catch (_: Exception) { /* Keystore may be unavailable. */ }
         legacy(c).edit().clear().commit()
@@ -72,10 +74,14 @@ object AppLockStore {
     fun maxFails(): Int = MAX_FAILS
 
     fun addFail(c: Context): Int {
-        val prefs = secure(c)
-        val n = (prefs.getInt("fails", 0) + 1).coerceAtMost(MAX_FAILS)
-        prefs.edit().putInt("fails", n).commit()
-        return n
+        return try {
+            val prefs = secure(c)
+            val n = (prefs.getInt("fails", 0) + 1).coerceAtMost(MAX_FAILS)
+            if (!prefs.edit().putInt("fails", n).commit()) MAX_FAILS else n
+        } catch (_: Exception) {
+            // Storage errors must never grant access; force the existing sign-out path.
+            MAX_FAILS
+        }
     }
 
     private fun derive(code: String, salt: ByteArray): ByteArray {
