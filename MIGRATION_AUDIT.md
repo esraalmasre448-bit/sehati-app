@@ -46,7 +46,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
 | PatientVisitSummary.kt | visit_summary_page.dart; account-scoped encrypted local draft restore/autosave/clear | جزئي — local secure-storage behavior still needs physical-device verification |
 | PatientsUi.kt | patient_pages.dart | جزئي |
-| Photo.kt | medical_files_page.dart / file_picker | جزئي — image/document selection and family ownership exist; camera capture and S3 upload/download need device/storage verification |
+| Photo.kt | medical_files_page.dart / image_picker + file_picker | جزئي — camera capture and replacement UI flows added; file selection, family ownership, signed upload/download and sharing exist. S3 remains blocked until configured; API authorization/503 integration checks and physical camera test are pending |
 | Prescriptions.kt | patient prescriptions / doctor clinical actions | جزئي |
 | Privacy.kt | privacy information page and authenticated account deletion/anonymization flow | جزئي — granular consent, export, retention policy review and storage-backed deletion tests remain |
 | PushNotifications.kt | central PostgreSQL notifications + authenticated SSE stream; mobile foreground client integration and OS background transport remain | جزئي — server-side no-Firebase stream is implemented; SSE cannot wake a terminated app |
@@ -612,3 +612,15 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Registered `assets/specialties_3d/` in `pubspec.yaml`.
 - Added an Android CI guard that fails if any of the 13 required PNGs is missing.
 - Changes are committed on the migration branch. Flutter analyze/tests for this exact asset-wiring revision and the new signed APK have not yet been confirmed. The standalone Android check workflow continues to report zero jobs; no new APK or new signing fingerprint is claimed.
+
+
+## Latest feature work — medical files (Kotlin to Flutter)
+
+- **Status:** جزئي (not declared complete).
+- **Branch:** `migration/ios-flutter-bootstrap` only.
+- **Changes:** added `image_picker` dependency; added camera-vs-file source chooser; added medical file replacement flow that uploads and completes the replacement before requesting deletion of the old file; added Android CAMERA permission to the signed-release runner generation step.
+- **Files changed:** `flutter_app/pubspec.yaml`, `flutter_app/lib/features/patient/medical_files_page.dart`, `.github/workflows/flutter-android-release.yml`.
+- **Commits:** `6e79a9e481808d58cff87454ea53d18c19735e10`, `5197813316425b917257abf7d0093dedf579c32f`, `96e169cb8f9d92cebe08387677f94f6bb84f49a7`.
+- **Tests:** no feature-specific test or CI run has passed yet in this work batch. Must run `flutter pub get`, `flutter analyze`, `flutter test`, signed Android workflow, and authenticated API tests for presign/complete/download/delete/share authorization.
+- **Blocked / device checks:** S3 live upload/download is blocked until storage is configured; API routes requiring an authenticated session were not exercised in this batch. Camera capture requires physical Android and iOS device verification. iOS camera usage-description configuration still needs confirmation in the iOS build pipeline.
+- **Release:** no new APK or green workflow link is available yet.
