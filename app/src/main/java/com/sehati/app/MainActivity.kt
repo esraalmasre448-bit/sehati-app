@@ -177,13 +177,13 @@ fun App() {
     var locked by remember { mutableStateOf(AppLockStore.enabled(ctx) && auth.currentUser != null) }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        var away = 0L
-        val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_STOP) away = System.currentTimeMillis()
-            if (e == Lifecycle.Event.ON_START && away != 0L) {
-                if (AppLockStore.enabled(ctx) && auth.currentUser != null &&
-                    System.currentTimeMillis() - away > 30_000L
-                ) locked = true
+        val obs = LifecycleEventObserver { _, event ->
+            // Match Flutter's fail-closed lifecycle policy: cover protected UI as soon
+            // as the activity is paused/stopped, not only after a 30-second grace period.
+            if ((event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) &&
+                AppLockStore.enabled(ctx) && auth.currentUser != null
+            ) {
+                locked = true
             }
         }
         owner.lifecycle.addObserver(obs)
