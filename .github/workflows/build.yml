@@ -1,4 +1,5 @@
 name: Kotlin Android release
+# Build trigger: verify the approved December 21 production signing certificate.
 
 on:
   workflow_dispatch:
