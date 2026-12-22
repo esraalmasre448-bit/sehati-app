@@ -150,9 +150,20 @@ class _MedicalFilesPageState extends State<MedicalFilesPage>{
    final signed=await api.post('/api/v1/medical-files/presign',body:{'fileName':replacement.name,'mimeType':mime,'sizeBytes':replacement.bytes.length,'category':'medical',if(familyId!=null)'familyMemberId':familyId});
    await api.putBytes(signed['uploadUrl'].toString(),replacement.bytes,mime);
    await api.post('/api/v1/medical-files/${signed['uploadId']}/complete');
-   // Keep the old object until the replacement has been fully committed.
-   await api.delete('/api/v1/medical-files/${oldFile['id']}');
-   if(mounted){setState(()=>message='تم استبدال الملف بنجاح.');reload();}
+   // The replacement is committed. Deleting the old file is a separate API
+   // operation, so report a partial outcome accurately if that cleanup fails.
+   var oldFileDeleted=true;
+   try {
+    await api.delete('/api/v1/medical-files/${oldFile['id']}');
+   } catch (_) {
+    oldFileDeleted=false;
+   }
+   if(mounted){
+    setState(()=>message=oldFileDeleted
+      ?'تم استبدال الملف بنجاح.'
+      :'تم حفظ الملف البديل، لكن تعذر حذف النسخة القديمة. يمكنك حذفها لاحقاً.');
+    reload();
+   }
   }on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
   on FormatException catch(e){if(mounted)setState(()=>message=e.message.toString());}
   catch(_){if(mounted)setState(()=>message='تعذر استبدال الملف.');}
