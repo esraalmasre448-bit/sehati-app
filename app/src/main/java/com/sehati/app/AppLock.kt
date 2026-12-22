@@ -2,11 +2,13 @@ package com.sehati.app
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
-import android.os.CancellationSignal
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,87 +31,151 @@ import javax.crypto.spec.PBEKeySpec
 
 /** تخزين رمز القفل على الجوال فقط، مشفّراً (لا يُخزَّن الرمز نفسه). */
 object AppLockStore {
-    private const val FILE = "applock"
+    private const val FILE = "applock_secure_v2"
+    private const val LEGACY_FILE = "applock"
     private const val MAX_FAILS = 5
+    private const val ITERATIONS = 120_000
+    private const val KEY_BITS = 256
 
-    private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun legacy(c: Context) = c.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
 
-    fun enabled(c: Context): Boolean = p(c).getString("hash", null) != null
-    fun bioOn(c: Context): Boolean = p(c).getBoolean("bio", false)
-    fun setBio(c: Context, v: Boolean) { p(c).edit().putBoolean("bio", v).apply() }
-    fun resetFails(c: Context) { p(c).edit().putInt("fails", 0).apply() }
-    fun clear(c: Context) { p(c).edit().clear().apply() }
+    private fun secure(c: Context): android.content.SharedPreferences {
+        val masterKey = androidx.security.crypto.MasterKey.Builder(c)
+            .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        return androidx.security.crypto.EncryptedSharedPreferences.create(
+            c,
+            FILE,
+            masterKey,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
+
+    fun enabled(c: Context): Boolean = try {
+        secure(c).getString("hash", null) != null || legacy(c).getString("hash", null) != null
+    } catch (_: Exception) {
+        // Fail closed if Android Keystore cannot read the protected lock state.
+        true
+    }
+
+    fun bioOn(c: Context): Boolean = try {
+        secure(c).getBoolean("bio", legacy(c).getBoolean("bio", false))
+    } catch (_: Exception) { false }
+
+    fun setBio(c: Context, v: Boolean) { secure(c).edit().putBoolean("bio", v).apply() }
+    fun resetFails(c: Context) { secure(c).edit().putInt("fails", 0).apply() }
+    fun clear(c: Context) {
+        secure(c).edit().clear().commit()
+        legacy(c).edit().clear().commit()
+    }
     fun maxFails(): Int = MAX_FAILS
 
     fun addFail(c: Context): Int {
-        val n = p(c).getInt("fails", 0) + 1
-        p(c).edit().putInt("fails", n).apply()
+        val prefs = secure(c)
+        val n = (prefs.getInt("fails", 0) + 1).coerceAtMost(MAX_FAILS)
+        prefs.edit().putInt("fails", n).commit()
         return n
     }
 
-    private fun hash(code: String, salt: ByteArray): String {
-        val spec = PBEKeySpec(code.toCharArray(), salt, 20000, 256)
-        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
-        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+    private fun derive(code: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(code.toCharArray(), salt, ITERATIONS, KEY_BITS)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
     }
 
     fun set(c: Context, code: String) {
-        val salt = ByteArray(16)
-        SecureRandom().nextBytes(salt)
-        p(c).edit()
+        require(validCode(code)) { "PIN must contain 4–32 characters." }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val prefs = secure(c)
+        val saved = prefs.edit()
             .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-            .putString("hash", hash(code, salt))
+            .putString("hash", Base64.encodeToString(derive(code, salt), Base64.NO_WRAP))
             .putInt("fails", 0)
-            .apply()
+            .putBoolean("bio", false)
+            .commit()
+        check(saved) { "Could not securely save the app lock." }
     }
 
-    fun check(c: Context, code: String): Boolean {
-        val s = p(c).getString("salt", null) ?: return false
-        val h = p(c).getString("hash", null) ?: return false
-        return hash(code, Base64.decode(s, Base64.NO_WRAP)) == h
-    }
+    private fun legacyCheck(c: Context, code: String): Boolean = try {
+        val old = legacy(c)
+        val saltText = old.getString("salt", null) ?: return false
+        val expectedText = old.getString("hash", null) ?: return false
+        val spec = PBEKeySpec(code.toCharArray(), Base64.decode(saltText, Base64.NO_WRAP), 20_000, 256)
+        val actual = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+        } finally { spec.clearPassword() }
+        java.security.MessageDigest.isEqual(actual, Base64.decode(expectedText, Base64.NO_WRAP))
+    } catch (_: Exception) { false }
+
+    fun check(c: Context, code: String): Boolean = try {
+        val prefs = secure(c)
+        if (prefs.getInt("fails", 0) >= MAX_FAILS) return false
+        val saltText = prefs.getString("salt", null)
+        val hashText = prefs.getString("hash", null)
+        if (saltText != null && hashText != null) {
+            val actual = derive(code, Base64.decode(saltText, Base64.NO_WRAP))
+            java.security.MessageDigest.isEqual(actual, Base64.decode(hashText, Base64.NO_WRAP))
+        } else if (legacyCheck(c, code)) {
+            // Upgrade an existing installation's weaker legacy hash after a valid PIN entry.
+            set(c, code)
+            true
+        } else false
+    } catch (_: Exception) { false }
 
     fun validCode(code: String): Boolean = code.length in 4..32
 
-    /** البصمة تتطلب أندرويد 9 فأعلى وجهازاً فيه مستشعر بصمة. */
+    /** Android biometric prompt; retain PIN fallback on unsupported devices. */
     fun bioAvailable(c: Context): Boolean {
-        if (Build.VERSION.SDK_INT < 28) return false
-        if (!c.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) return false
-        // لا نعرض زر البصمة إلا إذا كانت هناك بصمة مسجّلة فعلاً على الجهاز.
         return try {
-            val fm = c.getSystemService(android.hardware.fingerprint.FingerprintManager::class.java)
-            fm?.hasEnrolledFingerprints() == true
-        } catch (e: Exception) {
-            // عند تعذّر التأكد من البصمة نُخفي الخيار، ويبقى رمز القفل متاحاً دائماً.
-            false
-        }
+            androidx.biometric.BiometricManager.from(c).canAuthenticate(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+            ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+        } catch (_: Exception) { false }
     }
 }
 
 fun askBiometric(c: Context, onOk: () -> Unit, onMsg: (String) -> Unit) {
-    if (Build.VERSION.SDK_INT < 28) return
+    val activity = c as? FragmentActivity
+    if (activity == null || !AppLockStore.bioAvailable(c)) {
+        onMsg("التحقق الحيوي غير متاح، استخدم الرمز")
+        return
+    }
     try {
-        val exec = c.mainExecutor
-        val prompt = BiometricPrompt.Builder(c)
-            .setTitle("فتح التطبيق")
-            .setNegativeButton("استخدام الرمز", exec) { _, _ -> }
-            .build()
-        prompt.authenticate(
-            CancellationSignal(), exec,
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(c),
             object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    AppLockStore.resetFails(c)
                     onOk()
                 }
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                    if (errorCode != 13 && errorCode != 10 && errorCode != 5) {
-                        onMsg("تعذر استخدام البصمة، استخدم الرمز")
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                        errorCode != BiometricPrompt.ERROR_CANCELED) {
+                        onMsg("تعذر التحقق الحيوي، استخدم الرمز")
                     }
+                }
+                override fun onAuthenticationFailed() {
+                    onMsg("لم يتم التعرف، حاول مرة أخرى أو استخدم الرمز")
                 }
             }
         )
-    } catch (e: Exception) {
-        onMsg("تعذر استخدام البصمة، استخدم الرمز")
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle("فتح التطبيق")
+                .setSubtitle("تحقق من هويتك للمتابعة")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                .setNegativeButtonText("استخدام الرمز")
+                .build()
+        )
+    } catch (_: Exception) {
+        onMsg("تعذر استخدام التحقق الحيوي، استخدم الرمز")
     }
 }
 
