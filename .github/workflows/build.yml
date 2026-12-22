@@ -44,10 +44,18 @@ jobs:
         run: |
           printf '%s' "$KS_B64" | tr -d ' \t\r\n"' | base64 -d > app/sehati.keystore
           test -s app/sehati.keystore
-      - name: Verify production keystore identity
+      - name: Verify approved production keystore identity
+        env:
+          EXPECTED_CERT_SHA256: 1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af
         run: |
           keytool -list -keystore app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati >/dev/null
-          keytool -list -v -keystore app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | grep 'SHA256:'
+          ACTUAL_CERT_SHA256="$(keytool -list -v -keystore app/sehati.keystore -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          EXPECTED_CERT_SHA256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':')"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Restored keystore certificate does not match the user-approved production signing key."
+            exit 1
+          fi
+          echo "Approved production signing certificate verified: $ACTUAL_CERT_SHA256"
       - name: Validate and write google-services.json
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
