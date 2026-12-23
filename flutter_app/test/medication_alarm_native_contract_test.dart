@@ -19,6 +19,10 @@ void main() {
     expect(source, contains('FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED'));
     expect(source, contains('setFullScreenIntent'));
     expect(source, contains('ACTION_DISMISS_RINGING'));
+    expect(source, contains('medication_local_reminders'));
+    expect(source, contains('medication_dose_log'));
+    expect(source, contains('legacyThreeFieldPlan'));
+    expect(source, contains('migrateLegacyDoseLog'));
     expect(source, isNot(contains('zonedSchedule')));
     expect(source, isNot(contains('FirebaseFirestore')));
     expect(source, isNot(contains('http.get')));
