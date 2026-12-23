@@ -22,7 +22,7 @@ class ApiClient {
   Future<Map<String,dynamic>> post(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('POST',path,body:body,auth:auth);
   Future<Map<String,dynamic>> put(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PUT',path,body:body,auth:auth);
   Future<Map<String,dynamic>> patch(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('PATCH',path,body:body,auth:auth);
-  Future<Map<String,dynamic>> delete(String path,{Map<String,dynamic>? body,bool auth=true})=>_send('DELETE',path,body:body,auth:auth);
+  Future<Map<String,dynamic>> delete(String path,{Map<String,dynamic>? body,Map<String,String>? query,bool auth=true})=>_send('DELETE',path,query:query,body:body,auth:auth);
   Future<void> putBytes(String url,List<int> bytes,String mimeType)async{
     final uri=Uri.tryParse(url);
     if(uri==null||uri.scheme!='https'||uri.host.isEmpty)throw const ApiException(400,'INVALID_UPLOAD_URL','رابط رفع الملف غير آمن.');
