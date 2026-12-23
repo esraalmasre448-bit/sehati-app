@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - migration/ios-flutter-bootstrap
   pull_request:
     branches:
@@ -110,6 +111,16 @@ jobs:
                   </receiver>
           """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
+          required_manifest_entries = (
+              'android.permission.USE_FULL_SCREEN_INTENT',
+              'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
+              'android:showWhenLocked="true"',
+              'android:turnScreenOn="true"',
+              'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver',
+          )
+          missing = [entry for entry in required_manifest_entries if entry not in text]
+          if missing:
+              raise SystemExit(f"Medication alarm manifest entries missing: {missing}")
           path.write_text(text)
           main_activity = Path("android/app/src/main/kotlin/com/sehati/app/MainActivity.kt")
           candidates = list(Path("android/app/src/main").rglob("MainActivity.kt"))
