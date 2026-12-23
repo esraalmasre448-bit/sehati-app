@@ -1,4 +1,4 @@
-import 'dart:async';
+import '../../core/notifications/notification_session_host.dart';
 import 'package:flutter/material.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
@@ -43,7 +43,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
  late Future<List<Map<String,dynamic>>> future;
  StreamSubscription<Map<String,dynamic>>? _events;
  final List<Map<String,dynamic>> _liveEvents=[];
- @override void initState(){super.initState();future=_load();_events=SehatiData.notificationEvents().listen(_receive);}
+ @override void initState(){super.initState();future=_load();_events=notificationEventHub.events.listen(_receive);}
  Future<List<Map<String,dynamic>>> _load()async{final rows=await SehatiData.notifications().first;for(final n in rows){final data=n['data'];if(n['readAt']==null&&data is Map&&data['soundKey']=='booking_accepted'){BookingSoundCues.playNotificationOnce((n['id']??'').toString(),'booking_accepted');}}return rows;}
  void _receive(Map<String,dynamic> item){
   if(item['_event']=='ready'){
