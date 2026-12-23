@@ -170,7 +170,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
         backgroundColor: pageBackground,
         foregroundColor: primaryText,
         elevation: 0,
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('طريق صحتي', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: accent)),
           Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: mutedText)),
         ]),
@@ -272,14 +272,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
           children: [
             if (filter == 'nearby' && nearbyOrder.isEmpty && !locating)
-              const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد عيادات قريبة مسجلة بموقع جغرافي حالياً.',
+              Padding(padding: const EdgeInsets.all(14), child: Text('لا توجد عيادات قريبة مسجلة بموقع جغرافي حالياً.',
                 textAlign: TextAlign.center, style: TextStyle(color: mutedText))),
             if (filter == 'popular' && popularLoaded && shown.isEmpty)
-              const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد طلبات حجز مسجلة بعد.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+              Padding(padding: const EdgeInsets.all(14), child: Text('لا توجد طلبات حجز مسجلة بعد.',
+                textAlign: TextAlign.center, style: TextStyle(color: mutedText))),
             if (shown.isEmpty && query.isNotEmpty)
-              const Padding(padding: EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+              Padding(padding: const EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
+                textAlign: TextAlign.center, style: TextStyle(color: mutedText))),
             _SpecialtyRows(items: shown, selected: specialty,
               onPick: (name) {
                 final chosen = name == 'كلية' ? 'الكلى والمسالك' : name;
@@ -288,7 +288,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
               }),
             const SizedBox(height: 12),
             Row(children: [
-              const Expanded(child: Divider(color: Color(0xffe1d9ef))),
+              Expanded(child: Divider(color: edge)),
               Text(specialty.isEmpty ? 'الأطباء المعتمدون' : 'أطباء تخصص $specialty',
                 style: TextStyle(color: accent, fontWeight: FontWeight.w900)),
               const Expanded(child: Divider(color: Color(0xffe1d9ef))),
@@ -296,18 +296,18 @@ class _DoctorsPageState extends State<DoctorsPage> {
             StreamBuilder(
               stream: SehatiData.doctors(query: search.text, specialty: specialty),
               builder: (context, snapshot) {
-                if (snapshot.hasError) return const Padding(padding: EdgeInsets.all(18),
-                  child: Center(child: Text('تعذر تحميل دليل الأطباء.', style: TextStyle(color: Color(0xff716982)))));
-                if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(18),
-                  child: Center(child: CircularProgressIndicator(color: Color(0xff6c3fc5))));
+                if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(18),
+                  child: Center(child: Text('تعذر تحميل دليل الأطباء.', style: TextStyle(color: mutedText))));
+                if (!snapshot.hasData) return Padding(padding: const EdgeInsets.all(18),
+                  child: Center(child: CircularProgressIndicator(color: accent)));
                 final doctors = List<Map<String,dynamic>>.from(snapshot.data!);
                 if (nearbyMode && currentPosition != null) {
                   doctors.removeWhere((d) => double.tryParse('${d['latitude'] ?? ''}') == null ||
                     double.tryParse('${d['longitude'] ?? ''}') == null);
                   doctors.sort((a,b) => _distanceTo(a).compareTo(_distanceTo(b)));
                 }
-                if (doctors.isEmpty) return const Padding(padding: EdgeInsets.all(18),
-                  child: Center(child: Text('لا توجد نتائج مطابقة حالياً.', style: TextStyle(color: Color(0xff716982)))));
+                if (doctors.isEmpty) return Padding(padding: const EdgeInsets.all(18),
+                  child: Center(child: Text('لا توجد نتائج مطابقة حالياً.', style: TextStyle(color: mutedText))));
                 return Column(children: doctors.map<Widget>((doctor) {
                   final distance = nearbyMode && currentPosition != null ? _distanceTo(doctor) : null;
                   final label = distance == null ? '' : distance < 1000
