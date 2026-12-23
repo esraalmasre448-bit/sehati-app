@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/branding/brand_identity.dart';
+import 'core/notifications/notification_session_host.dart';
 import 'features/security/app_lock.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
@@ -176,13 +177,20 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       final user = snapshot.data;
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
+      final userId = (user['id'] ?? '').toString();
+      Widget authenticatedChild;
       if (role == 'admin') {
-        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
+        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
+      } else if (role == 'doctor' || role == 'clinic') {
+        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: DoctorDashboardPage(userId: userId, onLogout: () async { await auth.logout(); _refresh(); }));
+      } else {
+        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
       }
-      if (role == 'doctor' || role == 'clinic') {
-        return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: DoctorDashboardPage(userId: (user['id']??'').toString(), onLogout: () async { await auth.logout(); _refresh(); }));
-      }
-      return AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
+      return NotificationSessionHost(
+        key: ValueKey('notification-session-$userId'),
+        userId: userId,
+        child: authenticatedChild,
+      );
     },
   );
 }
