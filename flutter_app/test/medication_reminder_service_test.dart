@@ -2,6 +2,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sehati_app/core/notifications/medication_reminder_service.dart';
 
 void main() {
+  test('Android medication reminders use alarm-grade full-screen notification settings', () {
+    final android = MedicationReminderService.alarmNotificationDetails.android!;
+    expect(MedicationReminderService.alarmScheduleMode, AndroidScheduleMode.exactAllowWhileIdle);
+    expect(android.channelId, 'sehati_medication_alarm_v2');
+    expect(android.importance, Importance.max);
+    expect(android.priority, Priority.max);
+    expect(android.category, AndroidNotificationCategory.alarm);
+    expect(android.audioAttributesUsage, AudioAttributesUsage.alarm);
+    expect(android.fullScreenIntent, isTrue);
+    expect(android.ongoing, isTrue);
+    expect(android.autoCancel, isFalse);
+    expect(android.visibility, NotificationVisibility.public);
+    expect(android.sound, isA<UriAndroidNotificationSound>());
+  });
+
   test('parses multiple unique 24-hour medication times', () {
     expect(
       MedicationReminderService.parseTimes('08:00, 14:30, 20:45'),
