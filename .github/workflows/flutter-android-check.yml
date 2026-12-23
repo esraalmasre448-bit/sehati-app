@@ -63,7 +63,7 @@ jobs:
           // Apply after Android plugins configure their compile tasks so every
           // JavaCompile/KotlinCompile pair (including Flutter plugins) targets JVM 17.
           gradle.projectsEvaluated {
-              subprojects {
+              rootProject.subprojects {
                   tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
                       sourceCompatibility = "17"
                       targetCompatibility = "17"
