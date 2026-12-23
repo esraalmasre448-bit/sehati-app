@@ -81,7 +81,9 @@ jobs:
           DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d "{\"name\":\"CI Doctor\",\"email\":\"ci-doctor@example.test\",\"phone\":\"0000000001\",\"password\":\"TestPassword123!\",\"accountType\":\"doctor\",\"specialtyId\":\"$SPECIALTY_ID\"}")
           DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
-          curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
+          BRANCH_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}')
+          BRANCH_ID=$(printf '%s' "$BRANCH_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).item.id")
+          test -n "$BRANCH_ID"
           curl -fsS http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN"
           SPECIALTY_COUNT=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items.length")
           test "$SPECIALTY_COUNT" -ge 83
@@ -95,7 +97,7 @@ jobs:
           EXPIRES=$(date -u -d '+30 days' +'%Y-%m-%dT%H:%M:%SZ')
           curl -fsS -X POST "http://localhost:8080/api/v1/admin/doctors/$DOCTOR_ID/subscription" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"planName\":\"CI Monthly\",\"amount\":10000,\"currency\":\"SYP\",\"expiresAt\":\"$EXPIRES\"}"
           BOOK_DATE=$(date -u -d tomorrow +'%Y-%m-%d')
-          BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\",\"note\":\"CI appointment\"}")
+          BOOKING=$(curl -fsS -X POST http://localhost:8080/api/v1/appointments -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$BOOK_DATE\",\"visitType\":\"CONSULTATION\",\"note\":\"CI appointment\"}")
           APPOINTMENT_ID=$(printf '%s' "$BOOKING" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).appointmentId")
           test -n "$APPOINTMENT_ID"
           curl -fsS -X PATCH "http://localhost:8080/api/v1/doctor/appointments/$APPOINTMENT_ID/status" -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"status":"confirmed"}'
