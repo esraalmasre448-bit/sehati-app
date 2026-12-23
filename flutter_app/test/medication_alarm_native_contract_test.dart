@@ -18,6 +18,7 @@ void main() {
     expect(source, contains('startForeground'));
     expect(source, contains('FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED'));
     expect(source, contains('setFullScreenIntent'));
+    expect(source, contains('POST_NOTIFICATIONS'));
     expect(source, contains('ACTION_DISMISS_RINGING'));
     expect(source, contains('medication_local_reminders'));
     expect(source, contains('medication_dose_log'));
