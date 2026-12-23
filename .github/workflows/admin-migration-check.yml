@@ -382,6 +382,22 @@ jobs:
           request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
           expect 200 "doctor reads issued prescriptions and lab requests"
           echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | any(.id == $rx and .kind == "rx") and any(.id == $lab and .kind == "lab")' >/dev/null
+          request DELETE "/api/v1/prescriptions/$RX_ID" "$PATIENT_TOKEN" ""
+          expect 200 "patient hides own prescription without deleting doctor's copy"
+          request GET /api/v1/prescriptions "$PATIENT_TOKEN" ""
+          expect 200 "patient prescription list after one-sided hide"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | all(.id != $rx) and any(.id == $lab)' >/dev/null
+          request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
+          expect 200 "doctor retains prescription hidden by patient"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" '.items | any(.id == $rx)' >/dev/null
+          request DELETE "/api/v1/doctor/prescriptions/$LAB_ID" "$DOCTOR_TOKEN" ""
+          expect 200 "doctor hides own lab request without deleting patient's copy"
+          request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
+          expect 200 "doctor list after one-sided hide"
+          echo "$RESPONSE" | jq -e --arg lab "$LAB_ID" '.items | all(.id != $lab)' >/dev/null
+          request GET /api/v1/prescriptions "$PATIENT_TOKEN" ""
+          expect 200 "patient retains lab request hidden by doctor"
+          echo "$RESPONSE" | jq -e --arg lab "$LAB_ID" '.items | any(.id == $lab)' >/dev/null
           request POST /api/v1/doctor/prescriptions "$PATIENT_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"$APPOINTMENT_ID\",\"kind\":\"lab\",\"documentText\":\"unauthorized\"}"
           expect 403 "deny patient creating doctor prescription"
           request POST /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" "{\"patientId\":\"$PATIENT_ID\",\"appointmentId\":\"00000000-0000-0000-0000-000000000000\",\"kind\":\"lab\",\"documentText\":\"invalid appointment\"}"
