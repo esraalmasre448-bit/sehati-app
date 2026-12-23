@@ -62,7 +62,7 @@ jobs:
           source += """
 
           gradle.projectsEvaluated {
-              subprojects {
+              rootProject.subprojects {
                   tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
                       sourceCompatibility = "17"
                       targetCompatibility = "17"
