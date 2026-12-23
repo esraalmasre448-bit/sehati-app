@@ -281,20 +281,34 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
   }
   Widget _navButton(int target, IconData icon, String label) {
     final active = index == target;
-    return Expanded(child: InkWell(
-      onTap: () => setState(() => index = target),
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 22, color: active
-          ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5))
-          : (Theme.of(context).brightness == Brightness.dark ? const Color(0xff8b9cc8) : const Color(0xff91899f))),
-        const SizedBox(height: 2),
-        Text(label, maxLines: 1, style: TextStyle(fontSize: target == 1 ? 8 : 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-          color: active
-            ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5))
-            : (Theme.of(context).brightness == Brightness.dark ? const Color(0xff8b9cc8) : const Color(0xff91899f))))),
-      ])),
-    ));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = isDark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5);
+    final inactiveColor = isDark ? const Color(0xff8b9cc8) : const Color(0xff91899f);
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => index = target),
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          height: 58,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: active ? activeColor : inactiveColor),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: target == 1 ? 8 : 10,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                  color: active ? activeColor : inactiveColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
 }
