@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -19,7 +20,7 @@ class UnifiedPushNotificationService {
   static bool _notificationsReady = false;
 
   static Future<void> initialize() async {
-    if (_initialized) return;
+    if (!Platform.isAndroid || _initialized) return;
     _initialized = true;
     await _initializeLocalNotifications();
     await UnifiedPush.initialize(
@@ -40,6 +41,7 @@ class UnifiedPushNotificationService {
   }
 
   static Future<bool> registerWithDistributor(BuildContext context) async {
+    if (!Platform.isAndroid) return false;
     await initialize();
     final android = _notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
@@ -175,6 +177,7 @@ class UnifiedPushNotificationService {
   }
 
   static Future<void> unregister() async {
+    if (!Platform.isAndroid) return;
     try {
       await _api.delete('/api/v1/notifications/push-registration');
     } catch (_) {}
