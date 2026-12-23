@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/branding/brand_identity.dart';
 import 'core/notifications/notification_session_host.dart';
+import 'core/notifications/unifiedpush_notification_service.dart';
 import 'features/security/app_lock.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
@@ -19,8 +20,10 @@ import 'features/patient/visit_summary_page.dart';
 import 'features/patient/emergency_page.dart';
 import 'features/patient/patient_services_page.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await UnifiedPushNotificationService.initialize();
+  if (args.contains('--unifiedpush-bg')) return;
   await AppThemeController.instance.load();
   runApp(const SehatiApp());
 }
@@ -164,6 +167,12 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
 
   void _refresh() => setState(() => session = _loadSession());
 
+  Future<void> _logout() async {
+    await UnifiedPushNotificationService.unregister();
+    await auth.logout();
+    _refresh();
+  }
+
   @override
   void dispose() { api.close(); super.dispose(); }
 
@@ -180,14 +189,14 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       final userId = (user['id'] ?? '').toString();
       late final Widget dashboard;
       if (role == 'admin') {
-        dashboard = AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); });
+        dashboard = AdminDashboardPage(onLogout: _logout);
       } else if (role == 'doctor' || role == 'clinic') {
         dashboard = DoctorDashboardPage(userId: userId, onLogout: () async { await auth.logout(); _refresh(); });
       } else {
         dashboard = SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); });
       }
       return AppLockGate(
-        onMaxAttempts: () async { await auth.logout(); _refresh(); },
+        onMaxAttempts: _logout,
         child: NotificationSessionHost(
           key: ValueKey('notification-session-$userId'),
           userId: userId,
