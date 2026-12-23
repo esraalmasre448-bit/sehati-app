@@ -1,0 +1,21 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('native Android medication alarms are one-shot, offline and expiry bounded', () {
+    final source = File('tool/android_native/MedicationAlarmScheduler.kt').readAsStringSync();
+    expect(source, contains('setExactAndAllowWhileIdle'));
+    expect(source, contains('scheduledDate.isAfter(LocalDate.parse(endDate))'));
+    expect(source, contains('add(Calendar.DAY_OF_YEAR, 1)'));
+    expect(source, contains('ACTION_BOOT_COMPLETED'));
+    expect(source, contains('ACTION_TIMEZONE_CHANGED'));
+    expect(source, contains('ACTION_DATE_CHANGED'));
+    expect(source, contains('ACTION_TAKEN'));
+    expect(source, contains('ACTION_SNOOZE'));
+    expect(source, contains('isLooping = true'));
+    expect(source, isNot(contains('zonedSchedule')));
+    expect(source, isNot(contains('FirebaseFirestore')));
+    expect(source, isNot(contains('http.get')));
+  });
+}
