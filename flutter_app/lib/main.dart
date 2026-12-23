@@ -162,9 +162,7 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
     if (await api.readAccessToken() == null) return null;
     try {
       final user = await auth.currentUser();
-      if (user != null) {
-        unawaited(UnifiedPushNotificationService.resumeForAuthenticatedSession());
-      }
+      unawaited(UnifiedPushNotificationService.resumeForAuthenticatedSession());
       return user;
     } on ApiException catch (e) {
       if (e.statusCode == 401) await api.clearSession();
