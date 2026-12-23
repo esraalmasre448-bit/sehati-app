@@ -84,6 +84,8 @@ jobs:
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
           <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
           """
           text = text.replace("<application", permissions + "\n    <application", 1)
           text = re.sub(r'android:allowBackup="[^"]+"', '', text)
@@ -128,6 +130,12 @@ jobs:
                   android:showWhenLocked="true"
                   android:turnScreenOn="true" />
           """
+          receivers += """
+              <service
+                  android:name="com.sehati.app.MedicationAlarmAudioService"
+                  android:exported="false"
+                  android:foregroundServiceType="systemExempted" />
+          """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           time_change_receiver = Path("android/app/src/main/java/com/dexterous/flutterlocalnotifications/MedicationAlarmTimeChangeReceiver.java")
           time_change_receiver.parent.mkdir(parents=True, exist_ok=True)
@@ -138,6 +146,10 @@ jobs:
               'android.intent.action.TIMEZONE_CHANGED',
               'android.intent.action.DATE_CHANGED',
               'android.permission.USE_FULL_SCREEN_INTENT',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
+              'com.sehati.app.MedicationAlarmAudioService',
+              'android:foregroundServiceType="systemExempted"',
               'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
               'android:showWhenLocked="true"',
               'android:turnScreenOn="true"',
