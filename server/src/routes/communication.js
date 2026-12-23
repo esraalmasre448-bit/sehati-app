@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { subscribeNotificationEvents } from '../services/notification_stream.js';
-import { isSafePushEndpoint } from '../services/notification_push.js';
+import { isSafePushEndpoint, notificationPushStatus, notificationPushPublicKey } from '../services/notification_push.js';
 const router=Router();
 router.use(requireAuth);
 
@@ -73,6 +73,9 @@ router.post('/conversations/:id/messages',async(req,res,next)=>{
  }catch(e){next(e);}
 });
 
+router.get('/notifications/push-config',async(_req,res)=>{
+ res.json({configured:notificationPushStatus().configured,vapidPublicKey:notificationPushPublicKey()});
+});
 router.put('/notifications/push-registration',async(req,res,next)=>{
  try{
   const endpoint=String(req.body?.endpoint||'');
