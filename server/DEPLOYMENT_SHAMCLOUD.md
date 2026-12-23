@@ -27,6 +27,7 @@ docker build -f server/Dockerfile -t sehati-api:release .
 - `JWT_ACCESS_SECRET` — قيمة عشوائية قوية بطول 32 بايت على الأقل.
 - `CORS_ORIGINS` — النطاقات المسموح بها فقط.
 - `PORT=8080`
+- `UNIFIEDPUSH_VAPID_SUBJECT`, `UNIFIEDPUSH_VAPID_PUBLIC_KEY`, `UNIFIEDPUSH_VAPID_PRIVATE_KEY` لتفعيل إشعارات Android عبر UnifiedPush؛ ولّد الزوج مرة واحدة عبر `web-push generate-vapid-keys --json` واحفظ المفتاح الخاص في مدير الأسرار فقط.
 - `PGSSLMODE=require` إذا كانت قاعدة البيانات تتطلب TLS.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` لاستعادة كلمة المرور.
 - `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` وحقول S3 الاختيارية لملفات المرضى.
@@ -35,7 +36,7 @@ docker build -f server/Dockerfile -t sehati-api:release .
 
 ## قاعدة البيانات
 
-قبل تشغيل API، أنشئ قاعدة PostgreSQL 15+، ثم طبّق migrations بالترتيب من `database/migrations/001_...` حتى `008_...` مع إيقاف التنفيذ عند أول خطأ. خذ نسخة احتياطية قبل أي ترقية. لا تعِد تطبيق ملفات migrations يدوياً على قاعدة حية دون مراجعة سجل الترحيلات.
+قبل تشغيل API، أنشئ قاعدة PostgreSQL 15+، ثم طبّق جميع ملفات migrations الموجودة في `database/migrations/` بالترتيب الرقمي مع إيقاف التنفيذ عند أول خطأ؛ يتضمن النقل الحالي migration رقم 027 لاشتراكات UnifiedPush. خذ نسخة احتياطية قبل أي ترقية. لا تعِد تطبيق ملفات migrations يدوياً على قاعدة حية دون مراجعة سجل الترحيلات.
 
 ## فحص النشر
 
@@ -58,3 +59,8 @@ curl -fsS https://YOUR_API_DOMAIN/healthz
 
 - [Sham Cloud — Cloud Infrastructure](https://shamcloud.sy/)
 - [شروط خدمة Mijad / Sham Cloud](https://shamcloud.sy/en/blogs/tos)
+
+
+## إشعارات Android دون Firebase
+
+يظل SSE هو مسار الإشعارات أثناء فتح التطبيق. للتوصيل بالخلفية، يجب تثبيت موزّع UnifiedPush مثل ntfy على Android. وبما أن المطلوب عدم استخدام FCM، استخدم نسخة ntfy من F-Droid (التي لا تتضمن Firebase) واسمح لها بالعمل في الخلفية واستثنها من تحسين البطارية عند الحاجة. بعدها اختر ntfy كموزّع من داخل تطبيق صحتي. يجب ضبط متغيرات VAPID الثلاثة أعلاه في ملف أسرار الخادم قبل أن تصبح الإشعارات الخلفية فعالة. لا تُضف مفاتيح VAPID إلى Git أو Flutter.
