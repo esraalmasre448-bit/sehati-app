@@ -328,6 +328,15 @@ jobs:
                   </intent-filter>
               </receiver>
           """
+          receivers += """
+              <activity
+                  android:name="com.sehati.app.MedicationAlarmActivity"
+                  android:exported="false"
+                  android:excludeFromRecents="true"
+                  android:launchMode="singleTop"
+                  android:showWhenLocked="true"
+                  android:turnScreenOn="true" />
+          """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           if "com.sehati.app.MedicationAlarmReceiver" not in text:
               raise SystemExit("Native medication alarm receivers are missing from AndroidManifest.xml")
