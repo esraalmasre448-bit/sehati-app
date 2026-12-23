@@ -230,6 +230,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
   static const titles = ['التخصصات الطبية', 'الأطباء القريبين', 'الرئيسية', 'مواعيدي', 'حسابي'];
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pages = [
       DoctorsPage(onLogout: widget.onLogout),
       DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
@@ -253,8 +254,8 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       body: pages[index],
       floatingActionButton: FloatingActionButton(
         onPressed: () => setState(() => index = 2),
-        backgroundColor: const Color(0xff6c3fc5),
-        foregroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5),
+        foregroundColor: isDark ? const Color(0xff050b20) : Colors.white,
         elevation: 5,
         shape: const CircleBorder(),
         tooltip: 'الرئيسية',
@@ -262,7 +263,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
-        color: Colors.white,
+        color: isDark ? const Color(0xff080f27) : Colors.white,
         surfaceTintColor: Colors.transparent,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
@@ -284,10 +285,14 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       onTap: () => setState(() => index = target),
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 22, color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f)),
+        Icon(icon, size: 22, color: active
+          ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5))
+          : (Theme.of(context).brightness == Brightness.dark ? const Color(0xff8b9cc8) : const Color(0xff91899f))),
         const SizedBox(height: 2),
         Text(label, maxLines: 1, style: TextStyle(fontSize: target == 1 ? 8 : 10, fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-          color: active ? const Color(0xff6c3fc5) : const Color(0xff91899f))),
+          color: active
+            ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5))
+            : (Theme.of(context).brightness == Brightness.dark ? const Color(0xff8b9cc8) : const Color(0xff91899f))))),
       ])),
     ));
   }

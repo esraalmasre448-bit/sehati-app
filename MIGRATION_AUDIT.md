@@ -640,3 +640,11 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Root cause: the patient `Scaffold` has a `Drawer`, so `AppBar` automatically supplies its leading drawer button; the app also inserted a second manual `menu_rounded` action. Removed the redundant manual action and retained Flutter's standard single drawer control.
 - Added a widget test at a 360px viewport and 1.3 text scale. It asserts exactly one drawer menu control and no layout exception.
 - Pending: run CI for the new test, inspect tab-bar overlap on device-size layouts, and complete the exact specialty screen / 3D asset review against reference 78071.
+
+
+## Batch 0 follow-up — patient tab bar contrast and narrow-screen validation (2026-12-23)
+
+- The patient bottom bar and active/inactive tab colors previously remained white/purple regardless of app theme. They now use the dark neon palette in dark mode and preserve the existing purple/white palette in light mode.
+- The centered home action also uses the neon cyan accent in dark mode while retaining the purple light-mode appearance.
+- Expanded the 360px / 1.3 text-scale widget test to render the complete patient shell, including its bottom navigation, and assert the four tab labels remain present with no Flutter layout exception and only one drawer control.
+- This is a widget/layout assertion, not a substitute for a physical-device visual check at 360dp or the requested screenshot comparison.
