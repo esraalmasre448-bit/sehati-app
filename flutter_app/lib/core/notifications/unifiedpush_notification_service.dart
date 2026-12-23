@@ -21,7 +21,6 @@ class UnifiedPushNotificationService {
 
   static Future<void> initialize() async {
     if (!Platform.isAndroid || _initialized) return;
-    _initialized = true;
     await _initializeLocalNotifications();
     await UnifiedPush.initialize(
       onNewEndpoint: _onNewEndpoint,
@@ -29,6 +28,7 @@ class UnifiedPushNotificationService {
       onUnregistered: _onUnregistered,
       onMessage: _onMessage,
     );
+    _initialized = true;
   }
 
   static Future<void> _initializeLocalNotifications() async {
@@ -42,56 +42,69 @@ class UnifiedPushNotificationService {
 
   static Future<bool> registerWithDistributor(BuildContext context) async {
     if (!Platform.isAndroid) return false;
-    await initialize();
-    final android = _notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await android?.requestNotificationsPermission();
-    var available = await UnifiedPush.tryUseCurrentOrDefaultDistributor();
-    if (!available) {
-      final distributors = await UnifiedPush.getDistributors();
-      if (distributors.isEmpty) {
-        if (context.mounted) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(
-              content: Text('لتفعيل الإشعارات بالخلفية، ثبّت ntfy أو موزّع UnifiedPush متوافق أولاً.'),
-            ),
-          );
+    try {
+      await initialize();
+      var available = await UnifiedPush.tryUseCurrentOrDefaultDistributor();
+      if (!available) {
+        final distributors = await UnifiedPush.getDistributors();
+        if (distributors.isEmpty) {
+          if (context.mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(
+                content: Text('لتفعيل الإشعارات بالخلفية، ثبّت ntfy أو موزّع UnifiedPush متوافق أولاً.'),
+              ),
+            );
+          }
+          return false;
         }
-        return false;
-      }
-      if (!context.mounted) return false;
-      final selected = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('اختيار موزّع الإشعارات'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: distributors.map((distributor) => ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: Text(distributor, textDirection: TextDirection.ltr),
-              onTap: () => Navigator.pop(dialogContext, distributor),
-            )).toList(),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('لاحقاً'),
+        if (!context.mounted) return false;
+        final selected = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('اختيار موزّع الإشعارات'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: distributors.map((distributor) => ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: Text(distributor, textDirection: TextDirection.ltr),
+                onTap: () => Navigator.pop(dialogContext, distributor),
+              )).toList(),
             ),
-          ],
-        ),
-      );
-      if (selected == null) return false;
-      await UnifiedPush.saveDistributor(selected);
-      available = true;
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('لاحقاً'),
+              ),
+            ],
+          ),
+        );
+        if (selected == null) return false;
+        await UnifiedPush.saveDistributor(selected);
+        available = true;
+      }
+      if (!available) return false;
+
+      final android = _notifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestNotificationsPermission();
+
+      String? vapid;
+      try {
+        final config = await _api.get('/api/v1/notifications/push-config');
+        final value = config['vapidPublicKey']?.toString();
+        if (value != null && value.isNotEmpty) vapid = value;
+      } catch (_) {}
+
+      await UnifiedPush.register(instance: instance, vapid: vapid);
+      return true;
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('تعذر تفعيل الإشعارات بالخلفية حالياً. حاول مرة أخرى لاحقاً.')),
+        );
+      }
+      return false;
     }
-    if (available) {
-      final config = await _api.get('/api/v1/notifications/push-config');
-      final vapid = config['vapidPublicKey']?.toString();
-      await UnifiedPush.register(
-        instance: instance,
-        vapid: vapid == null || vapid.isEmpty ? null : vapid,
-      );
-    }
-    return available;
   }
 
   static Future<void> _onNewEndpoint(
@@ -143,15 +156,14 @@ class UnifiedPushNotificationService {
       final response = await _api.get('/api/v1/notifications');
       final items = response['items'];
       if (items is! List) return;
-      Map<String, dynamic>? match;
+      var found = false;
       for (final item in items) {
-        if (item is Map<String, dynamic> &&
-            item['id']?.toString() == notificationId) {
-          match = item;
+        if (item is Map && item['id']?.toString() == notificationId) {
+          found = true;
           break;
         }
       }
-      if (match == null) return;
+      if (!found) return;
 
       await _initializeLocalNotifications();
       await _notifications.show(
@@ -181,6 +193,7 @@ class UnifiedPushNotificationService {
     try {
       await _api.delete('/api/v1/notifications/push-registration');
     } catch (_) {}
+    if (!_initialized) return;
     try {
       await UnifiedPush.unregister(instance);
     } catch (_) {}
