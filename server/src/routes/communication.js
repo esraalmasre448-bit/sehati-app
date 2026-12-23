@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { subscribeNotificationEvents } from '../services/notification_stream.js';
+import { isSafePushEndpoint } from '../services/notification_push.js';
 const router=Router();
 router.use(requireAuth);
 
@@ -69,6 +70,34 @@ router.post('/conversations/:id/messages',async(req,res,next)=>{
   const recipient=req.user.id===c.patient_id?c.doctor_id:c.patient_id;
   await query(`INSERT INTO sehati.notifications(user_id,title,body,data) VALUES($1,'رسالة جديدة','لديك رسالة جديدة',jsonb_build_object('type','message','conversationId',$2::text))`,[recipient,c.id]);
   res.status(201).json({item:r.rows[0]});
+ }catch(e){next(e);}
+});
+
+router.put('/notifications/push-registration',async(req,res,next)=>{
+ try{
+  const endpoint=String(req.body?.endpoint||'');
+  const instance=String(req.body?.instance||'sehati-main');
+  const keys=req.body?.keys||{};
+  const p256dh=String(keys.p256dh||'');
+  const authSecret=String(keys.auth||'');
+  if(endpoint.length>2048||instance!=='sehati-main'||
+     !/^[A-Za-z0-9_-]{80,160}$/.test(p256dh)||
+     !/^[A-Za-z0-9_-]{16,128}$/.test(authSecret)||
+     !(await isSafePushEndpoint(endpoint))){
+   return res.status(400).json({error:'INVALID_PUSH_REGISTRATION',message:'بيانات تسجيل الإشعارات غير صالحة.'});
+  }
+  await query(`INSERT INTO sehati.notification_push_subscriptions(user_id,instance,endpoint,p256dh,auth_secret)
+   VALUES($1,$2,$3,$4,$5)
+   ON CONFLICT(user_id,instance) DO UPDATE SET endpoint=EXCLUDED.endpoint,
+    p256dh=EXCLUDED.p256dh,auth_secret=EXCLUDED.auth_secret,updated_at=now(),last_seen_at=now()`,
+   [req.user.id,instance,endpoint,p256dh,authSecret]);
+  res.status(201).json({success:true});
+ }catch(e){next(e);}
+});
+router.delete('/notifications/push-registration',async(req,res,next)=>{
+ try{
+  await query('DELETE FROM sehati.notification_push_subscriptions WHERE user_id=$1 AND instance=$2',[req.user.id,'sehati-main']);
+  res.json({success:true});
  }catch(e){next(e);}
 });
 
