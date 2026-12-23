@@ -205,7 +205,7 @@ class MedicationReminderService {
    await _plugin.zonedSchedule(
     _stableId(id),'تذكير مؤجل 💊','${data['medicine']??'الدواء'} — ${data['dose']??''}',
     when,alarmNotificationDetails,
-    androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
+    androidScheduleMode:alarmScheduleMode,
     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
     payload:raw,
    );
