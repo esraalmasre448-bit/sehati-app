@@ -23,7 +23,11 @@ import 'features/patient/patient_services_page.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await UnifiedPushNotificationService.initialize();
+  try {
+    await UnifiedPushNotificationService.initialize();
+  } catch (_) {
+    // Foreground SSE remains available if the optional background receiver fails.
+  }
   if (args.contains('--unifiedpush-bg')) return;
   await AppThemeController.instance.load();
   runApp(const SehatiApp());
