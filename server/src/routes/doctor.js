@@ -238,12 +238,12 @@ router.post('/doctor/prescriptions',requireRole('doctor'),async(req,res,next)=>{
       await client.query(`INSERT INTO sehati.prescription_items(prescription_id,medicine,dose,frequency,duration,instructions,sort_order)
         VALUES($1,$2,$3,$4,$5,$6,$7)`,[p.rows[0].id,item.medicine,item.dose,item.frequency,item.duration,item.instructions,i]);
     }
-    await client.query('COMMIT');
     const title=kind==='lab'?'طلب تحاليل جديد':'وصفة طبية جديدة';
     const body=kind==='lab'?'أرسل الطبيب طلب تحاليل إلى ملفك':'أضاف الطبيب وصفة طبية إلى ملفك';
-    await query(`INSERT INTO sehati.notifications(user_id,title,body,data)
+    await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
       VALUES($1,$2,$3,jsonb_build_object('type','prescription','kind',$4::text,'prescriptionId',$5::text))`,
       [patientId,title,body,kind,p.rows[0].id]);
+    await client.query('COMMIT');
     res.status(201).json({id:p.rows[0].id,success:true,kind});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
   finally{client.release();}
