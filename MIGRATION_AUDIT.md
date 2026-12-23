@@ -842,3 +842,11 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - API integration CI verifies that push-config reports unconfigured and that registration returns HTTP 503 when VAPID secrets are absent. The server push unit tests also cover reserved IPv4/IPv6 and mixed DNS answers.
 - Android source CI run [51310884665](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51310884665) passed, including generated Java/Kotlin compilation. Companion workflows passed on the same commit. The API integration check passed on the latest server-source commit before the workflow-only/Flutter-only updates.
 - No APK, release dispatch, production deployment or device test was performed. Background push remains gated until the API host receives the three VAPID secrets and the device selects a compatible distributor (ntfy F-Droid for the no-FCM path).
+
+## Foreground notifications kept ready for first server connection — 2026-12-23
+
+- Confirmed the authenticated SSE stream remains the default live path while the app is open and the user is signed in; it is shared session-wide across patient, doctor and admin screens and does not depend on VAPID, ntfy, Firebase or FCM.
+- Confirmed Android API URL is supplied at final app build time through the existing `SEHATI_API_BASE_URL` Dart define. Added the exact deployment/build handoff command to `server/DEPLOYMENT_SHAMCLOUD.md`; once the final HTTPS API domain exists, no notification source-code rewrite is required to point the app at it.
+- Android background delivery remains pre-integrated through UnifiedPush. The locally generated VAPID key pair must be installed as API-host secrets (never committed or sent in chat), and ntfy F-Droid must be selected on-device after the API is reachable.
+- Current limitation: no production API host/domain is running yet, so live delivery cannot be exercised against the real server now. Foreground SSE becomes operational as soon as the API domain is deployed, configured into the final app build, and its PostgreSQL notification listener is healthy.
+- No APK was built, no release workflow was dispatched, and no production deployment was performed.
