@@ -141,20 +141,23 @@ object MedicationAlarmScheduler {
         val snooze = intent.getBooleanExtra("snooze", false)
         if (id.isBlank() || medicine.isBlank()) return
         val plan = runCatching { preferences(context).getString(id, null)?.let(::JSONObject) }.getOrNull() ?: return
-        if (!plan.optBoolean("active") || isExpired(endDate) || isExpired(plan.optString("endDate"))) {
+        val currentEndDate = plan.optString("endDate")
+        val currentMedicine = plan.optString("medicine", medicine)
+        val currentDose = plan.optString("dose", dose)
+        if (!plan.optBoolean("active") || isExpired(currentEndDate)) {
             cancel(context, id)
             return
         }
         if (!snooze && time.isNotBlank()) {
-            // Each dose is a one-shot alarm. Re-arm only after checking the treatment end date.
+            // Each dose is a one-shot alarm. Re-arm only when tomorrow is within the treatment period.
             val tomorrow = Calendar.getInstance().apply {
                 val parts = time.split(":")
                 set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
             }.timeInMillis
-            runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, tomorrow) }
+            runCatching { scheduleOne(context, id, currentMedicine, currentDose, time, currentEndDate, false, tomorrow) }
         }
-        showAlarm(context, id, medicine, dose, time)
+        showAlarm(context, id, currentMedicine, currentDose, time)
     }
 
     private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
