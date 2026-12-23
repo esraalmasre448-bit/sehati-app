@@ -70,6 +70,9 @@ object MedicationAlarmScheduler {
         val times = plan?.optJSONArray("times") ?: JSONArray()
         for (index in 0 until times.length()) cancelPending(context, "$id${SEP}${times.optString(index)}")
         cancelPending(context, "$id${SEP}snooze")
+        val activeAlarmId = context.getSharedPreferences("sehati_active_alarm_audio", Context.MODE_PRIVATE)
+            .getString("planId", null)
+        if (activeAlarmId == id) context.stopService(Intent(context, MedicationAlarmAudioService::class.java))
         preferences(context).edit().remove(id).apply()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.cancel(id.hashCode())
