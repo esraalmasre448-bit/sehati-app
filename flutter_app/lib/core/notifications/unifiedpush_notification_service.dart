@@ -14,6 +14,7 @@ class UnifiedPushNotificationService {
   UnifiedPushNotificationService._();
 
   static const _instanceStorageKey = 'sehati_unifiedpush_instance';
+  static const _enabledStorageKey = 'sehati_unifiedpush_enabled';
   static String? _instance;
   static final ApiClient _api = ApiClient();
   static final FlutterLocalNotificationsPlugin _notifications =
@@ -37,6 +38,21 @@ class UnifiedPushNotificationService {
     return generated;
   }
 
+  static bool get isSupported => Platform.isAndroid;
+
+  static Future<bool> isEnabled() async {
+    if (!Platform.isAndroid) return false;
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_enabledStorageKey) ?? false;
+  }
+
+  static Future<String?> _configuredVapidKey() async {
+    final config = await _api.get('/api/v1/notifications/push-config');
+    if (config['configured'] != true) return null;
+    final value = config['vapidPublicKey']?.toString();
+    return value == null || value.isEmpty ? null : value;
+  }
+
   static Future<void> initialize() async {
     if (!Platform.isAndroid || _initialized) return;
     await _initializeLocalNotifications();
@@ -47,6 +63,22 @@ class UnifiedPushNotificationService {
       onMessage: _onMessage,
     );
     _initialized = true;
+  }
+
+  /// Re-registers only after the account is authenticated and the user opted in.
+  /// This runs silently on app start; distributor selection remains user-initiated.
+  static Future<void> resumeForAuthenticatedSession() async {
+    if (!Platform.isAndroid || !await isEnabled()) return;
+    try {
+      final token = await _api.readAccessToken();
+      if (token == null || token.isEmpty) return;
+      await initialize();
+      final vapid = await _configuredVapidKey();
+      if (vapid == null) return;
+      await UnifiedPush.register(instance: await _instanceId(), vapid: vapid);
+    } catch (_) {
+      // The next authenticated app start retries registration.
+    }
   }
 
   static Future<void> _initializeLocalNotifications() async {
@@ -62,6 +94,15 @@ class UnifiedPushNotificationService {
     if (!Platform.isAndroid) return false;
     try {
       await initialize();
+      final vapid = await _configuredVapidKey();
+      if (vapid == null) {
+        if (context.mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('خدمة الإشعارات بالخلفية غير مهيأة على الخادم بعد. تبقى الإشعارات داخل التطبيق متاحة.')),
+          );
+        }
+        return false;
+      }
       var available = await UnifiedPush.tryUseCurrentOrDefaultDistributor();
       if (!available) {
         final distributors = await UnifiedPush.getDistributors();
@@ -104,16 +145,19 @@ class UnifiedPushNotificationService {
 
       final android = _notifications
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      await android?.requestNotificationsPermission();
-
-      String? vapid;
-      try {
-        final config = await _api.get('/api/v1/notifications/push-config');
-        final value = config['vapidPublicKey']?.toString();
-        if (value != null && value.isNotEmpty) vapid = value;
-      } catch (_) {}
+      final permissionGranted = await android?.requestNotificationsPermission();
+      if (permissionGranted == false) {
+        if (context.mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('اسمح بالإشعارات من إعدادات Android لتظهر التنبيهات بالخلفية.')),
+          );
+        }
+        return false;
+      }
 
       await UnifiedPush.register(instance: await _instanceId(), vapid: vapid);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(_enabledStorageKey, true);
       return true;
     } catch (_) {
       if (context.mounted) {
@@ -199,6 +243,14 @@ class UnifiedPushNotificationService {
     }
   }
 
+  static Future<void> disable() async {
+    await unregister();
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_enabledStorageKey, false);
+  }
+
+  /// Removes the current account's endpoint but preserves the user's opt-in
+  /// preference so the same device can re-register after the next login.
   static Future<void> unregister() async {
     if (!Platform.isAndroid) return;
     final instanceId = await _instanceId();
