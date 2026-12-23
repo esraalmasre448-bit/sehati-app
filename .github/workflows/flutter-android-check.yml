@@ -82,10 +82,16 @@ jobs:
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+          <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
           """
           text = text.replace("<application", permissions + "\n    <application", 1)
           text = re.sub(r'android:allowBackup="[^"]+"', '', text)
           text = re.sub(r'android:usesCleartextTraffic="[^"]+"', '', text)
+          text = text.replace(
+              "<activity",
+              '<activity android:showWhenLocked="true" android:turnScreenOn="true"',
+              1,
+          )
           text = text.replace(
               "<application",
               '<application android:allowBackup="false" android:usesCleartextTraffic="false"',
@@ -93,6 +99,7 @@ jobs:
           )
           receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
                       <intent-filter>
                           <action android:name="android.intent.action.BOOT_COMPLETED" />
