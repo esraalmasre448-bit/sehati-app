@@ -79,11 +79,11 @@ router.get('/notifications/push-config',async(_req,res)=>{
 router.put('/notifications/push-registration',async(req,res,next)=>{
  try{
   const endpoint=String(req.body?.endpoint||'');
-  const instance=String(req.body?.instance||'sehati-main');
+  const instance=String(req.body?.instance||'');
   const keys=req.body?.keys||{};
   const p256dh=String(keys.p256dh||'');
   const authSecret=String(keys.auth||'');
-  if(endpoint.length>2048||instance!=='sehati-main'||
+  if(endpoint.length>2048||!/^sehati-[A-Za-z0-9_-]{20,64}$/.test(instance)||
      !/^[A-Za-z0-9_-]{80,160}$/.test(p256dh)||
      !/^[A-Za-z0-9_-]{16,128}$/.test(authSecret)||
      !(await isSafePushEndpoint(endpoint))){
@@ -102,7 +102,9 @@ router.put('/notifications/push-registration',async(req,res,next)=>{
 });
 router.delete('/notifications/push-registration',async(req,res,next)=>{
  try{
-  await query('DELETE FROM sehati.notification_push_subscriptions WHERE user_id=$1 AND instance=$2',[req.user.id,'sehati-main']);
+  const instance=String(req.query.instance||'');
+  if(!/^sehati-[A-Za-z0-9_-]{20,64}$/.test(instance))return res.status(400).json({error:'INVALID_PUSH_INSTANCE',message:'معرّف جهاز الإشعارات غير صالح.'});
+  await query('DELETE FROM sehati.notification_push_subscriptions WHERE user_id=$1 AND instance=$2',[req.user.id,instance]);
   res.json({success:true});
  }catch(e){next(e);}
 });
