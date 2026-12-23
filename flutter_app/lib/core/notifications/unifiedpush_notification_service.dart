@@ -82,7 +82,12 @@ class UnifiedPushNotificationService {
       available = true;
     }
     if (available) {
-      await UnifiedPush.register(instance: instance);
+      final config = await _api.get('/api/v1/notifications/push-config');
+      final vapid = config['vapidPublicKey']?.toString();
+      await UnifiedPush.register(
+        instance: instance,
+        vapid: vapid == null || vapid.isEmpty ? null : vapid,
+      );
     }
     return available;
   }
