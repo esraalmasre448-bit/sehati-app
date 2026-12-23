@@ -178,18 +178,21 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       if (user == null) return _LoginWithRefresh(onLogin: _refresh);
       final role = (user['accountType'] ?? user['role'] ?? 'patient').toString();
       final userId = (user['id'] ?? '').toString();
-      Widget authenticatedChild;
+      late final Widget dashboard;
       if (role == 'admin') {
-        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); }));
+        dashboard = AdminDashboardPage(onLogout: () async { await auth.logout(); _refresh(); });
       } else if (role == 'doctor' || role == 'clinic') {
-        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: DoctorDashboardPage(userId: userId, onLogout: () async { await auth.logout(); _refresh(); }));
+        dashboard = DoctorDashboardPage(userId: userId, onLogout: () async { await auth.logout(); _refresh(); });
       } else {
-        authenticatedChild = AppLockGate(onMaxAttempts: () async { await auth.logout(); _refresh(); }, child: SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); }));
+        dashboard = SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); });
       }
-      return NotificationSessionHost(
-        key: ValueKey('notification-session-$userId'),
-        userId: userId,
-        child: authenticatedChild,
+      return AppLockGate(
+        onMaxAttempts: () async { await auth.logout(); _refresh(); },
+        child: NotificationSessionHost(
+          key: ValueKey('notification-session-$userId'),
+          userId: userId,
+          child: dashboard,
+        ),
       );
     },
   );
