@@ -55,7 +55,10 @@ class _NotificationsPageState extends State<NotificationsPage>{
   final id=(item['id']??'').toString();
   if(id.isEmpty||_liveEvents.any((e)=>(e['id']??'').toString()==id))return;
   if(!mounted)return;
-  setState(()=>_liveEvents.insert(0,item));
+  setState(() {
+   _liveEvents.insert(0,item);
+   if(_liveEvents.length>200)_liveEvents.removeLast();
+  });
   final data=item['data'];
   if(data is Map&&data['soundKey']=='booking_accepted'){
    BookingSoundCues.playNotificationOnce(id,'booking_accepted');
