@@ -507,8 +507,11 @@ jobs:
           request GET "/api/v1/medical-files/eligible-doctors?familyMemberId=$FAMILY_MEMBER_ID" "$PATIENT_TOKEN" ""
           expect 200 "list eligible doctors for family member"
           echo "$RESPONSE" | jq -e '.items | length == 0' >/dev/null
-          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\",\"familyMemberId\":\"$FAMILY_MEMBER_ID\"}"
-          expect 201 "create appointment for family member"
+          FAMILY_BRANCH_SCHEDULE="$(jq -nc --arg day "$booking_weekday" '{($day):{enabled:true,startHour:9,endHour:17,slotMinutes:30,dailyCapacity:10}}')"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":$FAMILY_BRANCH_SCHEDULE}"
+          expect 200 "increase branch capacity for family booking fixture"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\",\"familyMemberId\":\"$FAMILY_MEMBER_ID\"}"
+          expect 201 "create appointment for family member at selected branch"
           FAMILY_APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
           request PATCH "/api/v1/doctor/appointments/$FAMILY_APPOINTMENT_ID/status" "$DOCTOR_TOKEN" '{"status":"confirmed"}'
           expect 200 "doctor confirms family member appointment"
