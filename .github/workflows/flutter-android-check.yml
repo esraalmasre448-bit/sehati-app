@@ -390,3 +390,6 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Widget tests
         run: flutter test
+      - name: Compile Android Java and Kotlin sources without packaging an APK
+        working-directory: flutter_app/android
+        run: ./gradlew --no-daemon :app:compileDebugJavaWithJavac :app:compileDebugKotlin
