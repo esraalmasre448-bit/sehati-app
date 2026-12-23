@@ -10,6 +10,7 @@ void main() {
     expect(source, contains('add(Calendar.DAY_OF_YEAR, 1)'));
     expect(source, contains('ACTION_BOOT_COMPLETED'));
     expect(source, contains('ACTION_TIMEZONE_CHANGED'));
+    expect(source, contains('TIMEZONE_OFFSET_CHANGED'));
     expect(source, contains('ACTION_DATE_CHANGED'));
     expect(source, contains('ACTION_TAKEN'));
     expect(source, contains('ACTION_SNOOZE'));
