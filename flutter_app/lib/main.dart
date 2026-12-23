@@ -191,9 +191,9 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       if (role == 'admin') {
         dashboard = AdminDashboardPage(onLogout: _logout);
       } else if (role == 'doctor' || role == 'clinic') {
-        dashboard = DoctorDashboardPage(userId: userId, onLogout: () async { await auth.logout(); _refresh(); });
+        dashboard = DoctorDashboardPage(userId: userId, onLogout: _logout);
       } else {
-        dashboard = SehatiHomePage(user: user, onLogout: () async { await auth.logout(); _refresh(); });
+        dashboard = SehatiHomePage(user: user, onLogout: _logout);
       }
       return AppLockGate(
         onMaxAttempts: _logout,
