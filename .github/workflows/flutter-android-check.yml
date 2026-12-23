@@ -60,15 +60,18 @@ jobs:
               source = gradle.read_text()
               source += """
 
-          // Keep Java and Kotlin compilation targets aligned across every Android plugin.
-          subprojects {
-              tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-                  sourceCompatibility = "17"
-                  targetCompatibility = "17"
-              }
-              tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-                  compilerOptions {
-                      jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          // Apply after Android plugins configure their compile tasks so every
+          // JavaCompile/KotlinCompile pair (including Flutter plugins) targets JVM 17.
+          gradle.projectsEvaluated {
+              subprojects {
+                  tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+                      sourceCompatibility = "17"
+                      targetCompatibility = "17"
+                  }
+                  tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                      compilerOptions {
+                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+                      }
                   }
               }
           }
