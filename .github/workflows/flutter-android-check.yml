@@ -199,6 +199,7 @@ jobs:
                                       MedicationAlarmScheduler.restore(this)
                                       result.success(true)
                                   }
+                                  "getDoseLog" -> result.success(MedicationAlarmScheduler.doseLog(this))
                                   else -> result.notImplemented()
                               }
                           } catch (error: SecurityException) {
