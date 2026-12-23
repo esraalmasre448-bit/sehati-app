@@ -621,3 +621,5 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - To preserve validation on the selected working branch, the PostgreSQL 16 + API + Flutter analyze/test migration validation workflow and the Flutter Android/YAML check workflow now also run on pushes to `main`, while retaining their existing migration-branch and pull-request triggers.
 - No workflow was deleted, no release was dispatched, and no APK was built. This change only isolates release builds and restores CI coverage on `main`.
 - Pending: verify the resulting main-branch CI runs are green before proceeding with API diagnostics and UI parity work in batch 0.
+
+- Follow-up correction: the standalone Flutter Android check includes a release APK build step, so its original push scope is retained rather than adding `main`; the main-branch PostgreSQL + Flutter analyze/widget validation remains in `admin-migration-check.yml`. This avoids scheduling APK builds from normal main commits.
