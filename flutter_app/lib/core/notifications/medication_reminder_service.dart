@@ -18,6 +18,7 @@ class MedicationReminderService {
  static const FlutterSecureStorage _storage=FlutterSecureStorage();
  static const String _plansKey='sehati_local_medication_plans';
  static const String _doseLogKey='sehati_medication_dose_log';
+ // Android notification channels are immutable after creation; v2 applies alarm settings.
 
  static Future<void> initialize() {
   _initializing??=_initialize();
@@ -45,7 +46,9 @@ class MedicationReminderService {
    onDidReceiveBackgroundNotificationResponse:medicationReminderBackgroundResponse,
   );
   await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
-  await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
+  final androidPlugin=_plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  await androidPlugin?.requestExactAlarmsPermission();
+  await androidPlugin?.requestFullScreenIntentPermission();
  }
 
  static List<String> parseTimes(dynamic value) {
@@ -138,33 +141,28 @@ class MedicationReminderService {
    if(!next.isAfter(now))next=next.add(const Duration(days:1));
    final key='$id|$value';
    final payload=jsonEncode({'id':id,'medicine':medicine,'dose':dose,'time':value,'endDate':endDate??''});
-   try {
-    await _plugin.zonedSchedule(
-     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
-     _notificationDetails,
-     androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
-     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
-     matchDateTimeComponents:DateTimeComponents.time,
-     payload:payload,
-    );
-   } catch (_) {
-    await _plugin.zonedSchedule(
-     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
-     _notificationDetails,
-     androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
-     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
-     matchDateTimeComponents:DateTimeComponents.time,
-     payload:payload,
-    );
-   }
+   await _plugin.zonedSchedule(
+    _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
+    _notificationDetails,
+    androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
+    uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
+    matchDateTimeComponents:DateTimeComponents.time,
+    payload:payload,
+   );
   }
  }
  static const NotificationDetails _notificationDetails=NotificationDetails(
   android:AndroidNotificationDetails(
-   'sehati_medication_reminders','تذكير الأدوية',
+   'sehati_medication_alarm_v2','منبّه الأدوية',
    channelDescription:'تذكيرات مواعيد تناول الأدوية',
-   importance:Importance.max,priority:Priority.high,
-   category:AndroidNotificationCategory.reminder,
+   importance:Importance.max,priority:Priority.max,
+   category:AndroidNotificationCategory.alarm,
+   audioAttributesUsage:AudioAttributesUsage.alarm,
+   sound:UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+   fullScreenIntent:true,
+   ongoing:true,
+   autoCancel:false,
+   visibility:NotificationVisibility.public,
    actions:<AndroidNotificationAction>[
     AndroidNotificationAction('taken','تم تناولها',showsUserInterface:false,cancelNotification:true),
     AndroidNotificationAction('snooze','غفوة 10 دقائق',showsUserInterface:false,cancelNotification:true),
