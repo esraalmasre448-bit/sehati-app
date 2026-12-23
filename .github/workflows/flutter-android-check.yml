@@ -110,8 +110,24 @@ jobs:
                       </intent-filter>
                   </receiver>
           """
+          receivers += """
+                            <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver">
+                                <intent-filter>
+                                    <action android:name="android.intent.action.TIME_SET" />
+                                    <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                                    <action android:name="android.intent.action.DATE_CHANGED" />
+                                </intent-filter>
+                            </receiver>
+          """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
+          time_change_receiver = Path("android/app/src/main/java/com/dexterous/flutterlocalnotifications/MedicationAlarmTimeChangeReceiver.java")
+          time_change_receiver.parent.mkdir(parents=True, exist_ok=True)
+          time_change_receiver.write_text("package com.dexterous.flutterlocalnotifications;\n\nimport android.content.BroadcastReceiver;\nimport android.content.Context;\nimport android.content.Intent;\nimport android.content.SharedPreferences;\nimport android.util.Log;\n\nimport com.dexterous.flutterlocalnotifications.models.NotificationDetails;\nimport com.google.gson.Gson;\nimport com.google.gson.reflect.TypeToken;\n\nimport java.lang.reflect.Type;\nimport java.time.LocalDateTime;\nimport java.time.LocalTime;\nimport java.time.ZoneId;\nimport java.time.ZonedDateTime;\nimport java.time.format.DateTimeFormatter;\nimport java.util.ArrayList;\n\n/** Rebuilds daily wall-clock alarms after Android changes the clock or timezone. */\npublic final class MedicationAlarmTimeChangeReceiver extends BroadcastReceiver {\n    private static final String TAG = \"MedicationAlarmTimeChange\";\n    private static final String PREFS = \"scheduled_notifications\";\n    private static final String KEY = \"scheduled_notifications\";\n\n    @Override\n    public void onReceive(Context context, Intent intent) {\n        String action = intent == null ? null : intent.getAction();\n        if (!Intent.ACTION_TIME_CHANGED.equals(action)\n                && !Intent.ACTION_TIMEZONE_CHANGED.equals(action)\n                && !Intent.ACTION_DATE_CHANGED.equals(action)) {\n            return;\n        }\n\n        try {\n            SharedPreferences preferences =\n                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);\n            String raw = preferences.getString(KEY, null);\n            if (raw == null || raw.isEmpty()) {\n                return;\n            }\n\n            Gson gson = FlutterLocalNotificationsPlugin.buildGson();\n            Type type = new TypeToken<ArrayList<NotificationDetails>>() {}.getType();\n            ArrayList<NotificationDetails> scheduled = gson.fromJson(raw, type);\n            if (scheduled == null || scheduled.isEmpty()) {\n                return;\n            }\n\n            ZoneId zone = ZoneId.systemDefault();\n            ZonedDateTime now = ZonedDateTime.now(zone);\n            for (NotificationDetails details : scheduled) {\n                if (details == null\n                        || details.matchDateTimeComponents == null\n                        || details.scheduledDateTime == null\n                        || details.timeZoneName == null) {\n                    continue;\n                }\n\n                LocalTime wallClockTime =\n                        LocalDateTime.parse(details.scheduledDateTime).toLocalTime();\n                ZonedDateTime next =\n                        ZonedDateTime.of(now.toLocalDate(), wallClockTime, zone);\n                while (!next.isAfter(now)) {\n                    next = next.plusDays(1);\n                }\n                details.scheduledDateTime =\n                        DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(next.toLocalDateTime());\n                details.timeZoneName = zone.getId();\n            }\n\n            preferences.edit().putString(KEY, gson.toJson(scheduled)).commit();\n            FlutterLocalNotificationsPlugin.rescheduleNotifications(context);\n        } catch (RuntimeException error) {\n            Log.e(TAG, \"Unable to refresh medication alarm schedules\", error);\n        }\n    }\n}\n")
           required_manifest_entries = (
+              'com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver',
+              'android.intent.action.TIME_SET',
+              'android.intent.action.TIMEZONE_CHANGED',
+              'android.intent.action.DATE_CHANGED',
               'android.permission.USE_FULL_SCREEN_INTENT',
               'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
               'android:showWhenLocked="true"',
