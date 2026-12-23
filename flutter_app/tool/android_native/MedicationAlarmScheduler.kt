@@ -123,6 +123,8 @@ object MedicationAlarmScheduler {
             set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
+        val scheduledDate = java.time.Instant.ofEpochMilli(whenMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        if (endDate.isNotBlank() && scheduledDate.isAfter(LocalDate.parse(endDate))) return
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
             throw SecurityException("Exact alarm permission is not granted")
