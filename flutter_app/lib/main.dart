@@ -239,7 +239,11 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       PatientProfilePage(onAccountDeleted: widget.onLogout),
     ];
     return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_elderlyMode ? 1.2 : 1.0)),
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(
+          MediaQuery.textScalerOf(context).scale(1.0) * (_elderlyMode ? 1.2 : 1.0),
+        ),
+      ),
       child: Theme(
         data: Theme.of(context).copyWith(visualDensity: _elderlyMode ? VisualDensity.comfortable : VisualDensity.standard),
         child: Scaffold(
@@ -267,9 +271,9 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
         surfaceTintColor: Colors.transparent,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
-        child: SizedBox(height: 62, child: Row(children: [
+        child: SizedBox(height: 66, child: Row(children: [
           _navButton(0, Icons.grid_view_rounded, 'التخصصات'),
-          _navButton(1, Icons.near_me_outlined, 'الأطباء القريبين'),
+          _navButton(1, Icons.near_me_outlined, 'القريبون'),
           const SizedBox(width: 72),
           _navButton(3, Icons.calendar_month_outlined, 'مواعيدي'),
           _navButton(4, Icons.person_outline_rounded, 'حسابي'),
@@ -289,7 +293,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
         onTap: () => setState(() => index = target),
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
-          height: 58,
+          height: 62,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -297,9 +301,13 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
               const SizedBox(height: 2),
               Text(
                 label,
-                maxLines: 1,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: target == 1 ? 8 : 10,
+                  fontSize: 9,
+                  height: 1.0,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w500,
                   color: active ? activeColor : inactiveColor,
                 ),
