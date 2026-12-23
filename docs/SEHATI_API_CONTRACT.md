@@ -120,3 +120,5 @@ The Flutter screens currently still call Firebase. This document and shared API 
 
 
 - `GET /api/v1/doctor/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` returns date-filtered appointment counts for an approved doctor with an active subscription.
+
+- Clinic branch schedules are stored per branch as enabled ISO weekdays, opening/closing hours, slot duration and daily capacity. Patient booking uses `POST /api/v1/appointments` with the selected `branchId`; when active branches exist, branch selection is mandatory. The server validates branch ownership/activation and the selected date's branch hours/capacity transactionally. Appointments retain `branch_id` and branch name/address snapshots. Legacy doctors without active branches and legacy branches with an empty schedule continue to use doctor-wide hours.
