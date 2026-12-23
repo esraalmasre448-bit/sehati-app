@@ -1,5 +1,6 @@
 package com.sehati.app
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,8 +11,15 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -172,11 +180,17 @@ object MedicationAlarmScheduler {
         @Suppress("DEPRECATION")
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
             else Notification.Builder(context)
-        val notification = builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val alarmScreen = Intent(context, MedicationAlarmActivity::class.java).apply {
+            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val fullScreen = PendingIntent.getActivity(context, (id + time + "fullscreen").hashCode(), alarmScreen,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX)
             .setContentTitle("حان موعد جرعتك 💊").setContentText("$medicine — $dose")
             .setStyle(Notification.BigTextStyle().bigText("حان وقت تناول $medicine. الجرعة: $dose"))
-            .setContentIntent(open).setOngoing(true).setAutoCancel(false)
+            .setContentIntent(open).setFullScreenIntent(fullScreen, true).setOngoing(true).setAutoCancel(false)
             .addAction(android.R.drawable.checkbox_on_background, "تم تناولها", action(ACTION_TAKEN))
             .addAction(android.R.drawable.ic_lock_idle_alarm, "تأجيل 10 دقائق", action(ACTION_SNOOZE))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) builder.setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -246,5 +260,117 @@ class MedicationAlarmBootReceiver : BroadcastReceiver() {
             Intent.ACTION_DATE_CHANGED, "android.intent.action.QUICKBOOT_POWERON",
             "com.htc.intent.action.QUICKBOOT_POWERON" -> MedicationAlarmScheduler.restore(context)
         }
+    }
+}
+
+
+/** Lock-screen alarm surface. Audio loops while this alarm screen remains active. */
+class MedicationAlarmActivity : Activity() {
+    private var ringtone: android.media.Ringtone? = null
+    private var player: MediaPlayer? = null
+    private var planId: String = ""
+    private var medicine: String = ""
+    private var dose: String = ""
+    private var time: String = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        readAlarmIntent(intent)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(32, 48, 32, 48)
+            setBackgroundColor(android.graphics.Color.rgb(20, 22, 28))
+        }
+        root.addView(TextView(this).apply {
+            text = "حان موعد جرعتك 💊"
+            textSize = 28f
+            setTextColor(android.graphics.Color.WHITE)
+            gravity = Gravity.CENTER
+        })
+        root.addView(TextView(this).apply {
+            text = "$medicine\\n$dose\\n$time"
+            textSize = 20f
+            setTextColor(android.graphics.Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 36)
+        })
+        root.addView(Button(this).apply {
+            text = "تم تناول الجرعة"
+            setOnClickListener { finishAlarm(MedicationAlarmScheduler.ACTION_TAKEN) }
+        }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(Button(this).apply {
+            text = "تأجيل 10 دقائق"
+            setOnClickListener { finishAlarm(MedicationAlarmScheduler.ACTION_SNOOZE) }
+        }, LinearLayout.LayoutParams(-1, -2))
+        setContentView(root)
+        startAlarmTone()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readAlarmIntent(intent)
+        startAlarmTone()
+    }
+
+    private fun readAlarmIntent(intent: Intent?) {
+        planId = intent?.getStringExtra("planId").orEmpty()
+        medicine = intent?.getStringExtra("medicine").orEmpty()
+        dose = intent?.getStringExtra("dose").orEmpty()
+        time = intent?.getStringExtra("time").orEmpty()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startAlarmTone() {
+        stopAlarmTone()
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
+                audioAttributes = android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
+                isLooping = true
+                play()
+            }
+        } else {
+            player = MediaPlayer().apply {
+                setDataSource(this@MedicationAlarmActivity, uri)
+                setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+                isLooping = true
+                prepare()
+                start()
+            }
+        }
+    }
+
+    private fun stopAlarmTone() {
+        runCatching { ringtone?.stop() }
+        ringtone = null
+        runCatching { player?.stop() }
+        runCatching { player?.release() }
+        player = null
+    }
+
+    private fun finishAlarm(action: String) {
+        sendBroadcast(Intent(this, MedicationAlarmReceiver::class.java).apply {
+            this.action = action
+            putExtra("planId", planId); putExtra("medicine", medicine)
+            putExtra("dose", dose); putExtra("time", time)
+        })
+        stopAlarmTone()
+        finish()
+    }
+
+    override fun onDestroy() {
+        stopAlarmTone()
+        super.onDestroy()
     }
 }
