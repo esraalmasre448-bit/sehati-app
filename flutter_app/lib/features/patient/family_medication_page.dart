@@ -187,7 +187,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
       // Account synchronization runs in the background and never delays local reminders.
       unawaited(_syncPlanWithAccount(localPlan));
     } catch (_) {
-      if (mounted) setState(() => message = 'تعذر حفظ التنبيه على الجهاز. تحقق من مساحة التخزين وأذونات الإشعارات.');
+      if (mounted) setState(() => message = 'تعذر ضبط المنبّه. فعّل الإشعارات وصلاحية المنبّهات الدقيقة من إعدادات الجهاز.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -411,7 +411,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     const SizedBox(height: 8),
     FilledButton(onPressed: busy ? null : addMedication, child: const Text('حفظ خطة الدواء')),
     const SizedBox(height: 8),
-    const Text('تُحفظ خطط الأدوية والتنبيهات على هذا الجهاز وتعمل بدون إنترنت، عند السماح بالإشعارات. مزامنة الحساب اختيارية عند توفر الاتصال. التذكير لا يغني عن اتباع وصف الطبيب.'),
+    const Text('تُحفظ خطط الأدوية والتنبيهات على هذا الجهاز وتعمل بدون إنترنت عند تفعيل الإشعارات وصلاحية المنبّهات الدقيقة. مزامنة الحساب اختيارية عند توفر الاتصال. التذكير لا يغني عن اتباع وصف الطبيب.'),
     const Divider(height: 28),
     FutureBuilder<List<Map<String, dynamic>>>(
       future: MedicationReminderService.getPlans(),
