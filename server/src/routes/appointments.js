@@ -9,6 +9,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
   const client=await pool.connect();
   try{
     const doctorId=String(req.body?.doctorId||'');
+    const branchId=req.body?.branchId==null||req.body.branchId===''?null:String(req.body.branchId);
     const date=String(req.body?.date||'');
     const visitType=String(req.body?.visitType||'CONSULTATION').toUpperCase();
     const note=String(req.body?.note||'').trim().slice(0,300);
@@ -16,7 +17,7 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
     let beneficiaryRelation=String(req.body?.beneficiaryRelation||'').trim().slice(0,40);
     const familyMemberId=req.body?.familyMemberId==null||req.body.familyMemberId===''?null:String(req.body.familyMemberId);
     if(familyMemberId&&!/^[0-9a-f-]{36}$/i.test(familyMemberId))return res.status(400).json({status:'INVALID_FAMILY_MEMBER',message:'معرّف فرد العائلة غير صالح.'});
-    if(!/^[0-9a-f-]{36}$/i.test(doctorId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['CONSULTATION','FOLLOW_UP'].includes(visitType)){
+    if(!/^[0-9a-f-]{36}$/i.test(doctorId)||(branchId&&!/^[0-9a-f-]{36}$/i.test(branchId))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['CONSULTATION','FOLLOW_UP'].includes(visitType)){
       return res.status(400).json({status:'INVALID',error:'invalid_booking',message:'بيانات الحجز غير صحيحة.'});
     }
     const parsed=new Date(date+'T00:00:00Z');
@@ -47,7 +48,25 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       return res.status(409).json({status:'DOCTOR_UNAVAILABLE',message:'الطبيب غير متاح للحجز حالياً.'});
     }
     const day=((parsed.getUTCDay()+6)%7)+1; // ISO weekday: Monday=1, Sunday=7
-    if(doctor.work_days.length&&!doctor.work_days.map(Number).includes(day)){
+    const branchCount=await client.query('SELECT count(*)::int AS total,count(*) FILTER(WHERE is_active=true)::int AS active FROM sehati.doctor_branches WHERE doctor_id=$1',[doctorId]);
+    if(!branchId&&Number(branchCount.rows[0]?.active||0)>0){
+      await client.query('ROLLBACK');return res.status(200).json({status:'BRANCH_REQUIRED',message:'اختر فرع العيادة لإكمال الحجز.'});
+    }
+    if(!branchId&&Number(branchCount.rows[0]?.total||0)>0){
+      await client.query('ROLLBACK');return res.status(409).json({status:'NO_ACTIVE_BRANCHES',message:'لا يوجد فرع متاح للحجز حالياً.'});
+    }
+    let branch=null,branchHours=null;
+    if(branchId){
+      const branchResult=await client.query('SELECT id,name,city,address,working_hours,is_active FROM sehati.doctor_branches WHERE id=$1 AND doctor_id=$2 FOR UPDATE',[branchId,doctorId]);
+      branch=branchResult.rows[0];
+      if(!branch||!branch.is_active){await client.query('ROLLBACK');return res.status(409).json({status:'BRANCH_UNAVAILABLE',message:'فرع العيادة غير متاح للحجز.'});}
+      const schedule=branch.working_hours&&typeof branch.working_hours==='object'&&!Array.isArray(branch.working_hours)?branch.working_hours:{};
+      if(Object.keys(schedule).length){
+        branchHours=schedule[String(day)];
+        if(!branchHours||branchHours.enabled!==true){await client.query('ROLLBACK');return res.status(200).json({status:'BRANCH_DAY_OFF',message:'الفرع لا يستقبل الحجوزات في هذا اليوم.'});}
+      }
+    }
+    if(!branchHours&&doctor.work_days.length&&!doctor.work_days.map(Number).includes(day)){
       await client.query('ROLLBACK');return res.status(200).json({status:'DAY_OFF'});
     }
     await client.query(`INSERT INTO sehati.daily_queues(doctor_id,queue_date) VALUES($1,$2)
@@ -60,20 +79,25 @@ router.post('/appointments',requireRole('patient'),async(req,res,next)=>{
       const d=duplicate.rows[0];await client.query('ROLLBACK');
       return res.json({status:d.status==='confirmed'?'EXIST':'PENDING_EXIST',number:d.queue_number,time:d.appointment_time});
     }
-    const last=Number(q.rows[0].last_number),current=Number(q.rows[0].current_number),capacity=Math.min(500,Math.max(1,Number(doctor.capacity)));
-    if(last>=capacity){await client.query('ROLLBACK');return res.json({status:'CAPACITY'});}
-    const step=Math.min(180,Math.max(10,Number(doctor.slot_minutes)));
+    const last=Number(q.rows[0].last_number),current=Number(q.rows[0].current_number);
+    const activeBranchBookings=branchId?await client.query(`SELECT count(*)::int AS total FROM sehati.appointments WHERE branch_id=$1 AND appointment_date=$2 AND status IN ('pending','confirmed')`,[branchId,date]):null;
+    const branchBooked=Number(activeBranchBookings?.rows[0]?.total||0);
+    const capacity=Math.min(500,Math.max(1,Number(branchHours?.dailyCapacity??doctor.capacity)));
+    if((branchId?branchBooked:last)>=capacity){await client.query('ROLLBACK');return res.json({status:'CAPACITY'});}
+    const step=Math.min(180,Math.max(10,Number(branchHours?.slotMinutes??doctor.slot_minutes)));
+    const startHour=Number(branchHours?.startHour??doctor.start_hour);
+    const endHour=Number(branchHours?.endHour??doctor.end_hour);
     const next=last+1;
-    const slot=Number(doctor.start_hour)*60+(next-1)*step;
-    if(slot+step>Number(doctor.end_hour)*60){await client.query('ROLLBACK');return res.json({status:'FULL'});}
+    const slot=startHour*60+(branchId?branchBooked:last)*step;
+    if(slot+step>endHour*60){await client.query('ROLLBACK');return res.json({status:'FULL'});}
     const patient=await client.query('SELECT full_name,phone FROM sehati.users WHERE id=$1',[req.user.id]);
     const p=patient.rows[0];
     const inserted=await client.query(`INSERT INTO sehati.appointments(
-      patient_id,doctor_id,family_member_id,appointment_date,slot_minutes_from_midnight,appointment_time,queue_number,
+      patient_id,doctor_id,branch_id,family_member_id,appointment_date,slot_minutes_from_midnight,appointment_time,queue_number,
       status,visit_type,note,patient_name_snapshot,doctor_name_snapshot,clinic_snapshot,address_snapshot)
-      VALUES($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10,$11,$12,$13) RETURNING id`,
-      [req.user.id,doctorId,familyMemberId,date,slot,timeLabel(slot),next,visitType==='FOLLOW_UP'?'follow_up':'consultation',note,
-       beneficiaryName||p.full_name,doctor.full_name,doctor.clinic_name,doctor.address]);
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12,$13,$14) RETURNING id`,
+      [req.user.id,doctorId,branchId,familyMemberId,date,slot,timeLabel(slot),next,visitType==='FOLLOW_UP'?'follow_up':'consultation',note,
+       beneficiaryName||p.full_name,doctor.full_name,branch?.name||doctor.clinic_name,branch?.address||doctor.address]);
     await client.query('UPDATE sehati.daily_queues SET last_number=$3,updated_at=now() WHERE doctor_id=$1 AND queue_date=$2',[doctorId,date,next]);
     await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
       VALUES($1,'طلب حجز جديد',$2,jsonb_build_object('type','appointment','event','doctor_new_booking_request','soundKey','doctor_new_booking_request','appointmentId',$3::text))`,
