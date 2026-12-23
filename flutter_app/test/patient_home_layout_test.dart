@@ -26,6 +26,7 @@ void main() {
     expect(find.byIcon(Icons.menu), findsOneWidget);
     expect(find.byIcon(Icons.menu_rounded), findsNothing);
     expect(find.text('التخصصات'), findsOneWidget);
+    expect(find.text('التخصصات التشخيصية والمخبرية'), findsOneWidget);
     expect(find.text('الأطباء القريبين'), findsOneWidget);
     expect(find.text('مواعيدي'), findsOneWidget);
     expect(find.text('حسابي'), findsOneWidget);

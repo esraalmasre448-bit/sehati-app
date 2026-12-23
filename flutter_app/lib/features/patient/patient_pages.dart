@@ -409,11 +409,21 @@ class _SpecialtyRows extends StatelessWidget {
                     ),
                   )),
                   const SizedBox(width: 9),
-                  Text(group, style: const TextStyle(
-                    color: Color(0xfff4f6ff),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  )),
+                  Flexible(
+                    child: Text(
+                      group,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      style: const TextStyle(
+                        color: Color(0xfff4f6ff),
+                        fontSize: 14,
+                        height: 1.1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 9),
                   Container(
                     width: 24,

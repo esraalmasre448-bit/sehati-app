@@ -682,3 +682,9 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Reworked Flutter's all-specialties view to render the ten Kotlin specialty groups, neon section separators and larger 3D image tiles with label plates. Search results and popular/nearby filters retain their own ordering; group headings are used for the unfiltered full catalogue. The 12 featured 3D image mappings and legacy fallback assets are retained.
 - Updated the hero to the dark navy/cyan Kotlin visual language and increased the banner art size. Doctor results remain below the specialty catalogue so the existing Flutter directory feature is not removed.
 - Exact screenshot parity with reference 78071 is still unverified; the screenshot itself could not be retrieved from the current conversation or Library.
+
+
+### Follow-up correction — long specialty group headings at 360px
+
+- The first grouped neon-grid widget test found horizontal RenderFlex overflows in the group-header row, especially for long labels such as `التخصصات التشخيصية والمخبرية`, at a 360px viewport and 1.3 text scale. Flutter Analyze passed; the widget test correctly failed before acceptance.
+- Root cause: the group title was laid out at its intrinsic width beside two decorative rules and fixed spacing. Wrapped the title in `Flexible`, allowing up to two lines without clipping, and added an assertion for the longest group label. Revalidation is pending.
