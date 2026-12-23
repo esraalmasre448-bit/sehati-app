@@ -97,6 +97,10 @@ object MedicationAlarmScheduler {
 
     fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, endDate: String) {
         require(id.isNotBlank() && medicine.isNotBlank()) { "Missing medication identity" }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException("Notification permission is not granted")
+        }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
             throw SecurityException("Exact alarm permission is not granted")
@@ -140,6 +144,8 @@ object MedicationAlarmScheduler {
     }
 
     fun restore(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) return
         migrateLegacyPlans(context)
@@ -212,7 +218,9 @@ object MedicationAlarmScheduler {
         val currentEndDate = plan.optString("endDate")
         val currentMedicine = plan.optString("medicine", medicine)
         val currentDose = plan.optString("dose", dose)
-        if (!plan.optBoolean("active") || isExpired(currentEndDate)) {
+        if (!plan.optBoolean("active") || isExpired(currentEndDate) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)) {
             cancel(context, id)
             return
         }
