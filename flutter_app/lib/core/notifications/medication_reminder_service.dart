@@ -163,7 +163,7 @@ class MedicationReminderService {
    fullScreenIntent:true,
    ongoing:true,
    autoCancel:false,
-   visibility:NotificationVisibility.public,
+   visibility:NotificationVisibility.private,
    actions:<AndroidNotificationAction>[
     AndroidNotificationAction('taken','تم تناولها',showsUserInterface:false,cancelNotification:true),
     AndroidNotificationAction('snooze','غفوة 10 دقائق',showsUserInterface:false,cancelNotification:true),
