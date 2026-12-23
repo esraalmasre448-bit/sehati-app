@@ -62,6 +62,9 @@ class MedicationReminderService {
   final zone = await FlutterTimezone.getLocalTimezone();
   applyLocalTimezone(zone);
  }
+ static Future<void> restoreNativeAlarms() async {
+  if(Platform.isAndroid)await _nativeAlarmChannel.invokeMethod<void>('restore');
+ }
 
  static List<String> parseTimes(dynamic value) {
   final values=value is List ? value.map((e)=>e.toString()) : (value??'').toString().split(',');
