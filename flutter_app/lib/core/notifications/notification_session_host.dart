@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../data/sehati_data.dart';
+import '../audio/booking_sound_cues.dart';
 import 'notification_event_hub.dart';
 
 final NotificationEventHub notificationEventHub =
@@ -51,6 +52,11 @@ class _NotificationSessionHostState extends State<NotificationSessionHost>
 
     final title = (event['title'] ?? 'إشعار جديد').toString().trim();
     final body = (event['body'] ?? '').toString().trim();
+    final data = event['data'];
+    if (data is Map && data['soundKey'] == 'booking_accepted') {
+      BookingSoundCues.playNotificationOnce(id, 'booking_accepted');
+    }
+
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
 
