@@ -699,3 +699,14 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Specialty screen: the 83-entry Kotlin catalogue and 10 group names are retained; 12 3D specialty PNGs and the banner are present and wired; dark neon theme and grouped tile styling are implemented. Exact screenshot comparison to reference 78071 and physical-device visual review remain pending because the reference image is unavailable in current chat/library and no device was connected.
 - Build isolation: `flutter-android-release.yml` and Kotlin `build.yml` are `workflow_dispatch` only. Routine `flutter-android-check.yml` retains validation triggers but no longer builds or uploads APKs. No signed-release workflow was dispatched. Historical accidental routine APK build is documented above.
 - Batch 0 remains **partial**, not complete, until reference 78071 is supplied for exact visual comparison and the requested physical-device visual check is performed. No patient/doctor/admin feature batch has started.
+
+## Patient home responsive layout correction (2026-12-23)
+
+Scope: preserve Android system text scaling in the Flutter patient shell and prevent bottom-navigation label clipping on narrow phones.
+
+- The patient shell no longer overrides the device's system text scale. Elderly mode multiplies the system scale by 1.2 instead of replacing it.
+- Bottom navigation labels can wrap to two centered lines; the full legacy label "الأطباء القريبين" is preserved.
+- Added a widget test for a 360px viewport with 1.3 text scaling. This new test passed in run 51275307989.
+- Existing regression test patient_home_layout_test.dart failed in run 51275307989 only because a temporary shortened label did not match its expected legacy text. The original full label was restored in commit 85482aad2f3c612a48c57cb2312a36cead24ca24; no test was changed to bypass the failure.
+- The replacement CI run is pending. This item remains **جزئي** until Flutter widget tests and the full CI run pass. Physical-device verification is also pending.
+- No specialty screen, specialty catalog, specialty artwork, signing configuration, or APK build was changed as part of this correction.
