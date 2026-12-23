@@ -1,5 +1,6 @@
 package com.sehati.app
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.Notification
@@ -162,6 +163,8 @@ object MedicationAlarmScheduler {
     }
 
     private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
             val channel = NotificationChannel(CHANNEL, "منبّه الأدوية", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -354,6 +357,8 @@ class MedicationAlarmActivity : Activity() {
     private fun startAlarmTone() {
         stopAlarmTone()
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
                 audioAttributes = android.media.AudioAttributes.Builder()
