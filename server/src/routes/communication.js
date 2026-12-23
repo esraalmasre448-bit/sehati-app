@@ -78,6 +78,7 @@ router.get('/notifications/push-config',async(_req,res)=>{
 });
 router.put('/notifications/push-registration',async(req,res,next)=>{
  try{
+  if(!notificationPushStatus().configured)return res.status(503).json({error:'PUSH_NOT_CONFIGURED',message:'خدمة الإشعارات بالخلفية غير مهيأة حالياً.'});
   const endpoint=String(req.body?.endpoint||'');
   const instance=String(req.body?.instance||'');
   const keys=req.body?.keys||{};
