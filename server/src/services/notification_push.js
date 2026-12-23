@@ -14,6 +14,10 @@ export function notificationPushStatus() {
   return { configured, provider: 'unifiedpush-webpush' };
 }
 
+export function notificationPushPublicKey() {
+  return publicKey || null;
+}
+
 function isPublicIpv4(address) {
   const parts = address.split('.').map(Number);
   if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
