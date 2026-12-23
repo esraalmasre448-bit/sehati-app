@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import 'doctor_branches_page.dart';
+import 'doctor_workdays.dart';
 import '../security/app_lock.dart';
 import 'doctor_workplaces_page.dart';
 import '../security/account_deletion_section.dart';
@@ -13,7 +14,7 @@ class DoctorProfilePage extends StatefulWidget {
 class _DoctorProfilePageState extends State<DoctorProfilePage>{
  final api=ApiClient();
  final bio=TextEditingController(),license=TextEditingController(),city=TextEditingController(),address=TextEditingController(),clinic=TextEditingController(),hospital=TextEditingController(),hospitalHours=TextEditingController(),fee=TextEditingController(),years=TextEditingController(),emergencyPhone=TextEditingController();
- List<Map<String,dynamic>> specialties=[];String? specialtyId;Set<int> days={1,2,3,4,5};int start=9,end=17,slot=30,capacity=30;bool loading=true,saving=false,emergencyAvailable=false,isAvailable=false,approved=false,subscriptionActive=false;String message='';
+ List<Map<String,dynamic>> specialties=[];String? specialtyId;Set<int> days={1,2,3,4,5,6,7};int start=9,end=17,slot=30,capacity=30;bool loading=true,saving=false,emergencyAvailable=false,isAvailable=false,approved=false,subscriptionActive=false;String message='';
  @override void initState(){super.initState();_load();}
  @override void dispose(){for(final c in [bio,license,city,address,clinic,hospital,hospitalHours,fee,years,emergencyPhone]){c.dispose();}api.close();super.dispose();}
  Future<void> _load()async{try{final results=await Future.wait([api.get('/api/v1/doctor/profile'),api.get('/api/v1/specialties')]);final p=results[0]['profile'] as Map<String,dynamic>?;final raw=results[1]['items'];specialties=raw is List?raw.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[];if(p!=null){bio.text=(p['bio']??'').toString();license.text=(p['licenseNumber']??'').toString();city.text=(p['city']??'').toString();address.text=(p['address']??'').toString();clinic.text=(p['clinicName']??'').toString();hospital.text=(p['hospitalName']??'').toString();hospitalHours.text=(p['hospitalHours']??'').toString();emergencyPhone.text=(p['emergencyPhone']??'').toString();emergencyAvailable=p['emergencyAvailable']==true;isAvailable=p['isAvailable']==true;approved=p['approved']==true;subscriptionActive=p['subscriptionActive']==true;fee.text=(p['consultationFee']??'').toString();years.text=(p['yearsExperience']??'').toString();specialtyId=p['specialtyId']?.toString();start=(p['startHour'] as num?)?.toInt()??9;end=(p['endHour'] as num?)?.toInt()??17;slot=(p['slotMinutes'] as num?)?.toInt()??30;capacity=(p['dailyCapacity'] as num?)?.toInt()??30;final w=p['workDays'];if(w is List)days=w.isEmpty?{1,2,3,4,5,6,7}:w.map((e)=>(e as num).toInt()).toSet();}}on ApiException catch(e){message=e.message;}catch(_){message='تعذر تحميل بيانات الملف.';}finally{if(mounted)setState(()=>loading=false);}}
@@ -32,7 +33,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage>{
   SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('إظهار العيادة ضمن أطباء الطوارئ'),subtitle:const Text('لن يظهر حسابك في قائمة الطوارئ إلا إذا كان معتمداً واشتراكه فعالاً.'),value:emergencyAvailable,onChanged:saving?null:(v)=>setState(()=>emergencyAvailable=v)),
   _field(emergencyPhone,'رقم الاتصال للطوارئ',type:TextInputType.phone),
   const SizedBox(height:8),
-  const Text('أيام العمل'),Wrap(spacing:4,children:[for(final d in const [1,2,3,4,5,6,7])FilterChip(label:Text(['','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d]),selected:days.contains(d),onSelected:(v)=>setState(()=>v?days.add(d):days.remove(d)))]),
+  const Text('أيام العمل'),Wrap(spacing:4,children:[for(final d in doctorWorkDayOrder)FilterChip(label:Text(doctorWorkDayNames[d]!),selected:days.contains(d),onSelected:(v)=>setState(()=>v?days.add(d):days.remove(d)))]),
   const SizedBox(height:10),_number('بداية الدوام',start,0,23,(v)=>setState(()=>start=v)),_number('نهاية الدوام',end,1,24,(v)=>setState(()=>end=v)),_number('مدة الموعد بالدقائق',slot,10,180,(v)=>setState(()=>slot=v)),_number('الحد الأقصى للحجوزات يومياً',capacity,1,500,(v)=>setState(()=>capacity=v)),
   if(message.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(message)),
   FilledButton(onPressed:saving?null:_save,child:Text(saving?'جارٍ الحفظ...':'حفظ وإرسال للمراجعة'))
