@@ -41,6 +41,8 @@ class UnifiedPushNotificationService {
 
   static Future<bool> registerWithDistributor(BuildContext context) async {
     await initialize();
+    final android = _notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.requestNotificationsPermission();
     var available = await UnifiedPush.tryUseCurrentOrDefaultDistributor();
     if (!available) {
       final distributors = await UnifiedPush.getDistributors();
