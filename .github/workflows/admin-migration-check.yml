@@ -150,7 +150,7 @@ jobs:
           test -n "$PATIENT_ID" && test "$PATIENT_ID" != "null"
           PATIENT_TOKEN="$(echo "$RESPONSE" | jq -r '.accessToken')"
           test -n "$PATIENT_TOKEN" && test "$PATIENT_TOKEN" != "null"
-          SPECIALTY_RESPONSE="$(curl -fsS http://127.0.0.1:8080/api/v1/specialties)"
+          SPECIALTY_RESPONSE="$(curl -fsS http://127.0.0.1:8080/api/v1/specialties -H "Authorization: Bearer $PATIENT_TOKEN")"
           SPECIALTY_ID="$(echo "$SPECIALTY_RESPONSE" | jq -r '.items[0].id')"
           test -n "$SPECIALTY_ID" && test "$SPECIALTY_ID" != "null"
           request POST /api/v1/auth/register "" "{\"name\":\"CI Doctor Missing Specialty\",\"email\":\"missing-specialty-$suffix@example.test\",\"password\":\"$password\",\"accountType\":\"doctor\"}"
