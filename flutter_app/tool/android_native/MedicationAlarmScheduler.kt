@@ -67,6 +67,7 @@ object MedicationAlarmScheduler {
         val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
         val times = plan?.optJSONArray("times") ?: JSONArray()
         for (index in 0 until times.length()) cancelPending(context, "$id${SEP}${times.optString(index)}")
+        cancelPending(context, "$id${SEP}snooze")
         preferences(context).edit().remove(id).apply()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.cancel(id.hashCode())
@@ -168,6 +169,8 @@ object MedicationAlarmScheduler {
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 300, 800, 300, 800)
             }
             manager.createNotificationChannel(channel)
         }
