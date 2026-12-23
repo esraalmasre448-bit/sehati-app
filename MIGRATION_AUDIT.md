@@ -850,3 +850,12 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Android background delivery remains pre-integrated through UnifiedPush. The locally generated VAPID key pair must be installed as API-host secrets (never committed or sent in chat), and ntfy F-Droid must be selected on-device after the API is reachable.
 - Current limitation: no production API host/domain is running yet, so live delivery cannot be exercised against the real server now. Foreground SSE becomes operational as soon as the API domain is deployed, configured into the final app build, and its PostgreSQL notification listener is healthy.
 - No APK was built, no release workflow was dispatched, and no production deployment was performed.
+
+## Branch-specific clinic hours enforced during patient booking — 2026-12-23
+
+- Added migration `028_appointment_branch_schedule.sql` to retain the selected clinic branch on each appointment and index branch/day/status lookups. Existing appointments remain valid with a null branch.
+- Patient booking now loads active branches, requires a branch choice when active branches exist, filters the next available dates using that branch's enabled ISO weekdays, and sends the selected branch ID with the booking request. If no branch exists, the legacy doctor-wide schedule remains available.
+- The booking API is authoritative: it verifies branch ownership by doctor and active status, enforces branch-specific weekdays, start/end hours, slot duration and daily capacity, and stores the branch ID/address snapshot. Invalid or closed branch requests fail without creating an appointment. Legacy branches with no schedule retain the doctor-wide schedule fallback.
+- Added PostgreSQL integration coverage for branch-required behavior, closed weekdays, invalid hours, opening-time slot calculation, and branch daily capacity. No live user data is used.
+- Preserved doctor-wide weekly hours as the backward-compatible fallback when the doctor has no active branches or a legacy branch has no configured hours. No specialty screen, dashboard, signing identity, secrets, APK or deployment was changed.
+- Verification is pending the GitHub Actions run triggered by this commit; do not treat the feature as closed until API/PostgreSQL integration and Flutter analysis/tests pass.
