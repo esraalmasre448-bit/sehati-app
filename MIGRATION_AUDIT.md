@@ -759,3 +759,13 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added a Flutter regression test for the alarm notification contract and retained the existing multiple-time and end-date tests.
 - Validation workflow run [51281380621](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51281380621) completed the Android runner generation, manifest validation, Flutter analyze and full Flutter widget/unit test steps successfully. No APK was built and no release workflow was dispatched.
 - This is an initial alarm-grade notification pass, not a claim of verified continuous ringtone playback. Continuous ringing behavior, automatic expiry while the app remains unopened beyond the plan end date, reboot/DST behavior on a physical device, and final device acceptance remain open. The feature stays **جزئي** until these gaps are resolved.
+
+
+## Medication alarm — device timezone refresh on resume (2026-12-23)
+
+- The Flutter reminder service now refreshes the IANA timezone from the device before local medication reminders are restored or rescheduled.
+- The medication page performs this refresh before expiry processing and local schedule restoration whenever it synchronizes on page entry or app resume. This refresh is local-only and does not call the API.
+- Added a regression test verifying that the active timezone used by medication alarm scheduling can be changed and restored.
+- This improves behavior after a timezone change when the app next resumes. It does not claim that the plugin automatically rewrites its persisted timezone metadata while the app remains unopened; that still needs a native Android time/timezone-change path and device validation.
+- Continuous alarm-tone playback and expiry enforcement while the app remains unopened are still unresolved. The medication alarm feature remains **جزئي**.
+- No APK was built, no release workflow was dispatched, and no production deployment was performed.
