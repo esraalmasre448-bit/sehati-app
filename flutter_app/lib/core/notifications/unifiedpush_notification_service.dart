@@ -167,23 +167,15 @@ class UnifiedPushNotificationService {
     String receivedInstance,
   ) async {
     if (receivedInstance != await _instanceId() || !message.decrypted) return;
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
     try {
       final decoded = jsonDecode(utf8.decode(message.content));
       if (decoded is! Map<String, dynamic>) return;
       final notificationId = decoded['notificationId']?.toString() ?? '';
       if (notificationId.isEmpty) return;
 
-      final response = await _api.get('/api/v1/notifications');
-      final items = response['items'];
-      if (items is! List) return;
-      var found = false;
-      for (final item in items) {
-        if (item is Map && item['id']?.toString() == notificationId) {
-          found = true;
-          break;
-        }
-      }
-      if (!found) return;
+      final response = await _api.get('/api/v1/notifications/$notificationId');
+      if (response['item'] is! Map) return;
 
       await _initializeLocalNotifications();
       await _notifications.show(
