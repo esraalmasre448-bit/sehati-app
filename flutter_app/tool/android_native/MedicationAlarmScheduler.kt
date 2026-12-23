@@ -158,9 +158,10 @@ object MedicationAlarmScheduler {
             return PendingIntent.getBroadcast(context, (id + action).hashCode(), actionIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
+        @Suppress("DEPRECATION")
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
-            else @Suppress("DEPRECATION") Notification.Builder(context)
-        val notification = builder.setSmallIcon(com.sehati.app.R.drawable.ic_stat_sehati)
+            else Notification.Builder(context)
+        val notification = builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX)
             .setContentTitle("حان موعد جرعتك 💊").setContentText("$medicine — $dose")
             .setStyle(Notification.BigTextStyle().bigText("حان وقت تناول $medicine. الجرعة: $dose"))
