@@ -113,7 +113,7 @@ router.get('/notifications',async(req,res,next)=>{
  try{const r=await query('SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt" FROM sehati.notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 200',[req.user.id]);res.json({items:r.rows});}
  catch(e){next(e);}
 });
-router.get('/notifications/:id',async(req,res,next)=>{
+router.get('/notifications/:id([0-9a-fA-F-]{36})',async(req,res,next)=>{
  try{
   const r=await query('SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt" FROM sehati.notifications WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id]);
   if(!r.rowCount)return res.status(404).json({error:'NOT_FOUND',message:'الإشعار غير موجود.'});
