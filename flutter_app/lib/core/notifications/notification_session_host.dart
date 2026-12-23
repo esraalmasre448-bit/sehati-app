@@ -35,7 +35,7 @@ class _NotificationSessionHostState extends State<NotificationSessionHost>
     notificationEventHub.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        unawaited(UnifiedPushNotificationService.registerWithDistributor(context));
+        unawaited(UnifiedPushNotificationService.resumeForAuthenticatedSession());
       }
     });
     _events = notificationEventHub.events.listen(_showNotification);
