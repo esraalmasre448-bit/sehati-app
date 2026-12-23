@@ -7,15 +7,17 @@ class AppThemeController extends ChangeNotifier {
   static final AppThemeController instance = AppThemeController._();
   static const _preferenceKey = 'app_theme_mode';
 
-  ThemeMode _mode = ThemeMode.light;
+  // A fresh install starts in the product's required dark neon theme.
+  ThemeMode _mode = ThemeMode.dark;
   ThemeMode get mode => _mode;
   bool get isDark => _mode == ThemeMode.dark;
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    _mode = preferences.getString(_preferenceKey) == 'dark'
-        ? ThemeMode.dark
-        : ThemeMode.light;
+    // Only an explicit saved light preference overrides the dark default.
+    _mode = preferences.getString(_preferenceKey) == 'light'
+        ? ThemeMode.light
+        : ThemeMode.dark;
     notifyListeners();
   }
 

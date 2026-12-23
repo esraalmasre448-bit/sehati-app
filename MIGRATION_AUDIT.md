@@ -623,3 +623,13 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Pending: verify the resulting main-branch CI runs are green before proceeding with API diagnostics and UI parity work in batch 0.
 
 - Follow-up correction: the standalone Flutter Android check includes a release APK build step, so its original push scope is retained rather than adding `main`; the main-branch PostgreSQL + Flutter analyze/widget validation remains in `admin-migration-check.yml`. This avoids scheduling APK builds from normal main commits.
+
+
+## Batch 0 follow-up — dark default and API diagnostics tests (2026-12-23)
+
+- Root cause: `AppThemeController` initialized to `ThemeMode.light` and interpreted every stored value other than the literal `dark` as light. A clean install therefore opened in light mode despite the dark neon theme already being defined in `main.dart`.
+- Corrected the default to dark and made only an explicit saved `light` value opt into light mode. Existing explicit dark/light user choices remain respected.
+- Added automated tests for fresh-install dark mode, persisted light-mode preference, missing API URL rejection before network I/O, and the API diagnostics screen's unconfigured-server message.
+- The release workflow already checks that `SEHATI_API_BASE_URL` is non-empty and HTTPS before any release build; `ApiConfig.endpoint` also rejects an unset/invalid runtime URL. No secret values were read or printed.
+- The diagnostics page is reachable from the patient profile under "تشخيص اتصال الخادم".
+- Pending: run Flutter analyze/widget tests on this commit; visually inspect the 360px / 1.3 text-scale layout and compare specialty screen against reference 78071; commit and integrate the twelve dedicated 3D assets; review the duplicated drawer control and specialty screen's hard-coded light palette.
