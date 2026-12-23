@@ -1,6 +1,8 @@
-name: Sehati signed Android release
+name: Flutter migration validation (manual only)
 
 on:
+  # Kotlin Jetpack Compose is the production Android application.
+  # Keep Flutter release validation manual so it cannot replace Kotlin APKs.
   workflow_dispatch:
 
 permissions:

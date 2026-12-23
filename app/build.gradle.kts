@@ -13,13 +13,17 @@ android {
         applicationId = "com.sehati.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Kotlin becomes the production Android target again. Keep upgrades
+        // monotonic relative to the Flutter migration's independently numbered builds.
+        val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = 200000 + runNumber
+        versionName = "2.0." + runNumber
         buildConfigField("String", "PUSH_WORKER_URL", "\"$pushWorkerUrl\"")
     }
     signingConfigs {
         create("fixed") {
             storeFile = file("sehati.keystore")
+            storeType = "PKCS12"
             storePassword = System.getenv("KS_PASS")
             keyAlias = "sehati"
             keyPassword = System.getenv("KS_PASS")
@@ -55,9 +59,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    testImplementation("junit:junit:4.13.2")
 }
