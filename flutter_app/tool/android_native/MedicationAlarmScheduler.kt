@@ -172,6 +172,20 @@ object MedicationAlarmScheduler {
         manager.notify("$id${SEP}$time".hashCode(), builder.build())
     }
 
+    fun doseLog(context: Context): List<Map<String, String>> {
+        val prefs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
+        return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(100).mapNotNull { entry ->
+            val parts = (entry.value as? String)?.split("|") ?: return@mapNotNull null
+            mapOf(
+                "at" to (entry.key.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: ""),
+                "action" to parts.getOrElse(0) { "" },
+                "medicine" to parts.getOrElse(1) { "" },
+                "dose" to parts.getOrElse(2) { "" },
+                "time" to parts.getOrElse(3) { "" }
+            )
+        }
+    }
+
     fun handleAction(context: Context, intent: Intent) {
         val id = intent.getStringExtra("planId").orEmpty()
         val action = intent.action.orEmpty()
