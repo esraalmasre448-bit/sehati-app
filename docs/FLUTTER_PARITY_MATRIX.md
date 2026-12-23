@@ -25,7 +25,7 @@ This checklist is a migration control document, not a claim that features are al
 | Patient health profile / visit summary | PatientHealthProfile.kt, PatientVisitPreparation.kt, PatientVisitSummary.kt | Partial: basic patient health profile read/write UI; visit preparation/summary and consent flows not migrated | Privacy and sharing permission tests |
 | Family profiles | FamilyProfiles.kt | Partial: patient-owned family member list/create/delete wired to existing rules | Guardian/beneficiary authorization tests |
 | Chat / messages | Messages.kt, MessagesUi.kt | Not started | Conversation membership and push tests |
-| Notifications | Notifs.kt, PushNotifications.kt, NotificationPermission.kt | Not started | Android and iOS permission/device tests |
+| Notifications | Notifs.kt, PushNotifications.kt, NotificationPermission.kt | جزئي — authenticated SSE remains the foreground path; opt-in UnifiedPush background delivery is implemented for Android, pending server VAPID secrets, ntfy distributor setup and device validation | Android background/force-stop/OEM checks; iOS foreground/device checks (background push not supported by this connector) |
 | Medication plans / reminders | MedicationPlans.kt, MedicationReminderScheduler.kt | Partial: patient-owned medication plan create/read/archive/enable-disable; no OS alarm scheduling or notifications yet | Time-zone, daylight-saving, reboot and iOS scheduling tests |
 | Workplace location / geofencing | DoctorWorkplaceGeofencing.kt, DoctorWorkplacePermissionGate.kt | Not started | Platform-specific consent, background behavior, battery tests |
 | Biometrics / app lock | AppLock.kt | Not started | Android BiometricPrompt and iOS LocalAuthentication tests |
