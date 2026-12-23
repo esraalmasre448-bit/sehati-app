@@ -376,6 +376,9 @@ jobs:
           request GET /api/v1/prescriptions "$PATIENT_TOKEN" ""
           expect 200 "patient reads prescriptions and lab requests"
           echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" --arg appointment "$APPOINTMENT_ID" '.items | any(.id == $rx and .kind == "rx" and .appointmentId == $appointment and .items[0].medicine == "CI medicine") and any(.id == $lab and .kind == "lab" and .documentText == "CBC و Ferritin" and .appointmentId == $appointment)' >/dev/null
+          request GET /api/v1/notifications "$PATIENT_TOKEN" ""
+          expect 200 "patient receives prescription and lab notifications"
+          echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | any(.data.prescriptionId == $rx and .data.kind == "rx") and any(.data.prescriptionId == $lab and .data.kind == "lab")' >/dev/null
           request GET /api/v1/doctor/prescriptions "$DOCTOR_TOKEN" ""
           expect 200 "doctor reads issued prescriptions and lab requests"
           echo "$RESPONSE" | jq -e --arg rx "$RX_ID" --arg lab "$LAB_ID" '.items | any(.id == $rx and .kind == "rx") and any(.id == $lab and .kind == "lab")' >/dev/null
