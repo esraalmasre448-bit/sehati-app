@@ -710,3 +710,12 @@ Scope: preserve Android system text scaling in the Flutter patient shell and pre
 - Existing regression test patient_home_layout_test.dart failed in run 51275307989 only because a temporary shortened label did not match its expected legacy text. The original full label was restored in commit 85482aad2f3c612a48c57cb2312a36cead24ca24; no test was changed to bypass the failure.
 - The replacement CI run is pending. This item remains **جزئي** until Flutter widget tests and the full CI run pass. Physical-device verification is also pending.
 - No specialty screen, specialty catalog, specialty artwork, signing configuration, or APK build was changed as part of this correction.
+
+
+## Patient home responsive layout — CI verification update (2026-12-23)
+
+- Revalidated the restored full navigation label `الأطباء القريبين` on the current `main` source; no test expectation was weakened or changed.
+- GitHub Actions run [51275508032](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51275508032) completed successfully: Flutter Analyze, the full Flutter widget-test suite (including the 360px / 1.3 text-scale patient-shell regression), PostgreSQL 16 migrations, API integration and admin-flow checks all passed.
+- The responsive shell test verifies a single drawer control, all four bottom-navigation labels, the long specialty group heading and absence of Flutter layout exceptions at 360x800 with 1.3 text scaling. A separate test verifies the 1.3 system text scale remains effective in the patient shell.
+- Source comparison against Kotlin confirms the original full nearby-doctors label and the center-home action are preserved in the Flutter navigation shell. This batch is limited to the patient-shell responsive layout; it does not claim that the separate Kotlin `PatientHome.kt` content screen has achieved full visual/functional parity.
+- No APK was built and no release workflow was dispatched. Physical-device visual acceptance remains for the owner's single final app test, consistent with the no-intermediate-APK rule.
