@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../audio/booking_sound_cues.dart';
 import 'notification_event_hub.dart';
+import 'unifiedpush_notification_service.dart';
 
 /// Owns the live notification stream for the whole authenticated app session.
 class NotificationSessionHost extends StatefulWidget {
@@ -32,6 +33,11 @@ class _NotificationSessionHostState extends State<NotificationSessionHost>
     WidgetsBinding.instance.addObserver(this);
     _foreground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     notificationEventHub.start();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(UnifiedPushNotificationService.registerWithDistributor(context));
+      }
+    });
     _events = notificationEventHub.events.listen(_showNotification);
   }
 
