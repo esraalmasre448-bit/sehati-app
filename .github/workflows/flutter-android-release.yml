@@ -88,10 +88,14 @@ jobs:
           source += """
 
           gradle.projectsEvaluated {
+              val sdkRoot = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME") ?: ""
+              val androidApiJar = file("$sdkRoot/platforms/android-36/android.jar")
+              if (!androidApiJar.isFile) throw GradleException("Android API 36 android.jar is missing: $androidApiJar")
               rootProject.subprojects {
                   tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
                       sourceCompatibility = "17"
                       targetCompatibility = "17"
+                      classpath = files(classpath, androidApiJar)
                   }
                   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
                       compilerOptions {
