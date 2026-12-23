@@ -74,9 +74,20 @@ class _DoctorClinicalActionsPageState extends State<DoctorClinicalActionsPage>
         setState(() => speechMessage = 'خدمة التعرف على الكلام غير متاحة على هذا الجهاز.');
         return;
       }
+      final installedLocales = await speech.locales();
+      final arabicLocale = selectArabicSpeechLocale(
+        installedLocales.map((locale) => locale.localeId),
+      );
+      if (arabicLocale == null) {
+        if (mounted) {
+          setState(() => speechMessage =
+              'لغة الإملاء العربية غير مثبتة في خدمة التعرف على الكلام على هذا الجهاز.');
+        }
+        return;
+      }
       final baseText = target.text;
       await speech.listen(
-        localeId: 'ar',
+        localeId: arabicLocale,
         listenFor: const Duration(minutes: 1),
         pauseFor: const Duration(seconds: 5),
         onResult: (result) {
