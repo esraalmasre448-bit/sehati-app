@@ -31,7 +31,7 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
     }catch(_){if(mounted)setState(()=>result='تعذر تحميل فروع العيادة.');}
   }
   void _rebuildAvailableDays(){
-    final branch=branches.where((b)=>b['id']?.toString()==selectedBranchId).firstOrNull;
+    Map<String,dynamic>? branch;for(final item in branches){if(item['id']?.toString()==selectedBranchId){branch=item;break;}}
     final raw=branch?['workingHours'];
     final schedule=raw is Map?Map<String,dynamic>.from(raw):<String,dynamic>{};
     final hasBranchSchedule=schedule.isNotEmpty;
@@ -75,7 +75,7 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
     Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}'),
     if(branches.isNotEmpty)...[
       const SizedBox(height:14),
-      DropdownButtonFormField<String>(value:selectedBranchId,decoration:const InputDecoration(labelText:'اختر فرع العيادة'),items:branches.map((b)=>DropdownMenuItem(value:b['id'].toString(),child:Text('${b['name']??b['city']??'فرع'} • ${b['city']??''}'))).toList(),onChanged:busy?null:(v)=>setState(()=>{selectedBranchId=v,_rebuildAvailableDays()})),
+      DropdownButtonFormField<String>(value:selectedBranchId,decoration:const InputDecoration(labelText:'اختر فرع العيادة'),items:branches.map((b)=>DropdownMenuItem(value:b['id'].toString(),child:Text('${b['name']??b['city']??'فرع'} • ${b['city']??''}'))).toList(),onChanged:busy?null:(v){if(v!=null)setState((){selectedBranchId=v;_rebuildAvailableDays();});}),
     ],
     const SizedBox(height:18),const Text('اختر يوم الزيارة'),const SizedBox(height:8),
     if(branches.isEmpty&&hasRestrictedDoctorWorkDays(widget.doctor['workDays']))
