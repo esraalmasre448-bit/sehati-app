@@ -226,6 +226,8 @@ jobs:
               'android.permission.USE_FULL_SCREEN_INTENT',
               'android.permission.FOREGROUND_SERVICE',
               'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
+              'com.sehati.app.MedicationAlarmReceiver',
+              'com.sehati.app.MedicationAlarmBootReceiver',
               'com.sehati.app.MedicationAlarmAudioService',
               'android:foregroundServiceType="systemExempted"',
               'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
@@ -321,6 +323,21 @@ jobs:
           if "com.sehati.app/medication_alarms" not in activity_source:
               raise SystemExit("Native medication alarm method channel was not installed.")
           main_activity.write_text(activity_source)
+          receivers += """
+              <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmReceiver" />
+              <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      <action android:name="android.intent.action.TIME_SET" />
+                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      <action android:name="android.intent.action.TIMEZONE_OFFSET_CHANGED" />
+                      <action android:name="android.intent.action.DATE_CHANGED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                  </intent-filter>
+              </receiver>
+          """
           receivers += """
               <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmReceiver" />
               <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmBootReceiver">
