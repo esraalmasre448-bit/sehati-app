@@ -30,6 +30,10 @@ object MedicationAlarmScheduler {
 
     fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, endDate: String) {
         require(id.isNotBlank() && medicine.isNotBlank()) { "Missing medication identity" }
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            throw SecurityException("Exact alarm permission is not granted")
+        }
         val valid = times.map { it.trim() }.distinct().also { values ->
             require(values.isNotEmpty() && values.all { runCatching { LocalTime.parse(it) }.isSuccess && it.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$")) }) { "Invalid medication time" }
         }
@@ -42,7 +46,12 @@ object MedicationAlarmScheduler {
             cancel(context, id)
             return
         }
-        valid.forEach { scheduleOne(context, id, medicine, dose, it, endDate, false, null) }
+        try {
+            valid.forEach { scheduleOne(context, id, medicine, dose, it, endDate, false, null) }
+        } catch (error: Exception) {
+            cancel(context, id)
+            throw error
+        }
     }
 
     fun cancel(context: Context, id: String) {
@@ -57,6 +66,8 @@ object MedicationAlarmScheduler {
     }
 
     fun restore(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) return
         preferences(context).all.toMap().forEach { (id, raw) ->
             val plan = runCatching { JSONObject(raw as String) }.getOrNull() ?: return@forEach
             val endDate = plan.optString("endDate")
@@ -131,7 +142,7 @@ object MedicationAlarmScheduler {
                 set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
             }.timeInMillis
-            scheduleOne(context, id, medicine, dose, time, endDate, false, tomorrow)
+            runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, tomorrow) }
         }
         showAlarm(context, id, medicine, dose, time)
     }
