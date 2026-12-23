@@ -232,6 +232,7 @@ object MedicationAlarmScheduler {
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel("$id${SEP}$time".hashCode())
+            context.sendBroadcast(Intent(ACTION_DISMISS_RINGING).setPackage(context.packageName))
         }
     }
 
@@ -239,6 +240,7 @@ object MedicationAlarmScheduler {
     const val ACTION_SNOOZE_ALARM = "com.sehati.app.MEDICATION_SNOOZE_ALARM"
     const val ACTION_TAKEN = "com.sehati.app.MEDICATION_TAKEN"
     const val ACTION_SNOOZE = "com.sehati.app.MEDICATION_SNOOZE"
+    const val ACTION_DISMISS_RINGING = "com.sehati.app.MEDICATION_DISMISS_RINGING"
 }
 
 class MedicationAlarmReceiver : BroadcastReceiver() {
@@ -272,6 +274,12 @@ class MedicationAlarmActivity : Activity() {
     private var medicine: String = ""
     private var dose: String = ""
     private var time: String = ""
+    private val dismissReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            stopAlarmTone()
+            finish()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -283,6 +291,12 @@ class MedicationAlarmActivity : Activity() {
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         readAlarmIntent(intent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(dismissReceiver, android.content.IntentFilter(MedicationAlarmScheduler.ACTION_DISMISS_RINGING), Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(dismissReceiver, android.content.IntentFilter(MedicationAlarmScheduler.ACTION_DISMISS_RINGING))
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -369,7 +383,13 @@ class MedicationAlarmActivity : Activity() {
         finish()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        // The alarm must be acknowledged or snoozed using an explicit action.
+    }
+
     override fun onDestroy() {
+        runCatching { unregisterReceiver(dismissReceiver) }
         stopAlarmTone()
         super.onDestroy()
     }
