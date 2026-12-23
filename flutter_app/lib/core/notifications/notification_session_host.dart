@@ -1,12 +1,8 @@
 import 'dart:collection';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../data/sehati_data.dart';
 import '../audio/booking_sound_cues.dart';
 import 'notification_event_hub.dart';
-
-final NotificationEventHub notificationEventHub =
-    NotificationEventHub(SehatiData.notificationEvents);
 
 /// Owns the live notification stream for the whole authenticated app session.
 class NotificationSessionHost extends StatefulWidget {
