@@ -719,3 +719,16 @@ Scope: preserve Android system text scaling in the Flutter patient shell and pre
 - The responsive shell test verifies a single drawer control, all four bottom-navigation labels, the long specialty group heading and absence of Flutter layout exceptions at 360x800 with 1.3 text scaling. A separate test verifies the 1.3 system text scale remains effective in the patient shell.
 - Source comparison against Kotlin confirms the original full nearby-doctors label and the center-home action are preserved in the Flutter navigation shell. This batch is limited to the patient-shell responsive layout; it does not claim that the separate Kotlin `PatientHome.kt` content screen has achieved full visual/functional parity.
 - No APK was built and no release workflow was dispatched. Physical-device visual acceptance remains for the owner's single final app test, consistent with the no-intermediate-APK rule.
+
+## Doctor specialty registration and patient directory filtering — 2026-12-23
+
+Scope: doctor/clinic specialty selection during registration and patient-side filtering of the approved, subscribed doctor directory. Existing specialty catalogue, screen design, artwork, ordering and colors were left unchanged by this feature.
+
+- The registration form loads the active specialty catalogue from the public `GET /api/v1/specialties` endpoint, because registration occurs before authentication.
+- Doctor and clinic registration require a valid active `specialtyId`; the API validates it and persists the selected `specialty_id` in `doctor_profiles` as part of account creation.
+- The Flutter registration repository and doctor/clinic form pass the selected specialty ID to the API.
+- Automated PostgreSQL/API integration checks verify missing and invalid specialty IDs are rejected, the selected ID is persisted unchanged, and the patient directory returns the doctor only for the matching specialty.
+- Visibility checks verify a doctor with an active subscription remains hidden before approval, appears in the matching specialty after approval, and is excluded from a different specialty.
+- Main commit: `d3f312a941e720267f856b7b40845f8bf5ec5c9b`.
+- [Admin migration validation run 51278801025](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801025) passed PostgreSQL 16 migrations/API integration and Flutter analyze/widget tests. Companion Firebase Functions [run 51278801040](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801040), specialty artwork [run 51278801028](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801028), Chat Push Worker [run 51278800927](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278800927), and Firestore Rules [run 51278801060](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801060) also passed on the same commit.
+- No APK was built or release workflow dispatched. No physical-device test is claimed; the owner will perform the complete app test on the phone after the remaining feature work. The existing specialty screen visuals/assets were not changed by this feature.
