@@ -89,10 +89,13 @@ router.put('/notifications/push-registration',async(req,res,next)=>{
      !(await isSafePushEndpoint(endpoint))){
    return res.status(400).json({error:'INVALID_PUSH_REGISTRATION',message:'بيانات تسجيل الإشعارات غير صالحة.'});
   }
-  await query(`INSERT INTO sehati.notification_push_subscriptions(user_id,instance,endpoint,p256dh,auth_secret)
-   VALUES($1,$2,$3,$4,$5)
-   ON CONFLICT(user_id,instance) DO UPDATE SET endpoint=EXCLUDED.endpoint,
-    p256dh=EXCLUDED.p256dh,auth_secret=EXCLUDED.auth_secret,updated_at=now(),last_seen_at=now()`,
+  await query(`WITH removed AS (
+    DELETE FROM sehati.notification_push_subscriptions
+    WHERE (user_id=$1 AND instance=$2) OR endpoint=$3
+    RETURNING id
+   )
+   INSERT INTO sehati.notification_push_subscriptions(user_id,instance,endpoint,p256dh,auth_secret)
+   VALUES($1,$2,$3,$4,$5)`,
    [req.user.id,instance,endpoint,p256dh,authSecret]);
   res.status(201).json({success:true});
  }catch(e){next(e);}
