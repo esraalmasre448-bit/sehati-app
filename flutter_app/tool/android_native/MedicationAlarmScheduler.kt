@@ -40,22 +40,25 @@ object MedicationAlarmScheduler {
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Imports schedules saved by the previous Kotlin app before its receivers are retired. */
+    /** Imports schedules and dose history saved by the previous Kotlin app. */
     private fun migrateLegacyPlans(context: Context) {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val current = preferences(context)
         legacy.all.toMap().forEach { (id, raw) ->
             val values = (raw as? String)?.split(LEGACY_SEPARATOR) ?: return@forEach
-            if (values.size < 5 || values[4] != "1") {
+            val legacyThreeFieldPlan = values.size == 3
+            val activePlan = values.size >= 5 && values[4] == "1"
+            if (!legacyThreeFieldPlan && !activePlan) {
                 legacy.edit().remove(id).apply()
                 return@forEach
             }
             val medicine = values[0]
             val dose = values[1]
-            val times = values[3].split(",").map { it.trim() }.filter {
+            val rawTimes = if (legacyThreeFieldPlan) values[2] else values[3]
+            val times = rawTimes.split(",").map { it.trim() }.filter {
                 it.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))
             }.distinct()
-            val endDate = values.getOrNull(5).orEmpty()
+            val endDate = if (legacyThreeFieldPlan) "" else values.getOrNull(5).orEmpty()
             if (medicine.isBlank() || times.isEmpty() || isExpired(endDate)) {
                 legacy.edit().remove(id).apply()
                 return@forEach
@@ -71,8 +74,20 @@ object MedicationAlarmScheduler {
                 runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, null) }.isSuccess
             }
             if (scheduled) legacy.edit().remove(id).apply()
-            else current.edit().remove(id).apply()
+            else cancel(context, id)
         }
+    }
+
+    private fun migrateLegacyDoseLog(context: Context) {
+        val legacy = context.getSharedPreferences("medication_dose_log", Context.MODE_PRIVATE)
+        if (legacy.all.isEmpty()) return
+        val current = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
+        val editor = current.edit()
+        legacy.all.forEach { (timestamp, value) ->
+            if (value is String && !current.contains(timestamp)) editor.putString(timestamp, value)
+        }
+        editor.apply()
+        legacy.edit().clear().apply()
     }
 
     private fun cancelLegacyAliases(context: Context, id: String) {
@@ -91,6 +106,7 @@ object MedicationAlarmScheduler {
         }
         require(endDate.isBlank() || runCatching { LocalDate.parse(endDate) }.isSuccess) { "Invalid treatment end date" }
         migrateLegacyPlans(context)
+        migrateLegacyDoseLog(context)
         cancelLegacyAliases(context, id)
         cancel(context, id)
         val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
@@ -127,6 +143,7 @@ object MedicationAlarmScheduler {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) return
         migrateLegacyPlans(context)
+        migrateLegacyDoseLog(context)
         preferences(context).all.toMap().forEach { (id, raw) ->
             val plan = runCatching { JSONObject(raw as String) }.getOrNull() ?: return@forEach
             val endDate = plan.optString("endDate")
@@ -274,6 +291,7 @@ object MedicationAlarmScheduler {
     }
 
     fun doseLog(context: Context): List<Map<String, String>> {
+        migrateLegacyDoseLog(context)
         val prefs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
         return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(100).mapNotNull { entry ->
             val parts = (entry.value as? String)?.split("|") ?: return@mapNotNull null
