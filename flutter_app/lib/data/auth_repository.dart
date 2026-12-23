@@ -23,6 +23,7 @@ class AuthRepository {
     required String phone,
     required String password,
     required String accountType,
+    String? specialtyId,
   }) async {
     final result = await _api.post('/api/v1/auth/register', auth: false, body: {
       'name': name.trim(),
@@ -30,6 +31,7 @@ class AuthRepository {
       'phone': phone.trim(),
       'password': password,
       'accountType': accountType,
+      if (specialtyId != null) 'specialtyId': specialtyId,
     });
     await _persistToken(result);
     return _userFrom(result);
