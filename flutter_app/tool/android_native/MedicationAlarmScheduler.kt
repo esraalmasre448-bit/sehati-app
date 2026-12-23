@@ -1,0 +1,224 @@
+package com.sehati.app
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Calendar
+
+/** Independent, device-local one-shot scheduler. It never reads or requires cloud data. */
+object MedicationAlarmScheduler {
+    private const val PREFS = "sehati_medication_alarm_plans"
+    private const val CHANNEL = "sehati_medication_alarm_native_v1"
+    private const val SEP = "|"
+
+    private fun preferences(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, endDate: String) {
+        require(id.isNotBlank() && medicine.isNotBlank()) { "Missing medication identity" }
+        val valid = times.map { it.trim() }.distinct().also { values ->
+            require(values.isNotEmpty() && values.all { runCatching { LocalTime.parse(it) }.isSuccess && it.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$")) }) { "Invalid medication time" }
+        }
+        require(endDate.isBlank() || runCatching { LocalDate.parse(endDate) }.isSuccess) { "Invalid treatment end date" }
+        cancel(context, id)
+        val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
+            .put("times", JSONArray(valid)).put("endDate", endDate).put("active", true)
+        preferences(context).edit().putString(id, plan.toString()).apply()
+        if (isExpired(endDate)) {
+            cancel(context, id)
+            return
+        }
+        valid.forEach { scheduleOne(context, id, medicine, dose, it, endDate, false, null) }
+    }
+
+    fun cancel(context: Context, id: String) {
+        val raw = preferences(context).getString(id, null)
+        val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
+        val times = plan?.optJSONArray("times") ?: JSONArray()
+        for (index in 0 until times.length()) cancelPending(context, "$id${SEP}${times.optString(index)}")
+        preferences(context).edit().remove(id).apply()
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancel(id.hashCode())
+        for (index in 0 until times.length()) manager.cancel("$id${SEP}${times.optString(index)}".hashCode())
+    }
+
+    fun restore(context: Context) {
+        preferences(context).all.toMap().forEach { (id, raw) ->
+            val plan = runCatching { JSONObject(raw as String) }.getOrNull() ?: return@forEach
+            val endDate = plan.optString("endDate")
+            if (!plan.optBoolean("active") || isExpired(endDate)) {
+                cancel(context, id)
+                return@forEach
+            }
+            val times = plan.optJSONArray("times") ?: JSONArray()
+            for (index in 0 until times.length()) {
+                val time = times.optString(index)
+                cancelPending(context, "$id${SEP}$time")
+                scheduleOne(context, id, plan.optString("medicine"), plan.optString("dose"), time, endDate, false, null)
+            }
+        }
+    }
+
+    private fun isExpired(endDate: String): Boolean {
+        if (endDate.isBlank()) return false
+        return runCatching { LocalDate.now(ZoneId.systemDefault()).isAfter(LocalDate.parse(endDate)) }.getOrDefault(true)
+    }
+
+    private fun requestCode(key: String) = key.hashCode()
+
+    private fun pendingIntent(context: Context, key: String, intent: Intent, flags: Int): PendingIntent =
+        PendingIntent.getBroadcast(context, requestCode(key), intent, flags or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun cancelPending(context: Context, key: String) {
+        val intent = Intent(context, MedicationAlarmReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(context, requestCode(key), intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) ?: return
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        pending.cancel()
+    }
+
+    private fun scheduleOne(context: Context, id: String, medicine: String, dose: String, time: String, endDate: String, snooze: Boolean, triggerAt: Long?) {
+        val key = if (snooze) "$id${SEP}snooze" else "$id${SEP}$time"
+        val intent = Intent(context, MedicationAlarmReceiver::class.java).apply {
+            action = if (snooze) ACTION_SNOOZE_ALARM else ACTION_MEDICATION_ALARM
+            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose)
+            putExtra("time", time); putExtra("endDate", endDate); putExtra("snooze", snooze)
+        }
+        val pending = pendingIntent(context, key, intent, 0)
+        val whenMillis = triggerAt ?: Calendar.getInstance().apply {
+            val parts = time.split(":")
+            set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
+            throw SecurityException("Exact alarm permission is not granted")
+        }
+        alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending)
+    }
+
+    internal fun onAlarm(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("planId").orEmpty()
+        val medicine = intent.getStringExtra("medicine").orEmpty()
+        val dose = intent.getStringExtra("dose").orEmpty()
+        val time = intent.getStringExtra("time").orEmpty()
+        val endDate = intent.getStringExtra("endDate").orEmpty()
+        val snooze = intent.getBooleanExtra("snooze", false)
+        if (id.isBlank() || medicine.isBlank()) return
+        val plan = runCatching { preferences(context).getString(id, null)?.let(::JSONObject) }.getOrNull() ?: return
+        if (!plan.optBoolean("active") || isExpired(endDate) || isExpired(plan.optString("endDate"))) {
+            cancel(context, id)
+            return
+        }
+        if (!snooze && time.isNotBlank()) {
+            // Each dose is a one-shot alarm. Re-arm only after checking the treatment end date.
+            val tomorrow = Calendar.getInstance().apply {
+                val parts = time.split(":")
+                set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
+            }.timeInMillis
+            scheduleOne(context, id, medicine, dose, time, endDate, false, tomorrow)
+        }
+        showAlarm(context, id, medicine, dose, time)
+    }
+
+    private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
+            val channel = NotificationChannel(CHANNEL, "منبّه الأدوية", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "منبّه محلي لمواعيد الأدوية"
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            }
+            manager.createNotificationChannel(channel)
+        }
+        val open = PendingIntent.getActivity(context, 9011, Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun action(action: String): PendingIntent {
+            val actionIntent = Intent(context, MedicationAlarmReceiver::class.java).apply {
+                this.action = action; putExtra("planId", id); putExtra("medicine", medicine)
+                putExtra("dose", dose); putExtra("time", time)
+            }
+            return PendingIntent.getBroadcast(context, (id + action).hashCode(), actionIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
+            else @Suppress("DEPRECATION") Notification.Builder(context)
+        val notification = builder.setSmallIcon(com.sehati.app.R.drawable.ic_stat_sehati)
+            .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX)
+            .setContentTitle("حان موعد جرعتك 💊").setContentText("$medicine — $dose")
+            .setStyle(Notification.BigTextStyle().bigText("حان وقت تناول $medicine. الجرعة: $dose"))
+            .setContentIntent(open).setOngoing(true).setAutoCancel(false)
+            .addAction(android.R.drawable.checkbox_on_background, "تم تناولها", action(ACTION_TAKEN))
+            .addAction(android.R.drawable.ic_lock_idle_alarm, "تأجيل 10 دقائق", action(ACTION_SNOOZE))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) builder.setVisibility(Notification.VISIBILITY_PRIVATE)
+        manager.notify("$id${SEP}$time".hashCode(), builder.build())
+    }
+
+    fun handleAction(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("planId").orEmpty()
+        val action = intent.action.orEmpty()
+        if (id.isBlank()) return
+        val medicine = intent.getStringExtra("medicine").orEmpty()
+        val dose = intent.getStringExtra("dose").orEmpty()
+        val time = intent.getStringExtra("time").orEmpty()
+        if (action == ACTION_TAKEN || action == ACTION_SNOOZE) {
+            val label = if (action == ACTION_TAKEN) "تم تناول الجرعة" else "تم تأجيل الجرعة"
+            val logs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
+            logs.edit().putString(System.currentTimeMillis().toString(), "$label|$medicine|$dose|$time").apply()
+            if (action == ACTION_SNOOZE) {
+                val raw = preferences(context).getString(id, null)
+                val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
+                val endDate = plan?.optString("endDate").orEmpty()
+                if (plan?.optBoolean("active") == true && !isExpired(endDate)) {
+                    scheduleOne(context, id, medicine, dose, time, endDate, true, System.currentTimeMillis() + 10 * 60 * 1000L)
+                }
+            }
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel("$id${SEP}$time".hashCode())
+        }
+    }
+
+    const val ACTION_MEDICATION_ALARM = "com.sehati.app.MEDICATION_ALARM"
+    const val ACTION_SNOOZE_ALARM = "com.sehati.app.MEDICATION_SNOOZE_ALARM"
+    const val ACTION_TAKEN = "com.sehati.app.MEDICATION_TAKEN"
+    const val ACTION_SNOOZE = "com.sehati.app.MEDICATION_SNOOZE"
+}
+
+class MedicationAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == MedicationAlarmScheduler.ACTION_TAKEN ||
+            intent.action == MedicationAlarmScheduler.ACTION_SNOOZE) {
+            MedicationAlarmScheduler.handleAction(context, intent)
+        } else {
+            MedicationAlarmScheduler.onAlarm(context, intent)
+        }
+    }
+}
+
+class MedicationAlarmBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED, "android.intent.action.QUICKBOOT_POWERON",
+            "com.htc.intent.action.QUICKBOOT_POWERON" -> MedicationAlarmScheduler.restore(context)
+        }
+    }
+}
