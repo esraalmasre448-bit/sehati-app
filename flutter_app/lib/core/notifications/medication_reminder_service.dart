@@ -204,7 +204,7 @@ class MedicationReminderService {
    final when=tz.TZDateTime.now(tz.local).add(const Duration(minutes:10));
    await _plugin.zonedSchedule(
     _stableId(id),'تذكير مؤجل 💊','${data['medicine']??'الدواء'} — ${data['dose']??''}',
-    when,_notificationDetails,
+    when,alarmNotificationDetails,
     androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
     payload:raw,
