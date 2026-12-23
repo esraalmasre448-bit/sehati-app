@@ -448,7 +448,7 @@ jobs:
                   r'\g<1>36', source
               )
               updated = re.sub(
-                  r'(?m)^(\s*compileSdk\s*=\s*)(?:\d+|flutter\.compileSdkVersion)',
+                  r'(?m)^(\s*compileSdk\s*(?:=\s*)?)(?:\d+|flutter\.compileSdkVersion)',
                   r'\g<1>36', updated
               )
               if updated != source:
