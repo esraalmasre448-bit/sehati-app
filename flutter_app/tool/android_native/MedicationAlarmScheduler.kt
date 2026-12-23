@@ -15,7 +15,6 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.media.MediaPlayer
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -391,12 +390,21 @@ class MedicationAlarmActivity : Activity() {
 /** Keeps the alarm tone looping independently of the Activity until a dose action is chosen. */
 class MedicationAlarmAudioService : Service() {
     private var player: MediaPlayer? = null
+    private val state by lazy { getSharedPreferences("sehati_active_alarm_audio", Context.MODE_PRIVATE) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val id = intent?.getStringExtra("planId").orEmpty()
-        val medicine = intent?.getStringExtra("medicine").orEmpty()
-        val dose = intent?.getStringExtra("dose").orEmpty()
-        val time = intent?.getStringExtra("time").orEmpty()
+        if (intent != null) {
+            state.edit()
+                .putString("planId", intent.getStringExtra("planId").orEmpty())
+                .putString("medicine", intent.getStringExtra("medicine").orEmpty())
+                .putString("dose", intent.getStringExtra("dose").orEmpty())
+                .putString("time", intent.getStringExtra("time").orEmpty())
+                .apply()
+        }
+        val id = intent?.getStringExtra("planId") ?: state.getString("planId", "").orEmpty()
+        val medicine = intent?.getStringExtra("medicine") ?: state.getString("medicine", "").orEmpty()
+        val dose = intent?.getStringExtra("dose") ?: state.getString("dose", "").orEmpty()
+        val time = intent?.getStringExtra("time") ?: state.getString("time", "").orEmpty()
         if (id.isBlank() || medicine.isBlank()) {
             stopSelf()
             return START_NOT_STICKY
@@ -439,8 +447,9 @@ class MedicationAlarmAudioService : Service() {
 
     override fun onDestroy() {
         stopLoopingAlarm()
+        state.edit().clear().apply()
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?) = null
+    override fun onBind(intent: Intent?): android.os.IBinder? = null
 }
