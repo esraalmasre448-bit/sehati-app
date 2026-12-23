@@ -5,6 +5,7 @@ import 'doctor_workdays.dart';
 import '../security/app_lock.dart';
 import 'doctor_workplaces_page.dart';
 import '../security/account_deletion_section.dart';
+import '../../core/notifications/unifiedpush_settings_card.dart';
 
 class DoctorProfilePage extends StatefulWidget {
  const DoctorProfilePage({super.key, required this.onAccountDeleted});
@@ -23,6 +24,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage>{
  @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('ملف الطبيب'),actions:[IconButton(tooltip:'موقع العمل',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorWorkplacesPage())),icon:const Icon(Icons.my_location)),IconButton(tooltip:'فروع العيادة',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorBranchesPage())),icon:const Icon(Icons.location_city_outlined))]),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('أكمل بياناتك المهنية ومواعيد العيادة لإرسالها للمراجعة.',style:TextStyle(height:1.5)),
   const AppLockSettingsSection(),
+  const UnifiedPushSettingsCard(),
   AccountDeletionSection(onDeleted: widget.onAccountDeleted),
   Card(child: ListTile(leading: const Icon(Icons.my_location), title: const Text('مواقع العمل'), subtitle: const Text('إعداد موقع العيادة والمشفى وصلاحيات الموقع'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DoctorWorkplacesPage())))),const SizedBox(height:14),
   DropdownButtonFormField<String>(value:specialties.any((s)=>s['id'].toString()==specialtyId)?specialtyId:null,decoration:const InputDecoration(labelText:'التخصص'),items:specialties.map((s)=>DropdownMenuItem(value:s['id'].toString(),child:Text((s['name']??'').toString()))).toList(),onChanged:(v)=>setState(()=>specialtyId=v)),
