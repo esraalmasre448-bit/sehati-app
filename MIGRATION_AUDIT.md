@@ -779,3 +779,11 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Flutter app resume also refreshes the IANA timezone and rebuilds local medication plans, covering the next time the app is opened.
 - The latest CI run [51285654629](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51285654629) passed Android runner generation, manifest validation, Flutter analyze and all Flutter tests. This workflow does not compile the generated native Java receiver into an APK, so native Java compilation remains unverified. DST boundary behavior and full reboot/time-change behavior still require emulator/device validation; the feature remains **جزئي**.
 - No APK was built, no release workflow was dispatched, and no production deployment was performed.
+
+
+## Medication alarm — generated Android native compilation (2026-12-23)
+
+- Added a CI step that compiles the generated Android app Java and Kotlin source sets using Gradle `compileDebugJavaWithJavac` and `compileDebugKotlin`; it does not package or build an APK.
+- Workflow run [51287040961](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51287040961) completed both Flutter analyze and widget/unit tests successfully, and the generated Android Java/Kotlin compilation step also completed successfully.
+- This confirms the generated native source, including the clock/timezone receiver, compiles in CI. It does not establish physical-device behavior or resolve continuous ringtone playback and unattended end-date expiry; the medication alarm remains **جزئي**.
+- No APK was built, no release workflow was dispatched, and no production deployment was performed.
