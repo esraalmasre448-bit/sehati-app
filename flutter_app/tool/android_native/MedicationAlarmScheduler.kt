@@ -159,12 +159,11 @@ object MedicationAlarmScheduler {
             }.timeInMillis
             runCatching { scheduleOne(context, id, currentMedicine, currentDose, time, currentEndDate, false, tomorrow) }
         }
+        startAlarmAudio(context, id, currentMedicine, currentDose, time)
         showAlarm(context, id, currentMedicine, currentDose, time)
     }
 
-    private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+    internal fun buildAlarmNotification(context: Context, id: String, medicine: String, dose: String, time: String): Notification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
             val channel = NotificationChannel(CHANNEL, "منبّه الأدوية", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -205,7 +204,24 @@ object MedicationAlarmScheduler {
             .addAction(android.R.drawable.checkbox_on_background, "تم تناولها", action(ACTION_TAKEN))
             .addAction(android.R.drawable.ic_lock_idle_alarm, "تأجيل 10 دقائق", action(ACTION_SNOOZE))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) builder.setVisibility(Notification.VISIBILITY_PRIVATE)
-        manager.notify("$id${SEP}$time".hashCode(), builder.build())
+        return builder.build()
+    }
+
+    private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify("$id${SEP}$time".hashCode(), buildAlarmNotification(context, id, medicine, dose, time))
+    }
+
+    private fun startAlarmAudio(context: Context, id: String, medicine: String, dose: String, time: String) {
+        val intent = Intent(context, MedicationAlarmAudioService::class.java).apply {
+            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time)
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+            else context.startService(intent)
+        }
     }
 
     fun doseLog(context: Context): List<Map<String, String>> {
@@ -244,6 +260,7 @@ object MedicationAlarmScheduler {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel("$id${SEP}$time".hashCode())
             context.sendBroadcast(Intent(ACTION_DISMISS_RINGING).setPackage(context.packageName))
+            context.stopService(Intent(context, MedicationAlarmAudioService::class.java))
         }
     }
 
@@ -279,15 +296,12 @@ class MedicationAlarmBootReceiver : BroadcastReceiver() {
 
 /** Lock-screen alarm surface. Audio loops while this alarm screen remains active. */
 class MedicationAlarmActivity : Activity() {
-    private var ringtone: android.media.Ringtone? = null
-    private var player: MediaPlayer? = null
     private var planId: String = ""
     private var medicine: String = ""
     private var dose: String = ""
     private var time: String = ""
     private val dismissReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            stopAlarmTone()
             finish()
         }
     }
@@ -336,7 +350,6 @@ class MedicationAlarmActivity : Activity() {
             setOnClickListener { finishAlarm(MedicationAlarmScheduler.ACTION_SNOOZE) }
         }, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
-        startAlarmTone()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -353,46 +366,12 @@ class MedicationAlarmActivity : Activity() {
         time = intent?.getStringExtra("time").orEmpty()
     }
 
-    @Suppress("DEPRECATION")
-    private fun startAlarmTone() {
-        stopAlarmTone()
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
-                audioAttributes = android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
-                isLooping = true
-                play()
-            }
-        } else {
-            player = MediaPlayer().apply {
-                setDataSource(this@MedicationAlarmActivity, uri)
-                setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
-                isLooping = true
-                prepare()
-                start()
-            }
-        }
-    }
-
-    private fun stopAlarmTone() {
-        runCatching { ringtone?.stop() }
-        ringtone = null
-        runCatching { player?.stop() }
-        runCatching { player?.release() }
-        player = null
-    }
-
     private fun finishAlarm(action: String) {
         sendBroadcast(Intent(this, MedicationAlarmReceiver::class.java).apply {
             this.action = action
             putExtra("planId", planId); putExtra("medicine", medicine)
             putExtra("dose", dose); putExtra("time", time)
         })
-        stopAlarmTone()
         finish()
     }
 
@@ -403,7 +382,64 @@ class MedicationAlarmActivity : Activity() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(dismissReceiver) }
-        stopAlarmTone()
         super.onDestroy()
     }
+}
+
+
+/** Keeps the alarm tone looping independently of the Activity until a dose action is chosen. */
+class MedicationAlarmAudioService : Service() {
+    private var player: MediaPlayer? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val id = intent?.getStringExtra("planId").orEmpty()
+        val medicine = intent?.getStringExtra("medicine").orEmpty()
+        val dose = intent?.getStringExtra("dose").orEmpty()
+        val time = intent?.getStringExtra("time").orEmpty()
+        if (id.isBlank() || medicine.isBlank()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return try {
+            val notification = MedicationAlarmScheduler.buildAlarmNotification(this, id, medicine, dose, time)
+            val notificationId = "$id|$time".hashCode()
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+            } else {
+                startForeground(notificationId, notification)
+            }
+            startLoopingAlarm()
+            START_STICKY
+        } catch (_: Exception) {
+            stopSelf()
+            START_NOT_STICKY
+        }
+    }
+
+    private fun startLoopingAlarm() {
+        stopLoopingAlarm()
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ?: return
+        player = MediaPlayer().apply {
+            setDataSource(this@MedicationAlarmAudioService, uri)
+            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            isLooping = true
+            prepare()
+            start()
+        }
+    }
+
+    private fun stopLoopingAlarm() {
+        runCatching { player?.stop() }
+        runCatching { player?.release() }
+        player = null
+    }
+
+    override fun onDestroy() {
+        stopLoopingAlarm()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?) = null
 }
