@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../core/notifications/notification_session_host.dart';
+import '../../core/notifications/notification_event_hub.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../../data/sehati_data.dart';
