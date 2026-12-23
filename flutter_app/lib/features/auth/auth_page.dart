@@ -19,13 +19,31 @@ class _AuthPageState extends State<AuthPage> {
   late final ApiClient api;
   late final AuthRepository auth;
   bool signup = false, busy = false, visible = false;
-  String role = 'patient', message = '';
+  String role = 'patient', message = '', specialtyId = '';
+  List<Map<String,dynamic>> specialties = [];
+  bool specialtiesLoading = false;
 
   @override
   void initState() {
     super.initState();
     api = ApiClient();
     auth = AuthRepository(api);
+    _loadSpecialties();
+  }
+
+  Future<void> _loadSpecialties() async {
+    setState(() => specialtiesLoading = true);
+    try {
+      final response = await api.get('/api/v1/specialties');
+      final rows = response['items'];
+      if (rows is List && mounted) {
+        setState(() => specialties = rows.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList());
+      }
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر تحميل قائمة التخصصات. تحقق من اتصال الخادم.');
+    } finally {
+      if (mounted) setState(() => specialtiesLoading = false);
+    }
   }
 
   @override
@@ -53,6 +71,7 @@ class _AuthPageState extends State<AuthPage> {
           phone: phone.text,
           password: pass.text,
           accountType: role,
+          specialtyId: role == 'patient' ? null : specialtyId,
         );
         if (!mounted) return;
         widget.onAuthenticated();
@@ -140,7 +159,15 @@ class _AuthPageState extends State<AuthPage> {
                   DropdownMenuItem(value: 'doctor', child: Text('طبيب')),
                   DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
                 ],
-                onChanged: busy ? null : (v) => setState(() => role = v ?? 'patient')),
+                onChanged: busy ? null : (v) => setState(() { role = v ?? 'patient'; specialtyId = ''; })),
+              if (role != 'patient') DropdownButtonFormField<String>(
+                value: specialties.any((s) => s['id'].toString() == specialtyId) ? specialtyId : null,
+                decoration: const InputDecoration(labelText: 'التخصص الطبي'),
+                items: specialties.map((s) => DropdownMenuItem<String>(value: s['id'].toString(), child: Text((s['name'] ?? '').toString()))).toList(),
+                onChanged: busy || specialtiesLoading ? null : (v) => setState(() => specialtyId = v ?? ''),
+                validator: (v) => v == null || v.isEmpty ? 'اختر تخصصك الطبي' : null,
+                hint: Text(specialtiesLoading ? 'جارٍ تحميل التخصصات...' : 'اختر تخصصك'),
+              ),
             ],
             TextFormField(controller: email,
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
