@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
+import '../doctor/doctor_workdays.dart';
 
 class AppointmentBookingPage extends StatefulWidget {
   const AppointmentBookingPage({super.key, required this.doctor});
@@ -9,14 +10,15 @@ class AppointmentBookingPage extends StatefulWidget {
 }
 class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
   final ApiClient api=ApiClient();
-  DateTime selected=DateTime.now();
+  late final List<DateTime> availableDays;
+  late DateTime selected;
   final note=TextEditingController();
   bool busy=false;
   String result='';
   String visitType='CONSULTATION';
   List<Map<String,dynamic>> familyMembers=[];
   String? selectedFamilyMemberId;
-  @override void initState(){super.initState();_loadFamilyMembers();}
+  @override void initState(){super.initState();availableDays=nextDoctorWorkDays(widget.doctor['workDays']);selected=availableDays.first;_loadFamilyMembers();}
   Future<void> _loadFamilyMembers() async {try{final r=await api.get('/api/v1/family-members');final rows=r['items'];if(mounted)setState(()=>familyMembers=rows is List?rows.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[]);}catch(_){}}
   @override void dispose(){note.dispose();api.close();super.dispose();}
   Future<void> book() async{
@@ -36,11 +38,27 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
     catch(_){if(mounted)setState(()=>result='تعذر الاتصال بخادم صحتي.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  bool _isToday(DateTime day){final today=DateTime.now();return day.year==today.year&&day.month==today.month&&day.day==today.day;}
   @override Widget build(BuildContext context){final doctorAvailable=widget.doctor['available']!=false;return Scaffold(appBar:AppBar(title:const Text('حجز موعد')),body:ListView(padding:const EdgeInsets.all(18),children:[
     Text((widget.doctor['name']??'الطبيب').toString(),style:Theme.of(context).textTheme.titleLarge),
     Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}'),
-    const SizedBox(height:18),const Text('اختر تاريخ الزيارة'),const SizedBox(height:8),
-    OutlinedButton.icon(onPressed:busy?null:()async{final today=DateTime.now();final picked=await showDatePicker(context:context,initialDate:selected.isBefore(DateTime(today.year,today.month,today.day))?today:selected,firstDate:DateTime(today.year,today.month,today.day),lastDate:DateTime(today.year+1,today.month,today.day),locale:const Locale('ar'));if(picked!=null)setState(()=>selected=picked);},icon:const Icon(Icons.calendar_month),label:Text('${selected.day}/${selected.month}/${selected.year}')),
+    const SizedBox(height:18),const Text('اختر يوم الزيارة'),const SizedBox(height:8),
+    if(hasRestrictedDoctorWorkDays(widget.doctor['workDays']))
+      Padding(padding:const EdgeInsets.only(bottom:6),child:Text('أيام دوام الطبيب: ${doctorWorkDaysLabel(normalizeDoctorWorkDays(widget.doctor['workDays']))}',style:TextStyle(color:Theme.of(context).colorScheme.secondary,fontSize:13))),
+    SingleChildScrollView(
+      scrollDirection:Axis.horizontal,
+      child:Row(children:[
+        for(final day in availableDays)
+          Padding(
+            padding:const EdgeInsetsDirectional.only(end:8),
+            child:FilterChip(
+              selected:day.year==selected.year&&day.month==selected.month&&day.day==selected.day,
+              onSelected:busy?null:(_)=>setState(()=>selected=day),
+              label:Text(_isToday(day)?'اليوم':'${doctorWorkDayNames[calendarWeekDay(day)]} ${day.day}/${day.month}'),
+            ),
+          ),
+      ]),
+    ),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:selectedFamilyMemberId??'',decoration:const InputDecoration(labelText:'الموعد لمين؟'),items:[const DropdownMenuItem(value:'',child:Text('لي أنا')),...familyMembers.map((m)=>DropdownMenuItem(value:m['id'].toString(),child:Text((m['fullName']??m['name']??'فرد العائلة').toString())))],onChanged:busy?null:(v)=>setState(()=>selectedFamilyMemberId=v==null||v.isEmpty?null:v)),
     const SizedBox(height:12),DropdownButtonFormField<String>(value:visitType,decoration:const InputDecoration(labelText:'نوع الزيارة'),items:const[DropdownMenuItem(value:'CONSULTATION',child:Text('استشارة')),DropdownMenuItem(value:'FOLLOW_UP',child:Text('متابعة'))],onChanged:busy?null:(v)=>setState(()=>visitType=v??'CONSULTATION')),
     const SizedBox(height:12),TextField(controller:note,maxLines:3,maxLength:300,decoration:const InputDecoration(labelText:'ملاحظة للطبيب (اختياري)')),
