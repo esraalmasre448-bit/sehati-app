@@ -344,8 +344,21 @@ jobs:
           echo "$RESPONSE" | jq -e '.status == "DOCTOR_UNAVAILABLE"' >/dev/null
           request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"isAvailable":true}'
           expect 200 "enable doctor booking availability"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" '{"active":true}'
+          expect 200 "reactivate branch for booking tests"
+          booking_weekday="$(date -u -d "$booking_date" +%u)"
+          next_booking_date="$(date -u -d "$booking_date + 1 day" +%F)"
+          BRANCH_SCHEDULE="$(jq -nc --arg day "$booking_weekday" '{($day):{enabled:true,startHour:9,endHour:10,slotMinutes:30,dailyCapacity:1}}')"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":$BRANCH_SCHEDULE}"
+          expect 200 "set isolated branch-specific booking hours"
           request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
-          expect 201 "patient creates booking request"
+          expect 200 "require branch selection when active branches exist"
+          echo "$RESPONSE" | jq -e '.status == "BRANCH_REQUIRED"' >/dev/null
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$next_booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 200 "reject booking on a branch closed weekday"
+          echo "$RESPONSE" | jq -e '.status == "BRANCH_DAY_OFF"' >/dev/null
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
+          expect 201 "patient books against selected branch schedule"
           APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
           test -n "$APPOINTMENT_ID" && test "$APPOINTMENT_ID" != "null"
           request GET /api/v1/doctor/patients "$DOCTOR_TOKEN" ""
