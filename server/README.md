@@ -60,3 +60,17 @@ No background-delivery guarantee is claimed by this server-only stream.
 The PostgreSQL 16 integration workflow verifies that a newly inserted
 notification reaches the authenticated SSE subscriber. No push-provider
 credentials, Firebase project, or device token is required.
+
+
+## Android background notifications (UnifiedPush)
+
+The API sends encrypted Web Push payloads to authenticated UnifiedPush subscriptions. Android clients use the official Flutter `unifiedpush` connector and a user-selected distributor such as the ntfy Android app. The existing authenticated SSE stream remains the foreground live-update path. No Firebase Cloud Messaging integration is used by this delivery path.
+
+Configure these private API environment variables before enabling delivery:
+- `UNIFIEDPUSH_VAPID_SUBJECT` (a verified `mailto:` contact or HTTPS origin)
+- `UNIFIEDPUSH_VAPID_PUBLIC_KEY`
+- `UNIFIEDPUSH_VAPID_PRIVATE_KEY` (secret; never commit it or expose it to the mobile app)
+
+Generate a VAPID key pair in a trusted environment with `npx web-push generate-vapid-keys --json`, then store the returned public/private keys in the API host's secret manager. If any value is missing, delivery remains disabled and the API health response reports `notificationPush.configured=false`; the foreground SSE stream continues to work. Apply migration `027_unifiedpush_subscriptions.sql` before deploying this code.
+
+Push payloads contain only the notification identifier. The app retrieves the authenticated notification details from the API and displays a generic lock-screen alert to avoid exposing medical content. Endpoint URLs are treated as capability secrets and checked for HTTPS and non-public DNS targets before registration and dispatch. Android background delivery requires a compatible distributor installed and configured by the user; Android force-stop, device restrictions, distributor availability, and network outages can still prevent delivery. The current official Flutter connector targets Android/Linux, not iOS.
