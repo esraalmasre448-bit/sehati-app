@@ -633,3 +633,10 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - The release workflow already checks that `SEHATI_API_BASE_URL` is non-empty and HTTPS before any release build; `ApiConfig.endpoint` also rejects an unset/invalid runtime URL. No secret values were read or printed.
 - The diagnostics page is reachable from the patient profile under "تشخيص اتصال الخادم".
 - Pending: run Flutter analyze/widget tests on this commit; visually inspect the 360px / 1.3 text-scale layout and compare specialty screen against reference 78071; commit and integrate the twelve dedicated 3D assets; review the duplicated drawer control and specialty screen's hard-coded light palette.
+
+
+## Batch 0 follow-up — duplicate patient drawer menu (2026-12-23)
+
+- Root cause: the patient `Scaffold` has a `Drawer`, so `AppBar` automatically supplies its leading drawer button; the app also inserted a second manual `menu_rounded` action. Removed the redundant manual action and retained Flutter's standard single drawer control.
+- Added a widget test at a 360px viewport and 1.3 text scale. It asserts exactly one drawer menu control and no layout exception.
+- Pending: run CI for the new test, inspect tab-bar overlap on device-size layouts, and complete the exact specialty screen / 3D asset review against reference 78071.

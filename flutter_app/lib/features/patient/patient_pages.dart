@@ -192,11 +192,6 @@ class _DoctorsPageState extends State<DoctorsPage> {
               },
             ),
           ),
-          Builder(builder: (ctx) => IconButton(
-            tooltip: 'القائمة',
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
-            icon: const Icon(Icons.menu_rounded, color: Color(0xff6c3fc5)),
-          )),
         ],
       ),
       drawer: Drawer(
