@@ -26,9 +26,7 @@ class MedicationReminderService {
   return _initializing!;
  }
  static Future<void> _initialize()async{
-  tzdata.initializeTimeZones();
-  final zone=await FlutterTimezone.getLocalTimezone();
-  tz.setLocalLocation(tz.getLocation(zone));
+  await refreshLocalTimezone();
   final actions=<DarwinNotificationAction>[
    DarwinNotificationAction.plain('taken','تم تناولها'),
    DarwinNotificationAction.plain('snooze','غفوة 10 دقائق'),
@@ -50,6 +48,16 @@ class MedicationReminderService {
   final androidPlugin=_plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await androidPlugin?.requestExactAlarmsPermission();
   await androidPlugin?.requestFullScreenIntentPermission();
+ }
+
+ static String get localTimezoneName => tz.local.name;
+ static void applyLocalTimezone(String zone) {
+  tz.setLocalLocation(tz.getLocation(zone));
+ }
+ static Future<void> refreshLocalTimezone() async {
+  tzdata.initializeTimeZones();
+  final zone = await FlutterTimezone.getLocalTimezone();
+  applyLocalTimezone(zone);
  }
 
  static List<String> parseTimes(dynamic value) {
