@@ -144,6 +144,7 @@ jobs:
               'com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver',
               'android.intent.action.TIME_SET',
               'android.intent.action.TIMEZONE_CHANGED',
+              'android.intent.action.TIMEZONE_OFFSET_CHANGED',
               'android.intent.action.DATE_CHANGED',
               'android.permission.USE_FULL_SCREEN_INTENT',
               'android.permission.FOREGROUND_SERVICE',
@@ -243,6 +244,7 @@ jobs:
                       <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                       <action android:name="android.intent.action.TIME_SET" />
                       <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      <action android:name="android.intent.action.TIMEZONE_OFFSET_CHANGED" />
                       <action android:name="android.intent.action.DATE_CHANGED" />
                       <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                       <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
