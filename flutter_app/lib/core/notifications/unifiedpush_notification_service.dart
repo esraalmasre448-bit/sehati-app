@@ -32,7 +32,7 @@ class UnifiedPushNotificationService {
       return saved;
     }
     final bytes = List<int>.generate(24, (_) => Random.secure().nextInt(256));
-    final generated = 'sehati-\${base64UrlEncode(bytes).replaceAll('=', '')}';
+    final generated = 'sehati-' + base64UrlEncode(bytes).replaceAll('=', '');
     await preferences.setString(_instanceStorageKey, generated);
     _instance = generated;
     return generated;
