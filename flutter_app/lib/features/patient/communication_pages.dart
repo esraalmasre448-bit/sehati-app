@@ -72,7 +72,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
   final liveIds=_liveEvents.map((e)=>(e['id']??'').toString()).toSet();
   final rows=[..._liveEvents,...s.data!.where((e)=>!liveIds.contains((e['id']??'').toString()))];
-  if(rows.isEmpty)return const Center(child:Text('لا توجد إشعارات.'));
+  if(rows.isEmpty)return ListView(children:[const UnifiedPushSettingsCard(),const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد إشعارات.')))]);
   return ListView(children:[const UnifiedPushSettingsCard(),...rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList()]);
  }));
 }
