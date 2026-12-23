@@ -304,6 +304,7 @@ class MedicationAlarmActivity : Activity() {
     private var medicine: String = ""
     private var dose: String = ""
     private var time: String = ""
+    private var detailsView: TextView? = null
     private val dismissReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             finish()
@@ -338,13 +339,14 @@ class MedicationAlarmActivity : Activity() {
             setTextColor(android.graphics.Color.WHITE)
             gravity = Gravity.CENTER
         })
-        root.addView(TextView(this).apply {
+        detailsView = TextView(this).apply {
             text = "$medicine\\n$dose\\n$time"
             textSize = 20f
             setTextColor(android.graphics.Color.LTGRAY)
             gravity = Gravity.CENTER
             setPadding(0, 24, 0, 36)
-        })
+        }
+        root.addView(detailsView)
         root.addView(Button(this).apply {
             text = "تم تناول الجرعة"
             setOnClickListener { finishAlarm(MedicationAlarmScheduler.ACTION_TAKEN) }
@@ -360,6 +362,7 @@ class MedicationAlarmActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readAlarmIntent(intent)
+        detailsView?.text = "$medicine\\n$dose\\n$time"
     }
 
     private fun readAlarmIntent(intent: Intent?) {
