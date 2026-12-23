@@ -82,7 +82,7 @@ class _UnifiedPushSettingsCardState extends State<UnifiedPushSettingsCard> {
             ),
             const SizedBox(height: 6),
             Text(
-              'تسمح بوصول تنبيه عام عند وصول تحديث جديد حتى لو لم تكن شاشة الإشعارات مفتوحة. تحتاج موزّع UnifiedPush متوافقاً وصلاحية إشعارات Android.',
+              'تسمح بوصول تنبيه عام عند وصول تحديث جديد حتى لو لم تكن شاشة الإشعارات مفتوحة. لتجنب FCM ثبّت نسخة ntfy من F-Droid، واسمح لها بالعمل بالخلفية، ثم اخترها كموزّع.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
