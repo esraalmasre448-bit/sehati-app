@@ -17,6 +17,7 @@ class MedicationReminderService {
  static Future<void>? _initializing;
  static const FlutterSecureStorage _storage=FlutterSecureStorage();
  static const String _plansKey='sehati_local_medication_plans';
+ static const AndroidScheduleMode alarmScheduleMode=AndroidScheduleMode.exactAllowWhileIdle;
  static const String _doseLogKey='sehati_medication_dose_log';
  // Android notification channels are immutable after creation; v2 applies alarm settings.
 
@@ -143,15 +144,15 @@ class MedicationReminderService {
    final payload=jsonEncode({'id':id,'medicine':medicine,'dose':dose,'time':value,'endDate':endDate??''});
    await _plugin.zonedSchedule(
     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
-    _notificationDetails,
-    androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
+    alarmNotificationDetails,
+    androidScheduleMode:alarmScheduleMode,
     uiLocalNotificationDateInterpretation:UILocalNotificationDateInterpretation.absoluteTime,
     matchDateTimeComponents:DateTimeComponents.time,
     payload:payload,
    );
   }
  }
- static const NotificationDetails _notificationDetails=NotificationDetails(
+ static const NotificationDetails alarmNotificationDetails=NotificationDetails(
   android:AndroidNotificationDetails(
    'sehati_medication_alarm_v2','منبّه الأدوية',
    channelDescription:'تذكيرات مواعيد تناول الأدوية',
