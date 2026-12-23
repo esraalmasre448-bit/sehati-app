@@ -605,8 +605,8 @@ jobs:
                   indent = line[:len(line) - len(line.lstrip())]
                   if stripped.startswith("compileSdkVersion"):
                       lines[index] = indent + "compileSdkVersion 36"
-                  elif stripped.startswith("compileSdk") and "=" in stripped:
-                      lines[index] = indent + "compileSdk = 36"
+                  elif stripped.startswith("compileSdk"):
+                      lines[index] = indent + ("compileSdk = 36" if "=" in stripped else "compileSdk 36")
               updated = "\n".join(lines) + "\n"
               if updated != path.read_text():
                   path.write_text(updated)
