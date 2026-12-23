@@ -71,6 +71,10 @@ jobs:
           curl -fsS -X PUT "http://localhost:8080/api/v1/family-members/$FAMILY_ID/health-profile" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"A+","allergies":"none"}'
           curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"time\":\"08:00\",\"familyMemberId\":\"$FAMILY_ID\"}"
           curl -fsS http://localhost:8080/api/v1/notifications -H "Authorization: Bearer $TOKEN"
+          curl -fsS http://localhost:8080/api/v1/notifications/push-config -H "Authorization: Bearer $TOKEN" | jq -e '.configured == false and .vapidPublicKey == null' >/dev/null
+          PUSH_STATUS=$(curl -sS -o /tmp/push-registration-disabled.json -w '%{http_code}' -X PUT http://localhost:8080/api/v1/notifications/push-registration -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}')
+          test "$PUSH_STATUS" = "503"
+          grep -q 'PUSH_NOT_CONFIGURED' /tmp/push-registration-disabled.json
           SPECIALTY_ID=$(PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -qAt -c "SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order,name_ar LIMIT 1")
           test -n "$SPECIALTY_ID"
           curl -fsS http://localhost:8080/api/v1/specialties | jq -e --arg id "$SPECIALTY_ID" '.items | any(.id == $id)' >/dev/null
