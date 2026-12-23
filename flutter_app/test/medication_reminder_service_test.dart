@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:sehati_app/core/notifications/medication_reminder_service.dart';
@@ -20,6 +21,7 @@ void main() {
   });
 
   test('refreshes the active timezone used for local medication alarms', () {
+    tzdata.initializeTimeZones();
     final original = tz.local.name;
     MedicationReminderService.applyLocalTimezone('Europe/London');
     expect(MedicationReminderService.localTimezoneName, 'Europe/London');
