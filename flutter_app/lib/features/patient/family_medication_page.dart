@@ -68,6 +68,9 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   }
 
   Future<void> _syncReminders() async {
+    // Refresh the device timezone before rebuilding local wall-clock alarms after resume.
+    // This does not require network access.
+    await MedicationReminderService.refreshLocalTimezone();
     // Expire dated plans before restoring alarms; this also handles days spent offline.
     await MedicationReminderService.expirePlans();
     // Restore locally saved reminders first: this path never needs a network.
