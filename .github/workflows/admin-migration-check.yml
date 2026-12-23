@@ -152,7 +152,9 @@ jobs:
           test -n "$PATIENT_TOKEN" && test "$PATIENT_TOKEN" != "null"
           SPECIALTY_RESPONSE="$(curl -fsS http://127.0.0.1:8080/api/v1/specialties)"
           SPECIALTY_ID="$(echo "$SPECIALTY_RESPONSE" | jq -r '.items[0].id')"
+          SPECIALTY_NAME="$(echo "$SPECIALTY_RESPONSE" | jq -r '.items[0].name')"
           test -n "$SPECIALTY_ID" && test "$SPECIALTY_ID" != "null"
+          test -n "$SPECIALTY_NAME" && test "$SPECIALTY_NAME" != "null"
           request POST /api/v1/auth/register "" "{\"name\":\"CI Doctor Missing Specialty\",\"email\":\"missing-specialty-$suffix@example.test\",\"password\":\"$password\",\"accountType\":\"doctor\"}"
           expect 400 "reject doctor registration without specialty"
           request POST /api/v1/auth/register "" "{\"name\":\"CI Doctor Invalid Specialty\",\"email\":\"invalid-specialty-$suffix@example.test\",\"password\":\"$password\",\"accountType\":\"doctor\",\"specialtyId\":\"00000000-0000-0000-0000-000000000000\"}"
@@ -161,6 +163,8 @@ jobs:
           expect 201 "doctor registration with specialty"
           DOCTOR_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
           test -n "$DOCTOR_ID" && test "$DOCTOR_ID" != "null"
+          STORED_SPECIALTY_ID="$(psql "$DATABASE_URL" -Atc "SELECT specialty_id FROM sehati.doctor_profiles WHERE user_id='$DOCTOR_ID'")"
+          test "$STORED_SPECIALTY_ID" = "$SPECIALTY_ID"
           request POST /api/v1/auth/register "" "{\"name\":\"CI Clinic\",\"email\":\"$clinic_email\",\"password\":\"$password\",\"accountType\":\"clinic\",\"specialtyId\":\"$SPECIALTY_ID\"}"
           expect 201 "clinic registration with specialty"
           CLINIC_ID="$(echo "$RESPONSE" | jq -r '.user.id')"
@@ -188,7 +192,6 @@ jobs:
           psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
           UPDATE sehati.doctor_profiles
           SET license_number='CI-LICENSE',
-              specialty_id=(SELECT id FROM sehati.specialties WHERE is_active=true ORDER BY sort_order LIMIT 1),
               city='CI City', address='CI Address', clinic_name='CI Clinic'
           WHERE user_id=:'doctor_id';
           SQL
@@ -206,6 +209,10 @@ jobs:
           expect 201 "admin subscription grant before approval"
           request PATCH "/api/v1/admin/doctors/$DOCTOR_ID/approval" "$ADMIN_TOKEN" '{"status":"approved"}'
           expect 200 "restore doctor approval"
+          SPECIALTY_QUERY="$(jq -rn --arg value "$SPECIALTY_NAME" '$value | @uri')"
+          request GET "/api/v1/doctors?specialty=$SPECIALTY_QUERY" "$PATIENT_TOKEN" ""
+          expect 200 "patient doctor directory filtered by specialty"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id)' >/dev/null
           request GET "/api/v1/admin/accounts?query=CI%20Doctor" "$ADMIN_TOKEN" ""
           expect 200 "admin account search"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.id == $id and .hasProfile == true and (.specialty | type == "string"))' >/dev/null
