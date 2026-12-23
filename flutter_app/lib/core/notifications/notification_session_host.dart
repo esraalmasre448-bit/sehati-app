@@ -1,0 +1,75 @@
+import 'dart:collection';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../data/sehati_data.dart';
+import 'notification_event_hub.dart';
+
+final NotificationEventHub notificationEventHub =
+    NotificationEventHub(SehatiData.notificationEvents);
+
+/// Owns the live notification stream for the whole authenticated app session.
+class NotificationSessionHost extends StatefulWidget {
+  const NotificationSessionHost({
+    super.key,
+    required this.userId,
+    required this.child,
+  });
+
+  final String userId;
+  final Widget child;
+
+  @override
+  State<NotificationSessionHost> createState() =>
+      _NotificationSessionHostState();
+}
+
+class _NotificationSessionHostState extends State<NotificationSessionHost> {
+  StreamSubscription<Map<String, dynamic>>? _events;
+  final LinkedHashSet<String> _seenIds = LinkedHashSet<String>();
+
+  @override
+  void initState() {
+    super.initState();
+    notificationEventHub.start();
+    _events = notificationEventHub.events.listen(_showNotification);
+  }
+
+  void _showNotification(Map<String, dynamic> event) {
+    if (!mounted || event['_event'] == 'ready') return;
+    final id = (event['id'] ?? '').toString();
+    if (id.isEmpty || !_seenIds.add(id)) return;
+    if (_seenIds.length > 300) _seenIds.remove(_seenIds.first);
+
+    final title = (event['title'] ?? 'إشعار جديد').toString().trim();
+    final body = (event['body'] ?? '').toString().trim();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              if (body.isNotEmpty) Text(body),
+            ],
+          ),
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _events?.cancel();
+    unawaited(notificationEventHub.stop());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
