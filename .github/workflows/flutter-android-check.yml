@@ -49,6 +49,11 @@ jobs:
               print(f"YAML_OK {path}")
           print(f"Validated {len(files)} GitHub Actions workflow files with yaml.safe_load.")
           PY
+      - name: Set up Java 17 for Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
