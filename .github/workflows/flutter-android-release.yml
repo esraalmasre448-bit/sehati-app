@@ -177,7 +177,7 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n              <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -267,7 +267,7 @@ jobs:
           activity_source = main_activity.read_text()
           activity_source = activity_source.replace(
               "import io.flutter.embedding.android.FlutterFragmentActivity",
-              "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine\\nimport io.flutter.plugin.common.MethodChannel"
+              "import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine\nimport io.flutter.plugin.common.MethodChannel"
           )
           activity_source = activity_source.replace(
               "class MainActivity : FlutterFragmentActivity()",
@@ -327,7 +327,7 @@ jobs:
                   </intent-filter>
               </receiver>
           """
-          text = text.replace("</application>", receivers + "\\n    </application>", 1)
+          text = text.replace("</application>", receivers + "\n    </application>", 1)
           if "com.sehati.app.MedicationAlarmReceiver" not in text:
               raise SystemExit("Native medication alarm receivers are missing from AndroidManifest.xml")
           path.write_text(text)
