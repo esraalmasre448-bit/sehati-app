@@ -221,23 +221,25 @@ class _DoctorsPageState extends State<DoctorsPage> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-              colors: [Color(0xff6c3fc5), Color(0xff3b6fe0)]),
+              colors: [Color(0xff061329), Color(0xff10294a), Color(0xff061329)]),
             borderRadius: BorderRadius.circular(20),
-            boxShadow: const [BoxShadow(color: Color(0x226c3fc5), blurRadius: 14, offset: Offset(0,5))],
+            border: Border.all(color: Color(0xff246fc0), width: 1.2),
+            boxShadow: const [BoxShadow(color: Color(0x3320c9ff), blurRadius: 14, offset: Offset(0,5))],
           ),
           child: Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('التخصصات الطبية', textAlign: TextAlign.right,
-                style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
-              SizedBox(height: 4),
-              Text('اختر التخصص الذي تحتاجه', textAlign: TextAlign.right,
-                style: TextStyle(color: Color(0xfff0eaff), fontSize: 13)),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              const Text('التخصصات الطبية', textAlign: TextAlign.right,
+                style: TextStyle(color: Color(0xfff7faff), fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text(query.isEmpty ? 'اكتشف التخصص المناسب لك' : '${shown.length} نتيجة بحث',
+                textAlign: TextAlign.right,
+                style: const TextStyle(color: Color(0xff32c9ff), fontSize: 13, fontWeight: FontWeight.bold)),
             ])),
             const SizedBox(width: 8),
             Image.asset(
               'assets/specialties_3d/specialties_banner.png',
-              width: 104,
-              height: 76,
+              width: 142,
+              height: 96,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.medical_services_rounded, color: Color(0xffe7d8ff), size: 54),
@@ -281,6 +283,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
               Padding(padding: const EdgeInsets.all(14), child: Text('ما لقينا تخصص بهذا الاسم.',
                 textAlign: TextAlign.center, style: TextStyle(color: mutedText))),
             _SpecialtyRows(items: shown, selected: specialty,
+              grouped: query.isEmpty && filter == 'all',
               onPick: (name) {
                 final chosen = name == 'كلية' ? 'الكلى والمسالك' : name;
                 Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -355,22 +358,79 @@ class _DoctorsPageState extends State<DoctorsPage> {
 }
 
 class _SpecialtyRows extends StatelessWidget {
-  const _SpecialtyRows({required this.items, required this.selected, required this.onPick});
+  const _SpecialtyRows({
+    required this.items,
+    required this.selected,
+    required this.grouped,
+    required this.onPick,
+  });
+
   final List<SpecialtyInfo> items;
   final String selected;
+  final bool grouped;
   final ValueChanged<String> onPick;
-  @override
-  Widget build(BuildContext context) => GridView.count(
+
+  Widget _grid(List<SpecialtyInfo> rows) => GridView.count(
     crossAxisCount: 3,
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    crossAxisSpacing: 7,
+    crossAxisSpacing: 8,
     mainAxisSpacing: 8,
-    childAspectRatio: 1.48,
-    children: items.map((item) => _SpecialtyTile(
-      item: item, selected: selected == item.name || (selected == 'الكلى والمسالك' && item.name == 'كلية'), onTap: () => onPick(item.name),
+    childAspectRatio: .90,
+    children: rows.map((item) => _SpecialtyTile(
+      item: item,
+      selected: selected == item.name ||
+          (selected == 'الكلى والمسالك' && item.name == 'كلية'),
+      onTap: () => onPick(item.name),
     )).toList(),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!grouped) return _grid(items);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: specialtyGroups.map((group) {
+        final groupItems = items.where((item) => item.group == group).toList();
+        if (groupItems.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 7),
+              child: Row(
+                children: [
+                  Expanded(child: Container(
+                    height: 2,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(colors: [
+                        Color(0x004A6DFF), Color(0xff4a6dff), Color(0xffb44bff),
+                      ]),
+                    ),
+                  )),
+                  const SizedBox(width: 9),
+                  Text(group, style: const TextStyle(
+                    color: Color(0xfff4f6ff),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                  )),
+                  const SizedBox(width: 9),
+                  Container(
+                    width: 24,
+                    height: 2,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(colors: [Color(0xff24cfff), Color(0xff8a5cff)]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _grid(groupItems),
+          ],
+        );
+      }).toList(),
+    );
+  }
 }
 
 class _SpecialtyTile extends StatelessWidget {
@@ -378,42 +438,90 @@ class _SpecialtyTile extends StatelessWidget {
   final SpecialtyInfo item;
   final bool selected;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xff0b1530) : Colors.white;
     final accent = isDark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5);
-    final border = isDark ? const Color(0xff263c78) : const Color(0xffeee8f6);
     final textColor = isDark ? const Color(0xfff4f6ff) : const Color(0xff403650);
+    final borderColor = isDark ? const Color(0xff246fc0) : const Color(0xffeee8f6);
     return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(16),
-      elevation: selected ? 3 : 1,
-      shadowColor: accent.withOpacity(isDark ? .18 : .14),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? accent : border, width: selected ? 1.5 : 1),
-          ),
-          child: Row(children: [
-            Image.asset(_specialtyArtworkAsset(item),
-              width: 42, height: 42, fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: accent)),
-            const SizedBox(width: 3),
-            Expanded(child: Text(specialtyDisplayName(item), textAlign: TextAlign.center, maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: selected ? accent : textColor,
-                fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),
-            Container(
-              width: 17, height: 17,
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-              child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 13),
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          children: [
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xff102b4a), Color(0xff061329), Color(0xff101a3b)],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: selected ? const Color(0xff66e8ff) : borderColor, width: selected ? 1.8 : 1.2),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x33168eff), blurRadius: 10, offset: Offset(0, 3)),
+                  ],
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [const Color(0x5542bfff), const Color(0x002d4d91)],
+                          ),
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: Image.asset(
+                        _specialtyArtworkAsset(item),
+                        width: 76,
+                        height: 76,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(
+                          _specialtyFallbackIcon(item.image),
+                          size: 38,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ]),
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 34),
+              margin: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xff07172d), Color(0xff15385e), Color(0xff07172d)],
+                ),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16), top: Radius.circular(8)),
+                border: Border.all(color: selected ? const Color(0xff70cfff) : borderColor),
+              ),
+              child: Text(
+                specialtyDisplayName(item),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? const Color(0xff32c9ff) : textColor,
+                  fontSize: 10,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

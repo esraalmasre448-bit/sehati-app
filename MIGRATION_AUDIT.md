@@ -674,3 +674,11 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 ### Follow-up correction — theme-aware specialty widget constants
 
 - The first dark-palette pass introduced runtime color variables into two constant widget subtrees. The follow-up removes those invalid const contexts and applies the theme's muted text/accent to empty, loading and error states as well as separators. The latest Analyze run is the source of truth for verification.
+
+
+## Batch 0 follow-up — specialty grid compared with Kotlin reference
+
+- Compared Flutter specialty discovery against Kotlin `Specialties.kt` and `SehatiTheme.kt`: the Kotlin screen uses a dark navy/cyan hero, dark gradient search, group headings with neon rules, and three-column specialty tiles with a large illustration above a dark label plate. The prior Flutter grid used compact horizontal icon/text cards and omitted group headings.
+- Reworked Flutter's all-specialties view to render the ten Kotlin specialty groups, neon section separators and larger 3D image tiles with label plates. Search results and popular/nearby filters retain their own ordering; group headings are used for the unfiltered full catalogue. The 12 featured 3D image mappings and legacy fallback assets are retained.
+- Updated the hero to the dark navy/cyan Kotlin visual language and increased the banner art size. Doctor results remain below the specialty catalogue so the existing Flutter directory feature is not removed.
+- Exact screenshot parity with reference 78071 is still unverified; the screenshot itself could not be retrieved from the current conversation or Library.
