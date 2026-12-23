@@ -14,7 +14,7 @@ void main() {
     expect(android.fullScreenIntent, isTrue);
     expect(android.ongoing, isTrue);
     expect(android.autoCancel, isFalse);
-    expect(android.visibility, NotificationVisibility.public);
+    expect(android.visibility, NotificationVisibility.private);
     expect(android.sound, isA<UriAndroidNotificationSound>());
   });
 
