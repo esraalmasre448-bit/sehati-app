@@ -41,13 +41,13 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | PatientFavorites.kt | FavoritesPage; PostgreSQL-backed list/add/remove endpoints | جزئي — owner-scoped and integration-tested; favorites limited to active approved doctors |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
 | PatientHome.kt | patient home/services navigation | جزئي |
-| PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | جزئي — patient-side hiding is implemented; device/API CI verification pending |
+| PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | منقول بالكود ومختبر آلياً: عرض الوصفات وطلبات التحاليل وإخفاء المريض لمستنده دون حذف نسخة الطبيب؛ اختبار الجهاز مؤجل للمرحلة النهائية |
 | PatientServicesHub.kt | patient_services_page.dart | جزئي |
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
 | PatientVisitSummary.kt | visit_summary_page.dart; account-scoped encrypted local draft restore/autosave/clear | جزئي — local secure-storage behavior still needs physical-device verification |
 | PatientsUi.kt | patient_pages.dart | جزئي |
 | Photo.kt | medical_files_page.dart / file_picker | جزئي — image/document selection and family ownership exist; camera capture and S3 upload/download need device/storage verification |
-| Prescriptions.kt | patient prescriptions / doctor clinical actions | جزئي |
+| Prescriptions.kt | patient prescriptions / doctor clinical actions | منقول بالكود ومختبر آلياً: وصفات دوائية وطلبات تحاليل مرتبطة بموعد مؤكد/مكتمل، مع إشعار ذري وإخفاء مستقل لكل طرف؛ الإملاء العربي يحتاج اختبار الميكروفون على الجهاز في المرحلة النهائية |
 | Privacy.kt | privacy information page and authenticated account deletion/anonymization flow | جزئي — granular consent, export, retention policy review and storage-backed deletion tests remain |
 | PushNotifications.kt | central PostgreSQL notifications + authenticated SSE stream; mobile foreground client integration and OS background transport remain | جزئي — server-side no-Firebase stream is implemented; SSE cannot wake a terminated app |
 | QueueBooking.kt | patient queue status + doctor queue APIs/UI | جزئي |
@@ -732,3 +732,17 @@ Scope: doctor/clinic specialty selection during registration and patient-side fi
 - Main commit: `d3f312a941e720267f856b7b40845f8bf5ec5c9b`.
 - [Admin migration validation run 51278801025](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801025) passed PostgreSQL 16 migrations/API integration and Flutter analyze/widget tests. Companion Firebase Functions [run 51278801040](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801040), specialty artwork [run 51278801028](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801028), Chat Push Worker [run 51278800927](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278800927), and Firestore Rules [run 51278801060](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51278801060) also passed on the same commit.
 - No APK was built or release workflow dispatched. No physical-device test is claimed; the owner will perform the complete app test on the phone after the remaining feature work. The existing specialty screen visuals/assets were not changed by this feature.
+
+
+## Doctor prescriptions, lab requests and Arabic dictation — 2026-12-23
+
+Scope: complete the Kotlin prescription and lab-request workflow in Flutter, including patient visibility, independent hide behavior, notification delivery and Arabic speech dictation.
+
+- Doctor can create a medication prescription (`rx`) or free-text lab request (`lab`) only for the same patient and a confirmed/completed appointment belonging to the signed-in doctor; the doctor must be approved and have an active subscription.
+- Prescription document and item rows are saved transactionally. The patient notification is now inserted before the same transaction commits, so a notification failure rolls back the document rather than leaving a saved prescription behind while returning an error.
+- Patient and doctor lists expose both document types. Patient-side and doctor-side hiding use separate timestamps and do not delete the other party's copy.
+- The Flutter clinical-actions page requires doctor review and explicit confirmation before sending. Arabic dictation chooses an installed Arabic speech locale (regional variant where available), appends recognized text without discarding manually entered text, and reports when Arabic recognition is unavailable.
+- Added automated tests for Arabic transcript append/deduplication and regional/generic/missing Arabic locale selection.
+- PostgreSQL/API integration checks verify prescription and lab creation, appointment ownership/status restrictions, patient and doctor reads, both notification payloads, empty lab rejection, role denial, and independent patient/doctor hiding.
+- [Admin migration validation run 51279633107](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51279633107) passed PostgreSQL 16 migrations/API integration, Flutter analyze and the full Flutter widget/unit test suite. [Sehati API checks run 51279476042](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51279476042) also passed on the server transaction update.
+- No APK was built, no release workflow was dispatched, and no production deployment was performed. Real microphone permission, Arabic recognition quality and speech service availability remain for the owner's final physical-device test; they are not claimed as hardware-verified here.
