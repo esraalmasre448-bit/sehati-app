@@ -627,36 +627,43 @@ jobs:
           dep = text.find("evaluationDependsOn")
           assert dep == -1 or text.find(marker) < dep, "block must come before evaluationDependsOn"
           PY
-      - name: Align flutter_timezone Android Java target with Kotlin
+      - name: Align Flutter plugin Java targets with Kotlin
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           cache = Path.home() / ".pub-cache"
-          candidates = sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle"))
-          candidates += sorted(cache.glob("hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts"))
-          if not candidates:
-              print("flutter_timezone Gradle file is absent; root Java/Kotlin targets are aligned.")
-          import re
+          patterns = (
+              "hosted/pub.dev/flutter_timezone-*/android/build.gradle",
+              "hosted/pub.dev/flutter_timezone-*/android/build.gradle.kts",
+              "hosted/pub.dev/unifiedpush_android-*/android/build.gradle",
+              "hosted/pub.dev/unifiedpush_android-*/android/build.gradle.kts",
+          )
+          candidates = sorted({path for pattern in patterns for path in cache.glob(pattern)})
+          for package in ("flutter_timezone-", "unifiedpush_android-"):
+              if not any(package in str(path) for path in candidates):
+                  raise SystemExit(f"Missing Android Gradle file for {package}")
           for path in candidates:
               source = path.read_text()
-              if "sourceCompatibility" in source and "VERSION_17" in source:
-                  continue
-              if path.suffix == ".kts":
-                  options = """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }"""
+              android = re.search(r"android\\s*\\{", source)
+              if not android:
+                  raise SystemExit(f"Could not find Android block in {path}")
+              kts = path.suffix == ".kts"
+              block = ("    compileOptions {\\n"
+                       "        sourceCompatibility = JavaVersion.VERSION_17\\n"
+                       "        targetCompatibility = JavaVersion.VERSION_17\\n"
+                       "    }") if kts else (
+                       "    compileOptions {\\n"
+                       "        sourceCompatibility JavaVersion.VERSION_17\\n"
+                       "        targetCompatibility JavaVersion.VERSION_17\\n"
+                       "    }")
+              existing = re.search(r"compileOptions\\s*\\{[^}]*\\}", source, re.S)
+              if existing:
+                  source = source[:existing.start()] + block + source[existing.end():]
               else:
-                  options = """    compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }"""
-              match = re.search(r"android\s*\{", source)
-              if not match:
-                  raise SystemExit(f"Could not find existing android block in {path}")
-              source = source[:match.end()] + "\n" + options + source[match.end():]
+                  source = source[:android.end()] + "\\n" + block + source[android.end():]
               path.write_text(source)
+              print(f"JAVA_17 {path}")
           PY
       - name: Analyze and test
         run: |
