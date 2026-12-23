@@ -21,14 +21,18 @@ async function createSession(user){
 router.post('/register',async(req,res,next)=>{
  const client=await pool.connect();
  try{
-  const name=String(req.body?.name||'').trim().slice(0,160),email=String(req.body?.email||'').trim().toLowerCase(),phone=String(req.body?.phone||'').trim().slice(0,32)||null,password=String(req.body?.password||''),requested=String(req.body?.accountType||'patient').toLowerCase(),role=requested==='clinic'?'doctor':requested;
-  if(name.length<2||!emailPattern.test(email)||password.length<10||!['patient','doctor'].includes(role))return res.status(400).json({error:'VALIDATION_ERROR',message:'تحقق من الاسم والبريد وكلمة المرور ونوع الحساب. كلمة المرور 10 أحرف على الأقل.'});
+  const name=String(req.body?.name||'').trim().slice(0,160),email=String(req.body?.email||'').trim().toLowerCase(),phone=String(req.body?.phone||'').trim().slice(0,32)||null,password=String(req.body?.password||''),requested=String(req.body?.accountType||'patient').toLowerCase(),role=requested==='clinic'?'doctor':requested,specialtyId=req.body?.specialtyId==null?'':String(req.body.specialtyId).trim();
+  if(name.length<2||!emailPattern.test(email)||password.length<10||!['patient','doctor'].includes(role)||((role==='doctor')&&!specialtyId))return res.status(400).json({error:'VALIDATION_ERROR',message:'تحقق من الاسم والبريد وكلمة المرور ونوع الحساب والتخصص المهني.'});
   const passwordHash=await bcrypt.hash(password,12);
   await client.query('BEGIN');
+  if(role==='doctor'){
+   const specialty=await client.query('SELECT id FROM sehati.specialties WHERE id=$1 AND is_active=true',[specialtyId]);
+   if(!specialty.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'INVALID_SPECIALTY',message:'اختر تخصصاً طبياً صحيحاً من القائمة.'});}
+  }
   const created=await client.query('INSERT INTO sehati.users(email,phone,password_hash,full_name,role) VALUES($1,$2,$3,$4,$5) RETURNING id,full_name,email,phone,role',[email,phone,passwordHash,name,role]);
   const user=created.rows[0];
   if(role==='patient')await client.query('INSERT INTO sehati.patient_profiles(user_id) VALUES($1)',[user.id]);
-  if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,provider_type,approval_status,approved) VALUES($1,$2,'pending',false)",[user.id,requested]);
+  if(role==='doctor')await client.query("INSERT INTO sehati.doctor_profiles(user_id,provider_type,specialty_id,approval_status,approved) VALUES($1,$2,$3,'pending',false)",[user.id,requested,specialtyId]);
   user.provider_type=requested;
   await client.query(`INSERT INTO sehati.notifications(user_id,title,body,data)
     SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3::text,'accountType',$4::text)
