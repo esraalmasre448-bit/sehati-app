@@ -310,6 +310,8 @@ jobs:
           test -n "$BRANCH_ID" && test "$BRANCH_ID" != "null"
           request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" "{\"workingHours\":{\"1\":{\"enabled\":true,\"startHour\":9,\"endHour\":17,\"slotMinutes\":15,\"dailyCapacity\":35},\"7\":{\"enabled\":false}}}"
           expect 200 "update clinic branch weekly schedule"
+          request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" '{"workingHours":{"1":{"enabled":true,"startHour":25,"endHour":17,"slotMinutes":15,"dailyCapacity":35}}}'
+          expect 400 "reject invalid branch working hours"
           request PUT "/api/v1/doctor/branches/$BRANCH_ID" "$DOCTOR_TOKEN" '{"active":false}'
           expect 200 "deactivate clinic branch"
           request GET /api/v1/doctor/branches "$DOCTOR_TOKEN" ""
@@ -359,8 +361,15 @@ jobs:
           echo "$RESPONSE" | jq -e '.status == "BRANCH_DAY_OFF"' >/dev/null
           request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$booking_date\",\"visitType\":\"CONSULTATION\"}"
           expect 201 "patient books against selected branch schedule"
+          echo "$RESPONSE" | jq -e '.time == "09:00"' >/dev/null
           APPOINTMENT_ID="$(echo "$RESPONSE" | jq -r '.appointmentId')"
           test -n "$APPOINTMENT_ID" && test "$APPOINTMENT_ID" != "null"
+          request POST /api/v1/family-members "$PATIENT_TOKEN" '{"name":"CI Family Member","relation":"child"}'
+          expect 201 "create test family member for branch capacity check"
+          FAMILY_MEMBER_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
+          request POST /api/v1/appointments "$PATIENT_TOKEN" "{\"doctorId\":\"$DOCTOR_ID\",\"branchId\":\"$BRANCH_ID\",\"date\":\"$booking_date\",\"familyMemberId\":\"$FAMILY_MEMBER_ID\",\"visitType\":\"CONSULTATION\"}"
+          expect 200 "enforce branch daily booking capacity"
+          echo "$RESPONSE" | jq -e '.status == "CAPACITY"' >/dev/null
           request GET /api/v1/doctor/patients "$DOCTOR_TOKEN" ""
           expect 200 "doctor patient directory"
           echo "$RESPONSE" | jq -e --arg id "$PATIENT_ID" '.items | any(.patientId == $id and .appointmentCount == 1 and .name == "CI Patient")' >/dev/null
