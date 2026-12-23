@@ -34,9 +34,51 @@ object MedicationAlarmScheduler {
     private const val PREFS = "sehati_medication_alarm_plans"
     private const val CHANNEL = "sehati_medication_alarm_native_v1"
     private const val SEP = "|"
+    private const val LEGACY_PREFS = "medication_local_reminders"
+    private const val LEGACY_SEPARATOR = "\u001f"
 
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Imports schedules saved by the previous Kotlin app before its receivers are retired. */
+    private fun migrateLegacyPlans(context: Context) {
+        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val current = preferences(context)
+        legacy.all.toMap().forEach { (id, raw) ->
+            val values = (raw as? String)?.split(LEGACY_SEPARATOR) ?: return@forEach
+            if (values.size < 5 || values[4] != "1") {
+                legacy.edit().remove(id).apply()
+                return@forEach
+            }
+            val medicine = values[0]
+            val dose = values[1]
+            val times = values[3].split(",").map { it.trim() }.filter {
+                it.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))
+            }.distinct()
+            val endDate = values.getOrNull(5).orEmpty()
+            if (medicine.isBlank() || times.isEmpty() || isExpired(endDate)) {
+                legacy.edit().remove(id).apply()
+                return@forEach
+            }
+            if (current.contains(id)) {
+                legacy.edit().remove(id).apply()
+                return@forEach
+            }
+            val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
+                .put("times", JSONArray(times)).put("endDate", endDate).put("active", true)
+            current.edit().putString(id, plan.toString()).apply()
+            val scheduled = times.all { time ->
+                runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, null) }.isSuccess
+            }
+            if (scheduled) legacy.edit().remove(id).apply()
+            else current.edit().remove(id).apply()
+        }
+    }
+
+    private fun cancelLegacyAliases(context: Context, id: String) {
+        val aliases = preferences(context).all.keys.filter { it != id && it.endsWith(":$id") }
+        aliases.forEach { cancel(context, it) }
+    }
 
     fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, endDate: String) {
         require(id.isNotBlank() && medicine.isNotBlank()) { "Missing medication identity" }
@@ -48,6 +90,8 @@ object MedicationAlarmScheduler {
             require(values.isNotEmpty() && values.all { runCatching { LocalTime.parse(it) }.isSuccess && it.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$")) }) { "Invalid medication time" }
         }
         require(endDate.isBlank() || runCatching { LocalDate.parse(endDate) }.isSuccess) { "Invalid treatment end date" }
+        migrateLegacyPlans(context)
+        cancelLegacyAliases(context, id)
         cancel(context, id)
         val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
             .put("times", JSONArray(valid)).put("endDate", endDate).put("active", true)
@@ -82,6 +126,7 @@ object MedicationAlarmScheduler {
     fun restore(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) return
+        migrateLegacyPlans(context)
         preferences(context).all.toMap().forEach { (id, raw) ->
             val plan = runCatching { JSONObject(raw as String) }.getOrNull() ?: return@forEach
             val endDate = plan.optString("endDate")
