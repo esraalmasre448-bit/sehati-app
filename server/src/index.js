@@ -12,6 +12,7 @@ import adminRoutes from './routes/admin.js';
 import communicationRoutes from './routes/communication.js';
 import medicalFileRoutes from './routes/medical-files.js';
 import { startNotificationListener, stopNotificationListener, notificationListenerStatus } from './services/notification_stream.js';
+import { notificationPushStatus } from './services/notification_push.js';
 const app=express();
 app.set('trust proxy',1);
 app.disable('x-powered-by');
@@ -22,7 +23,7 @@ app.use(cors({origin:(origin,cb)=>!origin||allowed.includes(origin)?cb(null,true
 app.use(express.json({limit:'1mb'}));
 app.use(rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
 app.get('/healthz',async(_req,res)=>{
-  try{await pool.query('SELECT 1');const notifications=notificationListenerStatus();const healthy=notifications.connected;res.status(healthy?200:503).json({status:healthy?'ok':'degraded',database:'connected',notificationStream:notifications});}
+  try{await pool.query('SELECT 1');const notifications=notificationListenerStatus();const healthy=notifications.connected;res.status(healthy?200:503).json({status:healthy?'ok':'degraded',database:'connected',notificationStream:notifications,notificationPush:notificationPushStatus()});}
   catch(_){res.status(503).json({status:'degraded',database:'unavailable'});}
 });
 app.use('/api/v1/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}),authRoutes);
