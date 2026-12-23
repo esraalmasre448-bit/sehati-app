@@ -34,7 +34,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _loadSpecialties() async {
     setState(() => specialtiesLoading = true);
     try {
-      final response = await api.get('/api/v1/specialties');
+      final response = await api.get('/api/v1/specialties', auth: false);
       final rows = response['items'];
       if (rows is List && mounted) {
         setState(() => specialties = rows.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList());
