@@ -773,7 +773,7 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 
 ## Medication alarm — Android clock/timezone change recovery (2026-12-23)
 
-- Android runner generation now registers a native receiver for system clock changes, timezone changes and date changes. It reads the local-notifications plugin's persisted scheduled-notification records, updates each daily wall-clock alarm to the current system `ZoneId`, then asks the plugin to rebuild the exact alarms.
+- Android runner generation now registers a native receiver for system clock changes, timezone changes and date changes. It reads the local-notifications plugin's persisted scheduled-notification JSON using Android's platform JSON APIs, updates each daily wall-clock alarm to the current system `ZoneId`, then asks the plugin to rebuild the exact alarms.
 - The receiver is generated in both the validation and production runner workflows so both Android manifests and source trees stay aligned. The existing boot receiver continues to restore scheduled notifications after device restart.
 - This path is local-only; it does not require the Flutter app to be open or an internet connection when Android broadcasts the time/timezone change.
 - Flutter app resume also refreshes the IANA timezone and rebuilds local medication plans, covering the next time the app is opened.
