@@ -71,6 +71,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
     // Refresh the device timezone before rebuilding local wall-clock alarms after resume.
     // This does not require network access.
     await MedicationReminderService.refreshLocalTimezone();
+    // Restore migrated Kotlin schedules even when Flutter has no local plan rows yet.
+    await MedicationReminderService.restoreNativeAlarms();
     // Expire dated plans before restoring alarms; this also handles days spent offline.
     await MedicationReminderService.expirePlans();
     // Restore locally saved reminders first: this path never needs a network.
