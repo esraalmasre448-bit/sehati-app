@@ -158,6 +158,79 @@ jobs:
           activity_source = activity_source.replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
           activity_source = activity_source.replace("class MainActivity : FlutterActivity()", "class MainActivity : FlutterFragmentActivity()")
           main_activity.write_text(activity_source)
+          native_source = Path("tool/android_native/MedicationAlarmScheduler.kt")
+          native_target = Path("android/app/src/main/kotlin/com/sehati/app/MedicationAlarmScheduler.kt")
+          if not native_source.is_file():
+              raise SystemExit("Native medication alarm scheduler source is missing.")
+          native_target.parent.mkdir(parents=True, exist_ok=True)
+          native_target.write_text(native_source.read_text())
+          activity_source = main_activity.read_text()
+          activity_source = activity_source.replace(
+              "import io.flutter.embedding.android.FlutterFragmentActivity",
+              "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine\\nimport io.flutter.plugin.common.MethodChannel"
+          )
+          activity_source = activity_source.replace(
+              "class MainActivity : FlutterFragmentActivity()",
+              """class MainActivity : FlutterFragmentActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sehati.app/medication_alarms")
+                      .setMethodCallHandler { call, result ->
+                          try {
+                              when (call.method) {
+                                  "schedule" -> {
+                                      val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing alarm data")
+                                      MedicationAlarmScheduler.schedule(
+                                          this,
+                                          args["id"] as? String ?: "",
+                                          args["medicine"] as? String ?: "",
+                                          args["dose"] as? String ?: "",
+                                          (args["times"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                                          args["endDate"] as? String ?: ""
+                                      )
+                                      result.success(true)
+                                  }
+                                  "cancel" -> {
+                                      val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                                      MedicationAlarmScheduler.cancel(this, args["id"] as? String ?: "")
+                                      result.success(true)
+                                  }
+                                  "restore" -> {
+                                      MedicationAlarmScheduler.restore(this)
+                                      result.success(true)
+                                  }
+                                  else -> result.notImplemented()
+                              }
+                          } catch (error: SecurityException) {
+                              result.error("exact_alarm_permission", error.message, null)
+                          } catch (error: Exception) {
+                              result.error("native_alarm_error", error.message, null)
+                          }
+                      }
+              }
+          }"""
+          )
+          if "com.sehati.app/medication_alarms" not in activity_source:
+              raise SystemExit("Native medication alarm method channel was not installed.")
+          main_activity.write_text(activity_source)
+          receivers += """
+              <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmReceiver" />
+              <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      <action android:name="android.intent.action.TIME_SET" />
+                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      <action android:name="android.intent.action.DATE_CHANGED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                  </intent-filter>
+              </receiver>
+          """
+          text = text.replace("</application>", receivers + "\\n    </application>", 1)
+          if "com.sehati.app.MedicationAlarmReceiver" not in text:
+              raise SystemExit("Native medication alarm receivers are missing from AndroidManifest.xml")
+          path.write_text(text)
           PY
       - name: Configure Android SDK and core library desugaring
         run: |
