@@ -249,7 +249,7 @@ class MedicationReminderService {
   for(final item in plans){if(item['id'].toString()==id){plan=item;break;}}
   final values=parseTimes(plan?['times']??plan?['time']);
   if(Platform.isAndroid){
-   try{await _nativeAlarmChannel.invokeMethod<void>('cancel',{'id':id});}catch(_){}
+   await _nativeAlarmChannel.invokeMethod<void>('cancel',{'id':id});
   }
   if(values.isEmpty){await _plugin.cancel(_stableId(id));return;}
   for(final time in values){await _plugin.cancel(_stableId('$id|$time'));}
