@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../core/notifications/notification_event_hub.dart';
+import '../../core/notifications/unifiedpush_settings_card.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../../data/sehati_data.dart';
@@ -72,7 +73,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
   final liveIds=_liveEvents.map((e)=>(e['id']??'').toString()).toSet();
   final rows=[..._liveEvents,...s.data!.where((e)=>!liveIds.contains((e['id']??'').toString()))];
   if(rows.isEmpty)return const Center(child:Text('لا توجد إشعارات.'));
-  return ListView(children:rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList());
+  return ListView(children:[const UnifiedPushSettingsCard(),...rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList()]);
  }));
 }
 
