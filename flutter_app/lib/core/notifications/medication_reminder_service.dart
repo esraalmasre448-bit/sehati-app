@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -16,6 +18,7 @@ class MedicationReminderService {
  static final FlutterLocalNotificationsPlugin _plugin=FlutterLocalNotificationsPlugin();
  static Future<void>? _initializing;
  static const FlutterSecureStorage _storage=FlutterSecureStorage();
+ static const MethodChannel _nativeAlarmChannel=MethodChannel('com.sehati.app/medication_alarms');
  static const String _plansKey='sehati_local_medication_plans';
  static const AndroidScheduleMode alarmScheduleMode=AndroidScheduleMode.exactAllowWhileIdle;
  static const String _doseLogKey='sehati_medication_dose_log';
@@ -142,6 +145,16 @@ class MedicationReminderService {
   if(id.isEmpty||medicine.trim().isEmpty||parsed.isEmpty)throw const FormatException('أدخل وقتاً صحيحاً بصيغة HH:mm.');
   await cancel(id);
   if(isExpired(endDate))return;
+  if(Platform.isAndroid){
+   await _nativeAlarmChannel.invokeMethod<void>('schedule',{
+    'id':id,
+    'medicine':medicine,
+    'dose':dose,
+    'times':parsed,
+    'endDate':endDate??'',
+   });
+   return;
+  }
   for(final value in parsed){
    final parts=value.split(':');
    final hour=int.parse(parts[0]),minute=int.parse(parts[1]);
@@ -185,8 +198,18 @@ class MedicationReminderService {
 
  static Future<List<Map<String,dynamic>>> getDoseLog() async {
   final raw=await _storage.read(key:_doseLogKey);
-  if(raw==null||raw.isEmpty)return <Map<String,dynamic>>[];
-  try{final decoded=jsonDecode(raw);return decoded is List?decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}catch(_){return <Map<String,dynamic>>[];}
+  List<Map<String,dynamic>> logs=<Map<String,dynamic>>[];
+  if(raw!=null&&raw.isNotEmpty){
+   try{final decoded=jsonDecode(raw);if(decoded is List)logs=decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();}catch(_){}
+  }
+  if(Platform.isAndroid){
+   try{
+    final native=await _nativeAlarmChannel.invokeListMethod<dynamic>('getDoseLog')??<dynamic>[];
+    logs.addAll(native.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+   }catch(_){}
+  }
+  logs.sort((a,b)=>(b['at']??'').toString().compareTo((a['at']??'').toString()));
+  return logs.take(100).toList();
  }
  static Future<void> _recordDose(Map<String,dynamic> data,String action) async {
   final logs=await getDoseLog();
@@ -225,6 +248,9 @@ class MedicationReminderService {
   Map<String,dynamic>? plan;
   for(final item in plans){if(item['id'].toString()==id){plan=item;break;}}
   final values=parseTimes(plan?['times']??plan?['time']);
+  if(Platform.isAndroid){
+   try{await _nativeAlarmChannel.invokeMethod<void>('cancel',{'id':id});}catch(_){}
+  }
   if(values.isEmpty){await _plugin.cancel(_stableId(id));return;}
   for(final time in values){await _plugin.cancel(_stableId('$id|$time'));}
  }
