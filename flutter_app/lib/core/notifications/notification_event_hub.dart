@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../data/sehati_data.dart';
 
 /// Shares one authenticated SSE connection across every screen in the active session.
 class NotificationEventHub {
@@ -26,3 +27,6 @@ class NotificationEventHub {
     await current?.cancel();
   }
 }
+
+final NotificationEventHub notificationEventHub =
+    NotificationEventHub(SehatiData.notificationEvents);
