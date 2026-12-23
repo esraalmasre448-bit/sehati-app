@@ -71,7 +71,8 @@ jobs:
           curl -fsS -X PUT "http://localhost:8080/api/v1/family-members/$FAMILY_ID/health-profile" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"bloodType":"A+","allergies":"none"}'
           curl -fsS -X POST http://localhost:8080/api/v1/medication-plans -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{\"medicine\":\"Test medicine\",\"dose\":\"1\",\"time\":\"08:00\",\"familyMemberId\":\"$FAMILY_ID\"}"
           curl -fsS http://localhost:8080/api/v1/notifications -H "Authorization: Bearer $TOKEN"
-          DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Doctor","email":"ci-doctor@example.test","phone":"0000000001","password":"TestPassword123!","accountType":"doctor"}')
+          SPECIALTY_ID=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items[0].id")
+          DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d "{\"name\":\"CI Doctor\",\"email\":\"ci-doctor@example.test\",\"phone\":\"0000000001\",\"password\":\"TestPassword123!\",\"accountType\":\"doctor\",\"specialtyId\":\"$SPECIALTY_ID\"}")
           DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}'
@@ -79,7 +80,6 @@ jobs:
           SPECIALTY_COUNT=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items.length")
           test "$SPECIALTY_COUNT" -ge 83
           curl -fsS http://localhost:8080/api/v1/specialties/popular -H "Authorization: Bearer $TOKEN"
-          SPECIALTY_ID=$(curl -fsS http://localhost:8080/api/v1/specialties -H "Authorization: Bearer $TOKEN" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).items[0].id")
           curl -fsS -X PUT http://localhost:8080/api/v1/doctor/profile -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"specialtyId\":\"$SPECIALTY_ID\",\"licenseNumber\":\"CI-LICENSE-001\",\"yearsExperience\":5,\"city\":\"Daraa\",\"address\":\"Clinic Street\",\"clinicName\":\"CI Clinic\",\"consultationFee\":10000,\"startHour\":9,\"endHour\":17,\"slotMinutes\":30,\"dailyCapacity\":30,\"workDays\":[1,2,3,4,5,6,7]}"
           ADMIN_HASH=$(node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('AdminPassword123!', 12))")
           PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin')"
