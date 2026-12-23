@@ -5,7 +5,7 @@ on:
       - main
       - migration/ios-flutter-bootstrap
     paths:
-      - ".github/workflows/admin-migration-check.yml"
+      - ".github/workflows/**"
       - "server/**"
       - "database/migrations/**"
       - "flutter_app/**"
@@ -37,6 +37,26 @@ jobs:
       CORS_ORIGINS: ""
     steps:
       - uses: actions/checkout@v4
+      - name: Validate every workflow YAML
+        working-directory: .
+        run: |
+          python3 -m venv /tmp/yaml-venv
+          /tmp/yaml-venv/bin/pip install --disable-pip-version-check PyYAML
+          /tmp/yaml-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import yaml
+          files = sorted(Path(".github/workflows").glob("*.yml"))
+          files += sorted(Path(".github/workflows").glob("*.yaml"))
+          if not files:
+              raise SystemExit("No workflow YAML files found.")
+          for path in files:
+              with path.open(encoding="utf-8") as stream:
+                  document = yaml.safe_load(stream)
+              if not isinstance(document, dict):
+                  raise SystemExit(f"{path}: expected a YAML mapping at the document root")
+              print(f"YAML_OK {path}")
+          print(f"Validated {len(files)} workflow files.")
+          PY
       - uses: actions/setup-node@v4
         with:
           node-version: 22
