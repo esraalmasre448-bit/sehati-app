@@ -64,7 +64,12 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-36" "build-tools;36.0.0"
+          if [ ! -f "$SDK_ROOT/platforms/android-36/android.jar" ]; then
+            echo "Android API 36 android.jar was not installed under $SDK_ROOT."
+            exit 1
+          fi
+          echo "Verified Android API 36 at $SDK_ROOT/platforms/android-36/android.jar"
       - name: Generate Android runner
         run: |
           flutter create --platforms=android --org com.sehati --project-name app .
