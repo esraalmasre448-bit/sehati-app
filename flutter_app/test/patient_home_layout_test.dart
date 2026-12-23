@@ -13,6 +13,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData.dark(useMaterial3: true),
         home: SehatiHomePage(user: const {'name': 'Test Patient'}, onLogout: () async {}),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1.3)),

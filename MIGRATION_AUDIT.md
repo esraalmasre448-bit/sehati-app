@@ -662,3 +662,10 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 
 - The first theme-aware tab-bar edit had an unmatched closing delimiter in `_navButton`; Flutter Analyze caught it before widget tests ran (run [51270952944](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51270952944)).
 - Rewrote the tab button with explicit local active/inactive colors and formatted widget nesting. The failed CI run is retained as evidence; the corrected commit is subject to a fresh full CI run.
+
+
+## Batch 0 follow-up — specialty screen follows dark neon theme (2026-12-23)
+
+- The specialties page previously forced a light background, white search field/cards/drawer and purple-only active controls even when the app theme was dark. It now resolves its surface, text, border and accent colors from the active theme: midnight/navy surfaces, light text and cyan accents in dark mode; the existing purple/white palette remains in explicit light mode.
+- The specialty filter chips and doctor result cards follow the same theme palette. The 12 3D artwork assets and banner were verified in the repository tree as 12 non-empty PNG files plus the banner, and their specialty-to-file mapping is present in `_specialtyArtworkAsset`; the Android CI asset guard passed on the preceding commit.
+- The complete patient-shell 360px / 1.3 test now runs under a dark Material theme. Exact screenshot parity with reference 78071 remains unverified because that reference image is not available in the current conversation or Library search results.

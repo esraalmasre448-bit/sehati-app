@@ -149,6 +149,13 @@ class _DoctorsPageState extends State<DoctorsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBackground = isDark ? const Color(0xff050b20) : const Color(0xfffaf9fd);
+    final surface = isDark ? const Color(0xff0b1530) : Colors.white;
+    final primaryText = isDark ? const Color(0xfff4f6ff) : const Color(0xff30234b);
+    final mutedText = isDark ? const Color(0xffa9b8dc) : const Color(0xff716982);
+    final accent = isDark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5);
+    final edge = isDark ? const Color(0xff263c78) : const Color(0xffeee8f6);
     final query = normalizeSpecialtyQuery(search.text);
     final shown = discoverSpecialties(
       query: query,
@@ -158,14 +165,14 @@ class _DoctorsPageState extends State<DoctorsPage> {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xfffaf9fd),
+      backgroundColor: pageBackground,
       appBar: AppBar(
-        backgroundColor: const Color(0xfffaf9fd),
-        foregroundColor: const Color(0xff33205e),
+        backgroundColor: pageBackground,
+        foregroundColor: primaryText,
         elevation: 0,
         title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('طريق صحتي', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xff4f2c91))),
-          Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: Color(0xff77718a))),
+          Text('طريق صحتي', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: accent)),
+          Text('معاً .. نحو صحة أفضل', style: TextStyle(fontSize: 10, color: mutedText)),
         ]),
         actions: [
           const ThemeModeAction(),
@@ -179,7 +186,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   tooltip: 'الإشعارات',
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
                   icon: Stack(clipBehavior: Clip.none, children: [
-                    const Icon(Icons.notifications_none_rounded, color: Color(0xff6c3fc5), size: 26),
+                    Icon(Icons.notifications_none_rounded, color: accent, size: 26),
                     if (count > 0) Positioned(right: -7, top: -6, child: Container(
                       constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
@@ -195,7 +202,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
         ],
       ),
       drawer: Drawer(
-        backgroundColor: Colors.white,
+        backgroundColor: surface,
         child: ListView(padding: EdgeInsets.zero, children: [
           const DrawerHeader(decoration: BoxDecoration(gradient: LinearGradient(
             colors: [Color(0xff6c3fc5), Color(0xff3b6fe0)])),
@@ -241,17 +248,17 @@ class _DoctorsPageState extends State<DoctorsPage> {
         ),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(
           controller: search, textAlign: TextAlign.right, onChanged: (_) => setState(() {}),
-          style: const TextStyle(color: Color(0xff30234b), fontSize: 14),
+          style: TextStyle(color: primaryText, fontSize: 14),
           decoration: InputDecoration(
             hintText: 'البحث عن التخصص ...',
-            hintStyle: const TextStyle(color: Color(0xff928aa2)),
-            prefixIcon: const Icon(Icons.search, color: Color(0xff6c3fc5)),
-            filled: true, fillColor: Colors.white,
+            hintStyle: TextStyle(color: mutedText),
+            prefixIcon: Icon(Icons.search, color: accent),
+            filled: true, fillColor: surface,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
-              borderSide: const BorderSide(color: Color(0xffe5def1))),
+              borderSide: BorderSide(color: edge)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
-              borderSide: const BorderSide(color: Color(0xff6c3fc5), width: 1.5)),
+              borderSide: BorderSide(color: accent, width: 1.5)),
           ),
         )),
         const SizedBox(height: 10),
@@ -260,13 +267,13 @@ class _DoctorsPageState extends State<DoctorsPage> {
           onSelected: _selectFilter,
         ),
         if (filter == 'popular' && !popularLoaded)
-          const LinearProgressIndicator(minHeight: 2, color: Color(0xff6c3fc5)),
+          LinearProgressIndicator(minHeight: 2, color: accent),
         Expanded(child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
           children: [
             if (filter == 'nearby' && nearbyOrder.isEmpty && !locating)
               const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد عيادات قريبة مسجلة بموقع جغرافي حالياً.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
+                textAlign: TextAlign.center, style: TextStyle(color: mutedText))),
             if (filter == 'popular' && popularLoaded && shown.isEmpty)
               const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد طلبات حجز مسجلة بعد.',
                 textAlign: TextAlign.center, style: TextStyle(color: Color(0xff716982)))),
@@ -283,7 +290,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
             Row(children: [
               const Expanded(child: Divider(color: Color(0xffe1d9ef))),
               Text(specialty.isEmpty ? 'الأطباء المعتمدون' : 'أطباء تخصص $specialty',
-                style: const TextStyle(color: Color(0xff4f2c91), fontWeight: FontWeight.w900)),
+                style: TextStyle(color: accent, fontWeight: FontWeight.w900)),
               const Expanded(child: Divider(color: Color(0xffe1d9ef))),
             ]),
             StreamBuilder(
@@ -306,17 +313,17 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   final label = distance == null ? '' : distance < 1000
                     ? ' • ${distance.round()} م' : ' • ${(distance / 1000).toStringAsFixed(1)} كم';
                   return Card(
-                    color: Colors.white, elevation: 1, shadowColor: const Color(0x226c3fc5),
+                    color: surface, elevation: 1, shadowColor: accent.withOpacity(isDark ? .18 : .14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: Color(0xffeee8f6))),
+                      side: BorderSide(color: edge)),
                     child: ListTile(
-                      leading: const CircleAvatar(backgroundColor: Color(0xfff0e9fb),
-                        child: Icon(Icons.medical_services_outlined, color: Color(0xff6c3fc5))),
+                      leading: CircleAvatar(backgroundColor: isDark ? const Color(0xff20265b) : const Color(0xfff0e9fb),
+                        child: Icon(Icons.medical_services_outlined, color: accent)),
                       title: Text((doctor['name'] ?? 'طبيب').toString(),
-                        style: const TextStyle(color: Color(0xff30234b), fontWeight: FontWeight.bold)),
+                        style: TextStyle(color: primaryText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}$label',
-                        style: const TextStyle(color: Color(0xff716982))),
-                      trailing: const Icon(Icons.chevron_left, color: Color(0xff6c3fc5)),
+                        style: TextStyle(color: mutedText)),
+                      trailing: Icon(Icons.chevron_left, color: accent),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorDetailPage(doctor: doctor))),
                     ),
                   );
@@ -372,38 +379,45 @@ class _SpecialtyTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    elevation: selected ? 3 : 1,
-    shadowColor: const Color(0x226c3fc5),
-    child: InkWell(
-      onTap: onTap,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? const Color(0xff0b1530) : Colors.white;
+    final accent = isDark ? const Color(0xff20c9ff) : const Color(0xff6c3fc5);
+    final border = isDark ? const Color(0xff263c78) : const Color(0xffeee8f6);
+    final textColor = isDark ? const Color(0xfff4f6ff) : const Color(0xff403650);
+    return Material(
+      color: surface,
       borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? const Color(0xff6c3fc5) : const Color(0xffeee8f6), width: selected ? 1.5 : 1),
-        ),
-        child: Row(children: [
-          Image.asset(_specialtyArtworkAsset(item),
-            width: 42, height: 42, fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: const Color(0xff6c3fc5))),
-          const SizedBox(width: 3),
-          Expanded(child: Text(specialtyDisplayName(item), textAlign: TextAlign.center, maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: selected ? const Color(0xff6c3fc5) : const Color(0xff403650),
-              fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),
-          Container(
-            width: 17, height: 17,
-            decoration: const BoxDecoration(color: Color(0xff6c3fc5), shape: BoxShape.circle),
-            child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 13),
+      elevation: selected ? 3 : 1,
+      shadowColor: accent.withOpacity(isDark ? .18 : .14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? accent : border, width: selected ? 1.5 : 1),
           ),
-        ]),
+          child: Row(children: [
+            Image.asset(_specialtyArtworkAsset(item),
+              width: 42, height: 42, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Icon(_specialtyFallbackIcon(item.image), size: 25, color: accent)),
+            const SizedBox(width: 3),
+            Expanded(child: Text(specialtyDisplayName(item), textAlign: TextAlign.center, maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: selected ? accent : textColor,
+                fontSize: 10, height: 1.15, fontWeight: FontWeight.w800))),
+            Container(
+              width: 17, height: 17,
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 13),
+            ),
+          ]),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 String _specialtyArtworkAsset(SpecialtyInfo item) {
