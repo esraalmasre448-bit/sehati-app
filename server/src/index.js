@@ -3,7 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
-import { pool } from './db.js';
+import { pool, query } from './db.js';
 import authRoutes from './routes/auth.js';
 import patientRoutes from './routes/patient.js';
 import appointmentRoutes from './routes/appointments.js';
@@ -26,6 +26,10 @@ app.get('/healthz',async(_req,res)=>{
   catch(_){res.status(503).json({status:'degraded',database:'unavailable'});}
 });
 app.use('/api/v1/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}),authRoutes);
+app.get('/api/v1/specialties',async(_req,res,next)=>{
+  try{const r=await query('SELECT id,name_ar AS name,name_en AS "nameEn",icon_key AS "iconKey" FROM sehati.specialties WHERE is_active=true ORDER BY sort_order,name_ar');res.json({items:r.rows});}
+  catch(e){next(e);}
+});
 app.use('/api/v1',patientRoutes);
 app.use('/api/v1',appointmentRoutes);
 app.use('/api/v1',doctorRoutes);
