@@ -14,6 +14,10 @@ void main() {
     expect(source, contains('ACTION_TAKEN'));
     expect(source, contains('ACTION_SNOOZE'));
     expect(source, contains('isLooping = true'));
+    expect(source, contains('startForeground'));
+    expect(source, contains('FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED'));
+    expect(source, contains('setFullScreenIntent'));
+    expect(source, contains('ACTION_DISMISS_RINGING'));
     expect(source, isNot(contains('zonedSchedule')));
     expect(source, isNot(contains('FirebaseFirestore')));
     expect(source, isNot(contains('http.get')));
