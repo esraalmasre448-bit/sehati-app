@@ -183,6 +183,8 @@ jobs:
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
           """
           if "android.permission.POST_NOTIFICATIONS" not in text:
               text = text.replace("<application", permissions + "\n    <application", 1)
@@ -222,6 +224,10 @@ jobs:
               text = text.replace("</application>", receivers + "\n    </application>", 1)
           required_manifest_entries = (
               'android.permission.USE_FULL_SCREEN_INTENT',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
+              'com.sehati.app.MedicationAlarmAudioService',
+              'android:foregroundServiceType="systemExempted"',
               'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
               'android:showWhenLocked="true"',
               'android:turnScreenOn="true"',
@@ -336,6 +342,12 @@ jobs:
                   android:launchMode="singleTop"
                   android:showWhenLocked="true"
                   android:turnScreenOn="true" />
+          """
+          receivers += """
+              <service
+                  android:name="com.sehati.app.MedicationAlarmAudioService"
+                  android:exported="false"
+                  android:foregroundServiceType="systemExempted" />
           """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           if "com.sehati.app.MedicationAlarmReceiver" not in text:
