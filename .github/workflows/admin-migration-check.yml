@@ -2,6 +2,7 @@ name: Admin migration validation
 on:
   push:
     branches:
+      - main
       - migration/ios-flutter-bootstrap
     paths:
       - ".github/workflows/admin-migration-check.yml"

@@ -612,3 +612,12 @@ Compared legacy `DoctorHome.kt` availability switch with Flutter `doctor_profile
 - Registered `assets/specialties_3d/` in `pubspec.yaml`.
 - Added an Android CI guard that fails if any of the 13 required PNGs is missing.
 - Changes are committed on the migration branch. Flutter analyze/tests for this exact asset-wiring revision and the new signed APK have not yet been confirmed. The standalone Android check workflow continues to report zero jobs; no new APK or new signing fingerprint is claimed.
+
+
+## Batch 0 — build workflow isolation (2026-12-23)
+
+- On the owner's explicitly selected `main` branch, the signed Flutter Android release workflow is now manual-dispatch only; automatic push triggers for `main` and the former migration branch were removed. This prevents feature commits from starting signed APK builds.
+- The legacy Kotlin `build.yml` was inspected and already uses `workflow_dispatch` only; it remains present and unchanged.
+- To preserve validation on the selected working branch, the PostgreSQL 16 + API + Flutter analyze/test migration validation workflow and the Flutter Android/YAML check workflow now also run on pushes to `main`, while retaining their existing migration-branch and pull-request triggers.
+- No workflow was deleted, no release was dispatched, and no APK was built. This change only isolates release builds and restores CI coverage on `main`.
+- Pending: verify the resulting main-branch CI runs are green before proceeding with API diagnostics and UI parity work in batch 0.
