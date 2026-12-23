@@ -68,6 +68,8 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   }
 
   Future<void> _syncReminders() async {
+    // Request device permissions before restoring migrated or newly saved local alarms.
+    await MedicationReminderService.initialize();
     // Refresh the device timezone before rebuilding local wall-clock alarms after resume.
     // This does not require network access.
     await MedicationReminderService.refreshLocalTimezone();
