@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -156,7 +157,11 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
   Future<Map<String, dynamic>?> _loadSession() async {
     if (await api.readAccessToken() == null) return null;
     try {
-      return await auth.currentUser();
+      final user = await auth.currentUser();
+      if (user != null) {
+        unawaited(UnifiedPushNotificationService.resumeForAuthenticatedSession());
+      }
+      return user;
     } on ApiException catch (e) {
       if (e.statusCode == 401) await api.clearSession();
       return null;
