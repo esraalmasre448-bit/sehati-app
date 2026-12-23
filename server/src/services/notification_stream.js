@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { EventEmitter } from 'node:events';
+import { dispatchNotificationPush } from './notification_push.js';
 
 const {Client}=pg;
 let listener=null, reconnectTimer=null, stopped=false, connecting=false;
@@ -54,7 +55,7 @@ async function connectListener(){
  listener=client;
  client.on('notification',message=>{
   if(message.channel!=='sehati_notification'||!message.payload)return;
-  try{notificationHub.publish(JSON.parse(message.payload));}catch(_){}
+  try{const event=JSON.parse(message.payload);notificationHub.publish(event);void dispatchNotificationPush(event).catch(error=>console.error('UnifiedPush dispatch failed:',error.code||'PUSH_DISPATCH_ERROR'));}catch(_){}
  });
  client.on('error',error=>{
   connected=false;
