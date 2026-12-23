@@ -7,9 +7,11 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.media.MediaPlayer
@@ -356,7 +358,6 @@ class MedicationAlarmActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readAlarmIntent(intent)
-        startAlarmTone()
     }
 
     private fun readAlarmIntent(intent: Intent?) {
