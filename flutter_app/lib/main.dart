@@ -273,7 +273,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
         notchMargin: 8,
         child: SizedBox(height: 66, child: Row(children: [
           _navButton(0, Icons.grid_view_rounded, 'التخصصات'),
-          _navButton(1, Icons.near_me_outlined, 'القريبون'),
+          _navButton(1, Icons.near_me_outlined, 'الأطباء القريبين'),
           const SizedBox(width: 72),
           _navButton(3, Icons.calendar_month_outlined, 'مواعيدي'),
           _navButton(4, Icons.person_outline_rounded, 'حسابي'),
