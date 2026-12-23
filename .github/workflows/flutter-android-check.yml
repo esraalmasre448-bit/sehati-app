@@ -119,6 +119,15 @@ jobs:
                                 </intent-filter>
                             </receiver>
           """
+          receivers += """
+              <activity
+                  android:name="com.sehati.app.MedicationAlarmActivity"
+                  android:exported="false"
+                  android:excludeFromRecents="true"
+                  android:launchMode="singleTop"
+                  android:showWhenLocked="true"
+                  android:turnScreenOn="true" />
+          """
           text = text.replace("</application>", receivers + "\n    </application>", 1)
           time_change_receiver = Path("android/app/src/main/java/com/dexterous/flutterlocalnotifications/MedicationAlarmTimeChangeReceiver.java")
           time_change_receiver.parent.mkdir(parents=True, exist_ok=True)
