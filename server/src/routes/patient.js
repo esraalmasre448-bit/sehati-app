@@ -31,7 +31,7 @@ router.get('/doctors', async (req,res,next) => {
     const specialty = String(req.query.specialty || '').trim().slice(0,100);
     const result = await query(`
       SELECT u.id AS uid,u.full_name AS name,dp.city,dp.address,dp.clinic_name AS "clinicName",
-             s.name_ar AS specialty,dp.bio,dp.consultation_fee AS "consultationFee",
+             s.name_ar AS specialty,dp.bio,dp.profile_data->>'photo' AS photo,dp.consultation_fee AS "consultationFee",
              dp.logo_path AS "logoPath",dp.is_available AS available,dp.work_days AS "workDays",
              dp.start_hour AS "startHour",dp.end_hour AS "endHour",dp.slot_minutes AS "slotMinutes",
              dp.daily_capacity AS "dailyCapacity",primary_branch.latitude,primary_branch.longitude
