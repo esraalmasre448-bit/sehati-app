@@ -23,6 +23,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   bool _consented = false;
   bool _observingLifecycle = false;
   bool _nativeBackgroundEnabled = false;
+  bool _backgroundConsent = false;
 
   Future<bool> hasConfiguredWorkplaces() async {
     final result = await api.get('/api/v1/doctor/workplaces');
@@ -52,7 +53,6 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
         return;
       }
       await _startStream(requestPermission: true);
-      await syncNativeBackground();
     } finally {
       _starting = false;
     }
@@ -127,8 +127,12 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
 
   /// Registers Android Play Services geofences only after Android reports
   /// the explicit "Allow all the time" location permission.
+  void allowBackgroundGeofencing() {
+    _backgroundConsent = true;
+  }
+
   Future<bool> syncNativeBackground() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    if (defaultTargetPlatform != TargetPlatform.android || !_backgroundConsent) return false;
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always) {
@@ -217,6 +221,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   /// Stop monitoring before logout so the API client remains available for OFFSITE.
   Future<void> stop() async {
     _consented = false;
+    _backgroundConsent = false;
     if (_observingLifecycle) {
       WidgetsBinding.instance.removeObserver(this);
       _observingLifecycle = false;
