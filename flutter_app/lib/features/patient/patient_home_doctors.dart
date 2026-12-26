@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../data/sehati_data.dart';
 import 'patient_pages.dart';
+import 'doctor_avatar.dart';
 
 typedef PatientHomeDoctorsLoader = Future<List<Map<String, dynamic>>> Function();
 typedef PatientHomePositionLoader = Future<Position?> Function();
@@ -210,7 +211,7 @@ class _PatientHomeDoctorsSectionState extends State<PatientHomeDoctorsSection> {
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const CircleAvatar(radius: 27, child: Icon(Icons.person_outline, size: 30)),
+                          DoctorAvatar(photo: doctor['photo']?.toString(), name: name, radius: 27),
                           const SizedBox(height: 8),
                           Text(name.isEmpty ? 'طبيب' : name, maxLines: 1,
                               overflow: TextOverflow.ellipsis,
