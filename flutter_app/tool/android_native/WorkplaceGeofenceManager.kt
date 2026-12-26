@@ -1,0 +1,199 @@
+package com.sehati.app
+
+import android.Manifest
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofenceStatusCodes
+import com.google.android.gms.location.GeofencingEvent
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+/**
+ * Android-owned background workplace geofences.
+ * Only workplace identifiers/status are sent; raw device coordinates are never uploaded.
+ */
+internal object WorkplaceGeofenceManager {
+    private const val PREFS = "sehati_workplace_geofence_state"
+    private const val KEY_WORKPLACES = "workplaces"
+    private const val REQUEST_CODE = 7315
+    private val executor = Executors.newSingleThreadExecutor()
+
+    fun sync(context: Context, args: Map<*, *>) {
+        val access = args["accessToken"] as? String ?: throw IllegalArgumentException("Missing access token")
+        val refresh = args["refreshToken"] as? String ?: throw IllegalArgumentException("Missing refresh token")
+        val baseUrl = args["baseUrl"] as? String ?: throw IllegalArgumentException("Missing API URL")
+        val rows = args["workplaces"] as? List<*> ?: emptyList<Any>()
+        WorkplaceGeofenceAuthStore.save(context, access, refresh, baseUrl)
+        val valid = JSONArray()
+        rows.filterIsInstance<Map<*, *>>().forEach { row ->
+            val id = row["id"]?.toString().orEmpty()
+            val lat = (row["latitude"] as? Number)?.toDouble()
+            val lng = (row["longitude"] as? Number)?.toDouble()
+            val radius = (row["radiusMeters"] as? Number)?.toFloat() ?: 180f
+            val enabled = row["isEnabled"] != false
+            if (id.isNotBlank() && lat != null && lng != null &&
+                lat in -90.0..90.0 && lng in -180.0..180.0 &&
+                radius in 50f..1000f && enabled
+            ) {
+                valid.put(JSONObject().put("id", id).put("latitude", lat)
+                    .put("longitude", lng).put("radiusMeters", radius))
+            }
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_WORKPLACES, valid.toString()).commit()
+        register(context, valid)
+    }
+
+    fun clear(context: Context) {
+        try {
+            LocationServices.getGeofencingClient(context).removeGeofences(pendingIntent(context))
+        } catch (_: Exception) { }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        WorkplaceGeofenceAuthStore.clear(context)
+    }
+
+    private fun hasBackgroundPermission(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun register(context: Context, rows: JSONArray) {
+        if (!hasBackgroundPermission(context) ||
+            (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+             context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+        ) return
+        val geofences = ArrayList<Geofence>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            geofences += Geofence.Builder()
+                .setRequestId(row.getString("id"))
+                .setCircularRegion(row.getDouble("latitude"), row.getDouble("longitude"), row.getDouble("radiusMeters").toFloat())
+                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+                .setLoiteringDelay(60_000)
+                .setNotificationResponsiveness(30_000)
+                .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                .build()
+        }
+        val client = LocationServices.getGeofencingClient(context)
+        val pending = pendingIntent(context)
+        if (geofences.isEmpty()) {
+            client.removeGeofences(pending)
+            return
+        }
+        val request = GeofencingRequest.Builder()
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+            .addGeofences(geofences)
+            .build()
+        client.removeGeofences(pending).addOnSuccessListener {
+            client.addGeofences(request, pending)
+        }
+    }
+
+    private fun pendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, WorkplaceGeofenceReceiver::class.java)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        return PendingIntent.getBroadcast(context, REQUEST_CODE, intent, flags)
+    }
+
+    fun restore(context: Context) {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, null) ?: return
+        try { register(context, JSONArray(raw)) } catch (_: Exception) { }
+    }
+
+    fun handleTransition(context: Context, intent: Intent) {
+        val event = GeofencingEvent.fromIntent(intent) ?: return
+        if (event.hasError()) return
+        val transition = event.geofenceTransition
+        if (transition != Geofence.GEOFENCE_TRANSITION_ENTER &&
+            transition != Geofence.GEOFENCE_TRANSITION_EXIT
+        ) return
+        val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.distinct()
+        if (ids.isEmpty()) return
+        val pending = (context as? android.app.Application)
+        executor.execute {
+            val auth = WorkplaceGeofenceAuthStore.read(context) ?: return@execute
+            val stored = try {
+                JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, "[]"))
+            } catch (_: Exception) { JSONArray() }
+            val known = (0 until stored.length()).mapNotNull { stored.optJSONObject(it)?.optString("id") }.toSet()
+            val matching = ids.firstOrNull { known.contains(it) } ?: return@execute
+            val body = if (transition == Geofence.GEOFENCE_TRANSITION_ENTER) {
+                JSONObject().put("status", "AT_WORK").put("workplaceId", matching)
+            } else {
+                JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL)
+            }
+            postPresence(auth.baseUrl, auth.accessToken, auth.refreshToken, body)
+        }
+    }
+
+    private fun postPresence(baseUrl: String, access: String, refresh: String, body: JSONObject) {
+        var token = access
+        try {
+            var response = request(baseUrl, "/api/v1/doctor/workplace-presence", "POST", token, body.toString())
+            if (response.first == 401) {
+                val rotated = request(baseUrl, "/api/v1/auth/refresh", "POST", null,
+                    JSONObject().put("refreshToken", refresh).toString())
+                if (rotated.first !in 200..299) return
+                val data = JSONObject(rotated.second)
+                val newAccess = data.optString("accessToken")
+                val newRefresh = data.optString("refreshToken")
+                if (newAccess.isBlank() || newRefresh.isBlank()) return
+                token = newAccess
+                // Persist rotated credentials using the existing Keystore-backed store.
+                val context = currentContext ?: return
+                WorkplaceGeofenceAuthStore.save(context, newAccess, newRefresh, baseUrl)
+                response = request(baseUrl, "/api/v1/doctor/workplace-presence", "POST", token, body.toString())
+            }
+            if (response.first == 401) currentContext?.let { WorkplaceGeofenceAuthStore.clear(it) }
+        } catch (_: Exception) { }
+    }
+
+    @Volatile private var currentContext: Context? = null
+
+    private fun request(baseUrl: String, path: String, method: String, token: String?, body: String): Pair<Int, String> {
+        val connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = method
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 15_000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!token.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $token")
+            connection.doOutput = true
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            code to text
+        } finally { connection.disconnect() }
+    }
+}
+
+internal class WorkplaceGeofenceReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        WorkplaceGeofenceManager.setContext(context.applicationContext)
+        WorkplaceGeofenceManager.handleTransition(context.applicationContext, intent)
+        // The receiver work is queued on a process executor; finish after the queue drains.
+        WorkplaceGeofenceManager.finishReceiver(pending)
+    }
+}
+
+internal class WorkplaceGeofenceBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) return
+        WorkplaceGeofenceManager.restore(context.applicationContext)
+    }
+}
