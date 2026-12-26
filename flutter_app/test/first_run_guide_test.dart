@@ -13,6 +13,7 @@ void main() {
   Widget buildGuide({required String userId, required String accountType}) {
     return MaterialApp(
       home: FirstRunGuideGate(
+        key: ValueKey('first-run-guide-$userId'),
         userId: userId,
         accountType: accountType,
         child: const Scaffold(body: Text('الرئيسية')),
