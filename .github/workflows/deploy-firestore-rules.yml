@@ -20,7 +20,7 @@ jobs:
       - name: Install test dependencies
         run: |
           npm install --no-audit --no-fund
-          npm install --global firebase-tools@14
+          npm install --global firebase-tools@14.21.0
       - name: Run Firestore and Storage Emulator security tests
         run: firebase emulators:exec --only firestore,storage --project demo-sehati "npm run test:rules"
       - name: Explain manual production deployment
