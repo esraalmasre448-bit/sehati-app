@@ -38,9 +38,18 @@ class DoctorAvatar extends StatelessWidget {
       return CircleAvatar(
         radius: radius,
         backgroundColor: backgroundColor,
-        backgroundImage: NetworkImage(value),
-        onBackgroundImageError: (_, __) {},
-        child: null,
+        child: ClipOval(
+          child: Image.network(
+            value,
+            width: radius * 2,
+            height: radius * 2,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Icon(
+              Icons.medical_services_outlined,
+              color: iconColor,
+            ),
+          ),
+        ),
       );
     }
 
