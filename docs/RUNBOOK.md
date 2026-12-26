@@ -68,3 +68,5 @@ Android generated-runner source check:
 
 - Patient home nearby sorting uses `PatientHomeDoctorsSection` and the doctor API's primary-branch coordinates. Permission is requested only after tapping the nearby control. The clinic directions shortcut opens `PatientClinicDirectionsPage`, then `DoctorBranchesViewPage`, where the existing branch route action launches Google Maps. Queue access opens `PatientAppointmentsPage`.
 - New clinic chooser regression test: `flutter_app/test/patient_home_doctors_test.dart`. CI for commit `0274d53668f713993d7a8b691b2bbc754e9c564f` is pending; do not mark the new test as passed until its workflow completes.
+
+- Both the patient-home clinic shortcut and `PatientServicesPage`'s `الوصول إلى العيادة` item must open `PatientClinicDirectionsPage`; verify the regression test in `patient_home_doctors_test.dart` after CI completes.
