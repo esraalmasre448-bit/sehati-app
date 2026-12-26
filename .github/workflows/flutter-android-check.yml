@@ -120,6 +120,9 @@ jobs:
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n              <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
           <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -158,6 +161,15 @@ jobs:
                                     <action android:name="android.intent.action.DATE_CHANGED" />
                                 </intent-filter>
                             </receiver>
+          """
+          receivers += """
+              <receiver android:exported="false" android:name="com.sehati.app.WorkplaceGeofenceReceiver" />
+              <receiver android:exported="false" android:name="com.sehati.app.WorkplaceGeofenceBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                  </intent-filter>
+              </receiver>
           """
           receivers += """
               <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmReceiver" />
@@ -242,6 +254,11 @@ jobs:
               raise SystemExit("Native medication alarm scheduler source is missing.")
           native_target.parent.mkdir(parents=True, exist_ok=True)
           native_target.write_text(native_source.read_text())
+          workplace_source = Path("tool/android_native/WorkplaceGeofenceManager.kt")
+          workplace_target = Path("android/app/src/main/kotlin/com/sehati/app/WorkplaceGeofenceManager.kt")
+          if not workplace_source.is_file():
+              raise SystemExit("Native workplace geofence source is missing.")
+          workplace_target.write_text(workplace_source.read_text())
           activity_source = main_activity.read_text()
           activity_source = activity_source.replace(
               "import io.flutter.embedding.android.FlutterFragmentActivity",
@@ -286,9 +303,32 @@ jobs:
                               result.error("native_alarm_error", error.message, null)
                           }
                       }
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sehati.app/workplace_geofences")
+                      .setMethodCallHandler { call, result ->
+                          try {
+                              when (call.method) {
+                                  "sync" -> {
+                                      val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing workplace configuration")
+                                      WorkplaceGeofenceManager.sync(this, args)
+                                      result.success(true)
+                                  }
+                                  "clear" -> {
+                                      WorkplaceGeofenceManager.clear(this)
+                                      result.success(true)
+                                  }
+                                  else -> result.notImplemented()
+                              }
+                          } catch (error: SecurityException) {
+                              result.error("workplace_permission", error.message, null)
+                          } catch (error: Exception) {
+                              result.error("workplace_geofence_error", error.message, null)
+                          }
+                      }
               }
           }"""
           )
+          if "com.sehati.app/workplace_geofences" not in activity_source:
+              raise SystemExit("Native workplace geofence method channel was not installed.")
           if "com.sehati.app/medication_alarms" not in activity_source:
               raise SystemExit("Native medication alarm method channel was not installed.")
           main_activity.write_text(activity_source)
