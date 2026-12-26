@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../core/theme/theme_controller.dart';
 import 'workplace_geofence_monitor.dart';
 import '../../core/audio/booking_sound_cues.dart';
@@ -92,7 +93,32 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
         content: const Text('يمكن للتطبيق أثناء استخدامك للوحة الطبيب معرفة دخولك إلى العيادة أو المشفى المسجلين. لا يحفظ مسار تنقلك. هل تريد تفعيل التحقق أثناء استخدام التطبيق؟'),
         actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ليس الآن')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('متابعة'))],
       ));
-      if (accepted == true && mounted) await _workplaceMonitor.start();
+      if (accepted == true && mounted) {
+        await _workplaceMonitor.start();
+        if (!mounted) return;
+        final enableBackground = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('تفعيل التحقق عند إغلاق التطبيق'),
+            content: const Text(
+              'يمكن تفعيل اكتشاف دخولك إلى العيادة أو المشفى وخروجك منه حتى عندما لا تكون لوحة الطبيب مفتوحة. يحتاج ذلك إلى اختيار «السماح طوال الوقت» من إعدادات الموقع. لا يُرسل التطبيق مسارك أو إحداثياتك إلى الخادم؛ يرسل فقط حالة مكان العمل.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('ليس الآن'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('فتح إعدادات الإذن'),
+              ),
+            ],
+          ),
+        );
+        if (enableBackground == true) {
+          await Geolocator.openAppSettings();
+        }
+      }
     } catch (_) {}
   }
   @override void dispose(){_bookingPoll?.cancel();_workplaceMonitor.dispose();api.close();super.dispose();}
