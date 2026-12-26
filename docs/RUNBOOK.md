@@ -65,3 +65,6 @@ Android generated-runner source check:
 - Missing coordinates remain visible at the end; distance labels are shown only for records with coordinates.
 - Regression tests: `flutter_app/test/patient_home_doctors_test.dart`; home navigation tests: `flutter_app/test/patient_home_dashboard_test.dart`.
 - Latest code commit: `cbd7ac5c8383bf56f6fd1c94b4615485adf1db06`. Flutter analyze and 52 tests passed; PostgreSQL/API, Firestore rules, Firebase Functions and Worker checks passed. Android Java/Kotlin source compilation is pending in run `52005577270`.
+
+- Patient home nearby sorting uses `PatientHomeDoctorsSection` and the doctor API's primary-branch coordinates. Permission is requested only after tapping the nearby control. The clinic directions shortcut opens `PatientClinicDirectionsPage`, then `DoctorBranchesViewPage`, where the existing branch route action launches Google Maps. Queue access opens `PatientAppointmentsPage`.
+- New clinic chooser regression test: `flutter_app/test/patient_home_doctors_test.dart`. CI for commit `0274d53668f713993d7a8b691b2bbc754e9c564f` is pending; do not mark the new test as passed until its workflow completes.
