@@ -20,7 +20,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | DevCard.kt | DevCard composable declaration; no call site found in the Kotlin app. Active developer name/photo editing is in DevSettingsScreen and is moved to Flutter admin settings/S3 assets | غير مستخدم كشاشة فعلية في النسخة القديمة؛ لا توجد بطاقة عامة نشطة مثبتة لنقلها |
 | DoctorAnalytics.kt | doctor_analytics_page.dart; doctor analytics API | جزئي |
 | DoctorHome.kt | doctor_dashboard_page.dart | جزئي |
-| DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي |
+| DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي — doctor profile photo selection, preview, removal and API persistence are now implemented through the existing profile_data JSONB field; JPEG/PNG/WebP payloads are validated and capped at 90 KB. New PostgreSQL/API and Flutter CI is pending. Other device and full-flow parity remains open |
 | DoctorSearchUi.kt | patient patient_pages.dart / DoctorsPage | جزئي |
 | DoctorSharedHealthProfile.kt | medical-files routes and patient/doctor file pages | جزئي — explicit 30-day share, revoke, active subscription/appointment checks and family-member matching are implemented; S3 download needs storage |
 | DoctorWorkplaceGeofencing.kt | foreground geofence monitor using configured workplace radii and central presence API; resets OFFSITE on pause/stop/logout | جزئي — background geofencing and reboot restoration remain outstanding |
@@ -944,3 +944,10 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - On commit `9a6f75eff2a17dca72cf35cd627192ccad3d77c3`, Flutter analyzer and all **54 widget tests** passed (run [52010050931](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050931)); PostgreSQL 16 migrations/API integration passed in the same run. Firestore rules [52010050948](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050948), Android Java/Kotlin source compilation [52010050874](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050874), Firebase Functions [52010050848](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050848), Chat Push Worker [52010050842](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050842), and specialty artwork restore [52010050890](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52010050890) also passed.
 - The queue-shortcut test emitted a hit-test warning despite passing, so its tap target and destination assertion were hardened in commit `43775fc2fb170be35f770d1890189d7440e45cd8`. CI for that newer commit was queued when this note was written; do not attribute the 54-test result to that test-only follow-up until its own run completes.
 - Android workflow compiles Java/Kotlin sources without packaging an APK. No signed APK, upgrade-install test, production deployment, or physical-device visual review is claimed.
+
+
+## Doctor profile photo parity — 2026-12-27
+
+- Added profile photo selection, preview, removal and save to Flutter `DoctorProfilePage`, matching the legacy `Doctors.kt` profile editor.
+- The doctor profile API reads/writes `profile_data.photo`; it validates base64, accepted image signatures (JPEG/PNG/WebP), and a 90 KB decoded-size limit. Patient doctor-directory responses already expose this public photo field.
+- Added PostgreSQL/API integration assertions for save/read, patient-directory visibility, malformed payload rejection and removal. Android Flutter analyzer/widget tests and PostgreSQL integration are running on the follow-up commits; do not mark them passed until the final run completes.
