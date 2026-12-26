@@ -429,8 +429,8 @@ class _Dashboard extends StatelessWidget {
       'طب العيون', 'عظمية ومفاصل', 'قلبية', 'طب الأسنان',
       'أعصاب', 'طب الأطفال', 'نسائية وتوليد', 'جلدية',
     ];
-    final items = names.map((name) => specialtyCatalog.where((item) => item.name == name).firstOrNull)
-        .whereType<SpecialtyInfo>().toList();
+    final items = specialtyCatalog.where((item) => names.contains(item.name)).toList()
+      ..sort((a, b) => names.indexOf(a.name).compareTo(names.indexOf(b.name)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('التخصصات الطبية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
