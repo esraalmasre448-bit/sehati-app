@@ -27,3 +27,7 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Medical files remain private unless the patient explicitly grants time-limited, revocable sharing. Re-check authorization at every read/download.
 - Medication alarms must be scheduled locally on-device and remain able to fire offline; server synchronization is separate from local alarm delivery.
 - Treat camera, storage, notification, exact-alarm, location and biometric behavior as requiring physical-device validation in addition to CI.
+
+## CI dependency pinning
+- Pin the Firebase CLI used by Firestore emulator workflows to a verified published version. A floating `firebase-tools@14` install resolved an `eventsource-parser@3.1.2` tarball that the npm registry returned as 404; `firebase-tools@14.21.0` resolves the published `eventsource-parser@3.1.1` dependency set.
+- When CI fails during dependency installation, inspect the exact tarball URL and package version before changing application code. Do not weaken or skip the security test.
