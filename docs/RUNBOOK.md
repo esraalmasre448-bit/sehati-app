@@ -89,3 +89,12 @@ Android generated-runner source check:
 
 - The same `DoctorAvatar` is used in patient home, directory/details, favorites, emergency, appointment booking, clinic-directions chooser, doctor profile editor and doctor dashboard header. The dashboard fetches `/api/v1/doctor/profile` and refreshes identity after profile editing.
 - CI passed for booking avatar (run `52015126991`), clinic-directions avatar (run `52015199081`) and dashboard identity header (run `52015242534`). The initials-fallback refinement and shared profile-editor widget passed analyzer/widget and PostgreSQL/API checks on run `52015642625`; Android source compilation is tracked in run `52015642604`.
+
+
+## Android workplace geofencing (2026-12-27)
+- Flutter's `WorkplaceGeofenceMonitor` keeps foreground detection; Android background detection is bridged through `com.sehati.app/workplace_geofences` to `tool/android_native/WorkplaceGeofenceManager.kt`.
+- The native manager registers Play Services ENTER/EXIT geofences, restores after boot/package replacement, tracks overlapping active workplaces, and posts only presence state/workplace ID to `/api/v1/doctor/workplace-presence`.
+- Background registration is attempted only when `Geolocator.checkPermission()` reports `LocationPermission.always`. The doctor sees a separate explanation and can open app settings or decline. No route history or raw coordinates are sent.
+- Limited background API credentials are encrypted by `WorkplaceGeofenceAuthStore` using Android Keystore; Flutter refresh-token rotation updates the native credentials. Logout removes geofences and clears the native credential store.
+- Workflow `.github/workflows/flutter-android-check.yml` copies the native source into its generated Android runner, injects manifest receivers/permissions and the method channel, and checks the native contract before compilation.
+- Verify the latest `Flutter Android build check` before treating compilation as passed. Physical-device tests remain required for Always permission, ENTER/EXIT delivery, reboot restoration, token rotation, permission revocation and OEM battery restrictions.
