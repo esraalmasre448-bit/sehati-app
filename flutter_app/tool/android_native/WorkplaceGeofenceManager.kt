@@ -56,6 +56,15 @@ internal object WorkplaceGeofenceManager {
         register(context, valid)
     }
 
+    fun updateCredentials(context: Context, args: Map<*, *>) {
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!preferences.contains(KEY_WORKPLACES) || WorkplaceGeofenceAuthStore.read(context) == null) return
+        val access = args["accessToken"] as? String ?: return
+        val refresh = args["refreshToken"] as? String ?: return
+        val baseUrl = args["baseUrl"] as? String ?: return
+        WorkplaceGeofenceAuthStore.save(context, access, refresh, baseUrl)
+    }
+
     fun clear(context: Context) {
         try {
             LocationServices.getGeofencingClient(context).removeGeofences(pendingIntent(context))
