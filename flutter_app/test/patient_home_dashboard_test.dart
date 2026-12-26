@@ -49,6 +49,31 @@ void main() {
     expectNoLayoutError(tester, 'dashboard complete');
   });
 
+  testWidgets('home search opens the doctor directory with the entered query', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(useMaterial3: true),
+      home: SehatiHomePage(user: const {'id': 'patient-1', 'name': 'مريض تجريبي'}, onLogout: () async {}),
+    ));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.home_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final homeSearch = find.byKey(const ValueKey('patient-home-search'));
+    expect(homeSearch, findsOneWidget);
+    await tester.enterText(homeSearch, 'طبيب قلب');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final directorySearch = tester.widget<TextField>(
+      find.byKey(const ValueKey('doctor-directory-search')),
+    );
+    expect(directorySearch.controller!.text, 'طبيب قلب');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('featured specialty opens the existing specialty directory', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(
