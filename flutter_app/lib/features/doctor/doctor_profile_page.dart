@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../patient/doctor_avatar.dart';
 import '../../core/api/api_client.dart';
 import 'doctor_branches_page.dart';
 import 'doctor_workdays.dart';
@@ -33,18 +34,11 @@ class _DoctorProfilePageState extends State<DoctorProfilePage>{
    if(mounted)setState(()=>photo=base64Encode(bytes));
   }catch(_){if(mounted)setState(()=>message='تعذر اختيار الصورة.');}
  }
- Widget _doctorAvatar(){
-  if(photo.isNotEmpty){
-   try{return ClipOval(child:Image.memory(base64Decode(photo),width:104,height:104,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const CircleAvatar(radius:52,child:Icon(Icons.person,size:42))));}
-   catch(_){}
-  }
-  return const CircleAvatar(radius:52,child:Icon(Icons.person,size:42));
- }
  Widget _field(TextEditingController c,String label,{int lines=1,TextInputType? type})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,maxLines:lines,keyboardType:type,decoration:InputDecoration(labelText:label)));
  @override Widget build(BuildContext context){if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));return Scaffold(appBar:AppBar(title:const Text('ملف الطبيب'),actions:[IconButton(tooltip:'موقع العمل',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorWorkplacesPage())),icon:const Icon(Icons.my_location)),IconButton(tooltip:'فروع العيادة',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DoctorBranchesPage())),icon:const Icon(Icons.location_city_outlined))]),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('أكمل بياناتك المهنية ومواعيد العيادة لإرسالها للمراجعة.',style:TextStyle(height:1.5)),
   Center(child:Column(children:[
-   _doctorAvatar(),
+   DoctorAvatar(photo:photo,name:name.text,radius:52),
    const SizedBox(height:8),
    OutlinedButton.icon(onPressed:saving?null:_pickPhoto,icon:const Icon(Icons.photo_camera_back_outlined),label:Text(photo.isEmpty?'إضافة صورة شخصية':'تغيير الصورة')),
    if(photo.isNotEmpty)TextButton.icon(onPressed:saving?null:()=>setState(()=>photo=''),icon:const Icon(Icons.delete_outline),label:const Text('حذف الصورة')),
