@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
+import 'doctor_avatar.dart';
 
 class EmergencyPage extends StatefulWidget {
   const EmergencyPage({super.key});
@@ -133,13 +134,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                         children: [
                           Row(
                             children: [
-                              CircleAvatar(
-                                radius: 27,
-                                backgroundImage: photo.startsWith('http') ? NetworkImage(photo) : null,
-                                child: photo.startsWith('http')
-                                    ? null
-                                    : const Icon(Icons.medical_services_outlined),
-                              ),
+                              DoctorAvatar(photo: photo, name: name, radius: 27),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
