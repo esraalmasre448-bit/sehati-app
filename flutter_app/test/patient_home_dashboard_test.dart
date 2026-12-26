@@ -20,7 +20,8 @@ void main() {
       ),
     ));
     await tester.pump();
-    await tester.tap(find.byTooltip('الرئيسية'));
+    await tester.tap(find.byIcon(Icons.home_rounded));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
     for (final specialty in const [
@@ -41,8 +42,10 @@ void main() {
       home: SehatiHomePage(user: const {'id': 'patient-1', 'name': 'مريض تجريبي'}, onLogout: () async {}),
     ));
     await tester.pump();
-    await tester.tap(find.byTooltip('الرئيسية'));
+    await tester.tap(find.byIcon(Icons.home_rounded));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.text('طب العيون'));
     await tester.tap(find.text('طب العيون'));
     await tester.pump(const Duration(milliseconds: 300));
 
