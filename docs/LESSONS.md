@@ -52,3 +52,7 @@ This file records verified project-specific safeguards. It is preventive guidanc
 ## Navigation regression tests
 - A passing widget test can still hide a missed tap when Flutter reports a hit-test warning. For scrollable home shortcuts, scroll the actual `ListTile` into view, call `ensureVisible`, tap the tile, and assert a destination-specific `AppBar` rather than a generic label that may already exist in the underlying navigation shell.
 - Keep home-action route coverage separate from feature parity: a route to an implemented page does not prove its complete persistence, authorization, lifecycle, offline, or device behavior.
+
+
+## Doctor profile image data
+- When preserving the legacy inline doctor photo field in the PostgreSQL-backed app, keep the payload bounded and validate both base64 syntax and JPEG/PNG/WebP signatures server-side before merging into `profile_data`. Return the field only through the authenticated doctor profile and the intended public doctor directory; never accept arbitrary URLs or unbounded image strings.
