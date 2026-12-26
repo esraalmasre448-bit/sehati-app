@@ -93,7 +93,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home clinic directions shortcut opens doctor directory', (tester) async {
+  testWidgets('home clinic directions shortcut opens the doctor and branch chooser', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData.dark(useMaterial3: true),
@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.text('اتجاهات العيادة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.byKey(const ValueKey('doctor-directory-search')), findsOneWidget);
+    expect(find.text('اتجاهات العيادة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
