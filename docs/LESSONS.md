@@ -68,3 +68,7 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Track overlapping active geofences as a set so exiting one workplace does not incorrectly mark a doctor OFFSITE while still inside another.
 - Restore registrations after boot/package replacement, remove registrations and encrypted credentials on logout, and test permission revocation, token rotation, reboot and OEM battery restrictions on real devices.
 - CI compilation/contract checks do not prove Play Services delivery or Android background permission behavior on a physical device.
+
+- Android Play Services geofencing requires precise fine-location access in addition to the Always/background grant; coarse-only permission must fail closed rather than silently claim background detection is active.
+- When replacing geofence registrations or restoring after reboot, reset the locally tracked active set and send OFFSITE before registering the initial ENTER trigger. Otherwise a stale AT_WORK state can survive a reboot or a changed workplace configuration.
+- A user may decline the OS permission after accepting the app explanation. Preserve the app-level choice so granting Always later can activate geofences on the next resume; only an explicit in-app decline/logout should revoke that choice.
