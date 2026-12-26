@@ -113,14 +113,23 @@ internal object WorkplaceGeofenceManager {
     }
 
     fun handleTransition(context: Context, intent: Intent, onComplete: () -> Unit = {}) {
-        val event = GeofencingEvent.fromIntent(intent) ?: return
-        if (event.hasError()) return
+        val event = GeofencingEvent.fromIntent(intent)
+        if (event == null || event.hasError()) {
+            onComplete()
+            return
+        }
         val transition = event.geofenceTransition
         if (transition != Geofence.GEOFENCE_TRANSITION_ENTER &&
             transition != Geofence.GEOFENCE_TRANSITION_EXIT
-        ) return
+        ) {
+            onComplete()
+            return
+        }
         val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.distinct()
-        if (ids.isEmpty()) return
+        if (ids.isEmpty()) {
+            onComplete()
+            return
+        }
         executor.execute {
           try {
             val auth = WorkplaceGeofenceAuthStore.read(context) ?: return@execute
