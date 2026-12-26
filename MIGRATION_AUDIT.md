@@ -902,7 +902,7 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Preserved existing emergency and health-services navigation. Made the dashboard switch row, specialty cards and doctors heading responsive for narrow screens and larger text.
 - Added `flutter_app/test/patient_home_dashboard_test.dart` covering all eight featured specialties, doctor section presence, narrow-screen text scaling and navigation to the existing specialty directory.
 - Verification on source commit `3f8420a887863d09fcf34d76fd78fce7b59e79b5`: `flutter analyze` passed, all 47 Flutter widget tests passed, and PostgreSQL 16 migrations/API integration tests passed in [Admin migration validation run 52003141689](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141689). Android Java/Kotlin source compilation is being checked in [Flutter Android build run 52003141691](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141691); do not mark it passed until the workflow completes.
-- Status: **جزئي — dashboard specialties and API-backed doctors are implemented and analyzer/widget/API checks passed**. Search-as-you-type from the home screen, nearby ordering, and the remaining Kotlin-specific home quick actions are not yet ported. No signed APK, production deployment, or physical-device visual acceptance is claimed.
+- Status: **جزئي** — dashboard specialties, API-backed doctor cards, inline doctor search, opt-in distance ordering, queue access, and a doctor-to-branch map-directions flow are implemented. Remaining Kotlin-specific home shortcuts still need a complete action-by-action audit. No signed APK, production deployment, or physical-device visual acceptance is claimed.
 
 
 ## Patient home search update (2026-12-26)
@@ -911,7 +911,7 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added a widget regression test for home search → directory navigation and query preservation.
 - Flutter analyzer and all 48 widget tests passed on code commit `fb30d7fcfcf476276f1ea617840cc8196118f712` (workflow run `52004380352`). PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions and Chat Push Worker checks also passed for this commit.
 - Android Java/Kotlin source compilation is still running in workflow `52004380396`; no APK build or physical-device verification is claimed.
-- Remaining PatientHome gaps: location-based ordering in the home doctor strip and complete quick-action parity. The specialty directory UI/artwork remains unchanged.
+- The home doctor strip now supports opt-in distance ordering using the primary branch coordinates returned by `GET /api/v1/doctors`; doctors without coordinates remain visible and are not assigned distances. The home queue action opens the existing appointment/queue screen. Clinic directions now opens a real doctor chooser, then the existing branch list, whose route action opens Google Maps. The specialty directory UI/artwork remains unchanged.
 
 
 ## Patient home parity update (2026-12-26)
@@ -922,3 +922,13 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Tests: `flutter analyze` passed and all 52 Flutter widget/unit tests passed on code commit `cbd7ac5c8383bf56f6fd1c94b4615485adf1db06` (Admin migration run `52005577272`). PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions, and Chat Push Worker checks passed.
 - Android Java/Kotlin source compilation is still running in Flutter Android check run `52005577270`; no APK build, signing, or physical-device verification is claimed.
 - The medical-specialties directory and its artwork were not modified.
+
+
+## Patient home nearby and service actions (2026-12-26)
+
+- Added `PatientHomeDoctorsSection` with opt-in location permission, distance sorting using doctor primary-branch coordinates returned by the API, truthful distance labels, and a non-location fallback. No location request occurs on initial page load.
+- Added a tested clinic-direction chooser: patient selects an API-returned doctor, views active branches, and can open the branch route in Google Maps using its coordinates or address.
+- Connected the patient-home queue shortcut to the existing `PatientAppointmentsPage` queue-status flow.
+- Added unit/widget tests for distance ordering, missing coordinates, explicit location opt-in, and the clinic chooser. These changes are in code commits `5d1bdc8f05a049503d7ebf8dc62960fff7ffd5c2`, `b081def3670a65fc0151b186df703b1e7f323503`, `5650606ed0dd70ec5010c6c244d67f5af852e06e`, and `0274d53668f713993d7a8b691b2bbc754e9c564f`.
+- Latest workflow set for the tested code commit is still running/queued at documentation time; do not treat those checks as passed until GitHub reports completion. Earlier nearby/queue batch on `bc25d790440895b449c6c2760e9d5ac6b7fe3525` passed Android build check, all 50 Flutter tests, PostgreSQL/API integration, Firestore rules, Firebase Functions, Chat Push Worker, and specialty-artwork restoration.
+- Remaining work: finish the action-by-action comparison for the other Kotlin home shortcuts and complete physical-device visual verification. No signed APK or production release is claimed.
