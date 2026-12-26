@@ -24,7 +24,7 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       dp.approved,dp.approval_status AS "approvalStatus",dp.city,dp.address,dp.clinic_name AS "clinicName",
       dp.consultation_fee AS "consultationFee",dp.start_hour AS "startHour",dp.end_hour AS "endHour",
       dp.slot_minutes AS "slotMinutes",dp.daily_capacity AS "dailyCapacity",dp.work_days AS "workDays",
-      dp.logo_path AS "logoPath",dp.is_available AS "isAvailable",EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active' AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now())) AS "subscriptionActive",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone",dp.profile_data->>'hospitalName' AS "hospitalName",dp.profile_data->>'hospitalHours' AS "hospitalHours"
+      dp.logo_path AS "logoPath",dp.profile_data->>'photo' AS photo,dp.is_available AS "isAvailable",EXISTS(SELECT 1 FROM sehati.subscriptions sub WHERE sub.doctor_id=u.id AND sub.status='active' AND (sub.starts_at IS NULL OR sub.starts_at<=now()) AND (sub.expires_at IS NULL OR sub.expires_at>now())) AS "subscriptionActive",dp.profile_data->>'emergency'='true' AS "emergencyAvailable",COALESCE(NULLIF(dp.profile_data->>'emergencyPhone',''),u.phone) AS "emergencyPhone",dp.profile_data->>'hospitalName' AS "hospitalName",dp.profile_data->>'hospitalHours' AS "hospitalHours"
       FROM sehati.users u JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
       LEFT JOIN sehati.specialties s ON s.id=dp.specialty_id WHERE u.id=$1`,[req.user.id]);
     res.json({profile:r.rows[0]||null});
@@ -47,6 +47,20 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
     const emergencyPhone=b.emergencyPhone===undefined?undefined:String(b.emergencyPhone||'').trim().slice(0,32);
     if(emergencyPhone!==undefined&&emergencyPhone!==''&&!/^\+?[0-9\s()\-]{7,32}$/.test(emergencyPhone))return res.status(400).json({error:'INVALID_EMERGENCY_PHONE',message:'رقم الطوارئ غير صالح.'});
     const profileDataPatch={};if(emergencyAvailable!==null)profileDataPatch.emergency=emergencyAvailable;if(emergencyPhone!==undefined)profileDataPatch.emergencyPhone=emergencyPhone;
+    if(b.photo!==undefined){
+      const photo=String(b.photo??'').trim();
+      if(photo.length>120000|| (photo!==''&&!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(photo)))
+        return res.status(400).json({error:'INVALID_DOCTOR_PHOTO',message:'صيغة صورة الطبيب غير صالحة أو حجمها كبير.'});
+      if(photo!==''){
+        const bytes=Buffer.from(photo,'base64');
+        const jpeg=bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+        const png=bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+        const webp=bytes.length>=12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+        if(bytes.length>90000||(!jpeg&&!png&&!webp))
+          return res.status(400).json({error:'INVALID_DOCTOR_PHOTO',message:'استخدم صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 90 كيلوبايت.'});
+      }
+      profileDataPatch.photo=photo;
+    }
     for(const key of ['hospitalName','hospitalHours'])if(b[key]!==undefined)profileDataPatch[key]=String(b[key]||'').trim().slice(0,key==='hospitalName'?160:500);
     const logoPath=b.logoPath===undefined?undefined:(b.logoPath==null||String(b.logoPath).trim()===''?null:String(b.logoPath).trim());
     if(logoPath!==undefined&&logoPath!==null&&(logoPath.length>512||!logoPath.startsWith('doctors/'+req.user.id+'/')||logoPath.includes('\\')||logoPath.includes('..')||logoPath.startsWith('http://')||logoPath.startsWith('https://')))
