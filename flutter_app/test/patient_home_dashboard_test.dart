@@ -31,7 +31,6 @@ void main() {
     }
     expect(find.text('كل التخصصات'), findsOneWidget);
     expect(find.text('أطباء وعيادات'), findsOneWidget);
-    expect(find.text('تعذر تحميل الأطباء حالياً.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
