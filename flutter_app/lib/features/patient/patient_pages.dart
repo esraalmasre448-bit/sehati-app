@@ -17,9 +17,10 @@ import '../security/account_deletion_section.dart';
 import '../../core/notifications/unifiedpush_settings_card.dart';
 
 class DoctorsPage extends StatefulWidget {
- const DoctorsPage({super.key, this.initialNearby = false, this.initialSpecialty, this.onLogout});
+ const DoctorsPage({super.key, this.initialNearby = false, this.initialSpecialty, this.initialQuery = '', this.onLogout});
  final bool initialNearby;
  final String? initialSpecialty;
+ final String initialQuery;
  final Future<void> Function()? onLogout;
  @override State<DoctorsPage> createState()=>_DoctorsPageState();
 }
@@ -39,6 +40,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
   void initState() {
     super.initState();
     specialty = widget.initialSpecialty ?? '';
+    search.text = widget.initialQuery;
     _loadPopular();
     if (widget.initialNearby) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _enableNearby());
@@ -250,6 +252,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
           ]),
         ),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(
+          key: const ValueKey('doctor-directory-search'),
           controller: search, textAlign: TextAlign.right, onChanged: (_) => setState(() {}),
           style: TextStyle(color: primaryText, fontSize: 14),
           decoration: InputDecoration(
