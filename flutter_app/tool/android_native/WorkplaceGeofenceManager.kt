@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
@@ -53,7 +55,16 @@ internal object WorkplaceGeofenceManager {
             .putString(KEY_WORKPLACES, valid.toString())
             .putStringSet(KEY_ACTIVE, emptySet())
             .commit()
-        register(context, valid, onComplete)
+        executor.execute {
+            try {
+                WorkplaceGeofenceAuthStore.read(context)?.let { auth ->
+                    postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
+                        JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
+                }
+            } finally {
+                Handler(Looper.getMainLooper()).post { register(context, valid, onComplete) }
+            }
+        }
     }
 
     fun updateCredentials(context: Context, args: Map<*, *>) {
@@ -123,9 +134,21 @@ internal object WorkplaceGeofenceManager {
         return PendingIntent.getBroadcast(context, REQUEST_CODE, intent, flags)
     }
 
-    fun restore(context: Context) {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, null) ?: return
-        try { register(context, JSONArray(raw)) } catch (_: Exception) { }
+    fun restore(context: Context, onComplete: () -> Unit = {}) {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, null)
+        val rows = try { JSONArray(raw ?: "[]") } catch (_: Exception) { JSONArray() }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putStringSet(KEY_ACTIVE, emptySet()).commit()
+        executor.execute {
+            try {
+                WorkplaceGeofenceAuthStore.read(context)?.let { auth ->
+                    postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
+                        JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
+                }
+            } finally {
+                Handler(Looper.getMainLooper()).post { register(context, rows) { onComplete() } }
+            }
+        }
     }
 
     fun handleTransition(context: Context, intent: Intent, onComplete: () -> Unit = {}) {
@@ -202,8 +225,8 @@ internal object WorkplaceGeofenceManager {
         val connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 15_000
+            connection.connectTimeout = 4_000
+            connection.readTimeout = 4_000
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (!token.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $token")
@@ -229,6 +252,7 @@ internal class WorkplaceGeofenceBootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) return
-        WorkplaceGeofenceManager.restore(context.applicationContext)
+        val pending = goAsync()
+        WorkplaceGeofenceManager.restore(context.applicationContext) { pending.finish() }
     }
 }
