@@ -28,7 +28,7 @@ internal object WorkplaceGeofenceManager {
     private const val REQUEST_CODE = 7315
     private val executor = Executors.newSingleThreadExecutor()
 
-    fun sync(context: Context, args: Map<*, *>) {
+    fun sync(context: Context, args: Map<*, *>, onComplete: (Boolean) -> Unit) {
         val access = args["accessToken"] as? String ?: throw IllegalArgumentException("Missing access token")
         val refresh = args["refreshToken"] as? String ?: throw IllegalArgumentException("Missing refresh token")
         val baseUrl = args["baseUrl"] as? String ?: throw IllegalArgumentException("Missing API URL")
@@ -53,7 +53,7 @@ internal object WorkplaceGeofenceManager {
             .putString(KEY_WORKPLACES, valid.toString())
             .putStringSet(KEY_ACTIVE, emptySet())
             .commit()
-        register(context, valid)
+        register(context, valid, onComplete)
     }
 
     fun updateCredentials(context: Context, args: Map<*, *>) {
@@ -77,11 +77,14 @@ internal object WorkplaceGeofenceManager {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
             context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private fun register(context: Context, rows: JSONArray) {
+    private fun register(context: Context, rows: JSONArray, onComplete: (Boolean) -> Unit = {}) {
         if (!hasBackgroundPermission(context) ||
             (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
              context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-        ) return
+        ) {
+            onComplete(false)
+            return
+        }
         val geofences = ArrayList<Geofence>()
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
@@ -97,16 +100,20 @@ internal object WorkplaceGeofenceManager {
         val client = LocationServices.getGeofencingClient(context)
         val pending = pendingIntent(context)
         if (geofences.isEmpty()) {
-            client.removeGeofences(pending)
+            client.removeGeofences(pending).addOnCompleteListener { onComplete(false) }
             return
         }
         val request = GeofencingRequest.Builder()
             .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
             .addGeofences(geofences)
             .build()
-        client.removeGeofences(pending).addOnSuccessListener {
-            client.addGeofences(request, pending)
-        }
+        client.removeGeofences(pending)
+            .addOnSuccessListener {
+                client.addGeofences(request, pending)
+                    .addOnSuccessListener { onComplete(true) }
+                    .addOnFailureListener { onComplete(false) }
+            }
+            .addOnFailureListener { onComplete(false) }
     }
 
     private fun pendingIntent(context: Context): PendingIntent {
