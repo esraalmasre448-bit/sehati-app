@@ -20,16 +20,32 @@ class DoctorAvatar extends StatelessWidget {
   final Color? backgroundColor;
   final Color? iconColor;
 
+  Widget _fallbackContent() {
+    final label = name.trim();
+    if (label.isEmpty) {
+      return Icon(Icons.medical_services_outlined, color: iconColor);
+    }
+    return Text(
+      label.substring(0, 1),
+      style: TextStyle(
+        color: iconColor ?? Colors.white,
+        fontWeight: FontWeight.bold,
+        fontSize: radius * 0.8,
+      ),
+    );
+  }
+
+  Widget _fallback() => CircleAvatar(
+        radius: radius,
+        backgroundColor: backgroundColor,
+        child: _fallbackContent(),
+      );
+
   @override
   Widget build(BuildContext context) {
     final value = photo?.trim() ?? '';
-    final fallback = CircleAvatar(
-      radius: radius,
-      backgroundColor: backgroundColor,
-      child: Icon(Icons.medical_services_outlined, color: iconColor),
-    );
 
-    if (value.isEmpty) return fallback;
+    if (value.isEmpty) return _fallback();
 
     final uri = Uri.tryParse(value);
     if (uri != null &&
@@ -44,10 +60,7 @@ class DoctorAvatar extends StatelessWidget {
             width: radius * 2,
             height: radius * 2,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Icon(
-              Icons.medical_services_outlined,
-              color: iconColor,
-            ),
+            errorBuilder: (_, __, ___) => _fallbackContent(),
           ),
         ),
       );
@@ -55,7 +68,7 @@ class DoctorAvatar extends StatelessWidget {
 
     try {
       final bytes = base64Decode(value);
-      if (bytes.isEmpty) return fallback;
+      if (bytes.isEmpty) return _fallback();
       return CircleAvatar(
         radius: radius,
         backgroundColor: backgroundColor,
@@ -65,15 +78,12 @@ class DoctorAvatar extends StatelessWidget {
             width: radius * 2,
             height: radius * 2,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Icon(
-              Icons.medical_services_outlined,
-              color: iconColor,
-            ),
+            errorBuilder: (_, __, ___) => _fallbackContent(),
           ),
         ),
       );
     } catch (_) {
-      return fallback;
+      return _fallback();
     }
   }
 }
