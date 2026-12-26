@@ -87,8 +87,41 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
   Future<void> _startWorkplaceMonitoring() async {
     try {
       if (_workplaceMonitor.hasForegroundConsent) {
-        await _workplaceMonitor.hasConfiguredWorkplaces();
-        await _workplaceMonitor.syncNativeBackground();
+        final configured = await _workplaceMonitor.hasConfiguredWorkplaces();
+        if (!configured) {
+          await _workplaceMonitor.clearNativeBackground();
+          return;
+        }
+        if (_workplaceMonitor.hasBackgroundConsent) {
+          await _workplaceMonitor.syncNativeBackground();
+          return;
+        }
+        if (!mounted) return;
+        final enableBackground = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('تفعيل التحقق عند إغلاق التطبيق'),
+            content: const Text(
+              'يمكن تفعيل اكتشاف دخولك إلى العيادة أو المشفى وخروجك منه حتى عندما لا تكون لوحة الطبيب مفتوحة. يحتاج ذلك إلى اختيار «السماح طوال الوقت» من إعدادات الموقع. لا يُرسل التطبيق مسارك أو إحداثياتك إلى الخادم؛ يرسل فقط حالة مكان العمل.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('ليس الآن'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('فتح إعدادات الإذن'),
+              ),
+            ],
+          ),
+        );
+        if (enableBackground == true) {
+          _workplaceMonitor.allowBackgroundGeofencing();
+          await Geolocator.openAppSettings();
+        } else {
+          await _workplaceMonitor.clearNativeBackground();
+        }
         return;
       }
       final configured = await _workplaceMonitor.hasConfiguredWorkplaces();
