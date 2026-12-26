@@ -819,7 +819,7 @@ class _PatientClinicDirectionsPageState extends State<PatientClinicDirectionsPag
        .join(' • ');
       return Card(
        child: ListTile(
-        leading: const CircleAvatar(child: Icon(Icons.medical_services_outlined)),
+        leading: DoctorAvatar(photo: doctor['photo']?.toString(), name: name, radius: 26),
         title: Text(name),
         subtitle: Text(subtitle.isEmpty ? 'اختر لعرض فروع العيادة' : subtitle),
         trailing: const Icon(Icons.chevron_left),
