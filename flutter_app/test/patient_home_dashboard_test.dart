@@ -74,6 +74,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('home queue shortcut opens appointments', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(useMaterial3: true),
+      home: SehatiHomePage(user: const {'id': 'patient-1', 'name': 'مريض تجريبي'}, onLogout: () async {}),
+    ));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.home_rounded));
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('الدور والانتظار'), 220, scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('الدور والانتظار'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('مواعيدي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home clinic directions shortcut opens doctor directory', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(useMaterial3: true),
+      home: SehatiHomePage(user: const {'id': 'patient-1', 'name': 'مريض تجريبي'}, onLogout: () async {}),
+    ));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.home_rounded));
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('اتجاهات العيادة'), 220, scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('اتجاهات العيادة'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byKey(const ValueKey('doctor-directory-search')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('featured specialty opens the existing specialty directory', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(
