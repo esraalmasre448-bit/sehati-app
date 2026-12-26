@@ -53,7 +53,7 @@ internal object WorkplaceGeofenceManager {
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_WORKPLACES, valid.toString())
-            .putStringSet(KEY_ACTIVE, emptySet())
+            .putStringSet(KEY_ACTIVE, mutableSetOf())
             .commit()
         executor.execute {
             var sessionValid = false
@@ -202,7 +202,7 @@ internal object WorkplaceGeofenceManager {
             val matching = ids.filter { known.contains(it) }
             if (matching.isEmpty()) return@execute
             val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val active = preferences.getStringSet(KEY_ACTIVE, emptySet()).orEmpty().toMutableSet()
+            val active = preferences.getStringSet(KEY_ACTIVE, mutableSetOf()).orEmpty().toMutableSet()
             if (transition == Geofence.GEOFENCE_TRANSITION_ENTER) active.addAll(matching)
             else active.removeAll(matching.toSet())
             preferences.edit().putStringSet(KEY_ACTIVE, active).commit()
