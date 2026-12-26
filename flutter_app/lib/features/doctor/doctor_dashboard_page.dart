@@ -116,7 +116,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
               if(specialty.isNotEmpty)Text(specialty,style:TextStyle(color:Theme.of(context).colorScheme.primary)),
               if(city.isNotEmpty)Text(city,style:Theme.of(context).textTheme.bodySmall),
             ])),
-            IconButton(tooltip:'تعديل الملف',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorProfilePage(onAccountDeleted:widget.onLogout))).then((_)=>_refresh()),icon:const Icon(Icons.edit_outlined)),
+            IconButton(tooltip:'تعديل الملف',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorProfilePage(onAccountDeleted:widget.onLogout))).then((_) {if(mounted)_refresh();}),icon:const Icon(Icons.edit_outlined)),
           ])));
         }),
         const SizedBox(height:12),
