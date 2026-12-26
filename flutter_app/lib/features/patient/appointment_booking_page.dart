@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../doctor/doctor_workdays.dart';
+import 'doctor_avatar.dart';
 
 class AppointmentBookingPage extends StatefulWidget {
   const AppointmentBookingPage({super.key, required this.doctor});
@@ -71,8 +72,14 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
   }
   bool _isToday(DateTime day){final today=DateTime.now();return day.year==today.year&&day.month==today.month&&day.day==today.day;}
   @override Widget build(BuildContext context){final doctorAvailable=widget.doctor['available']!=false;return Scaffold(appBar:AppBar(title:const Text('حجز موعد')),body:ListView(padding:const EdgeInsets.all(18),children:[
-    Text((widget.doctor['name']??'الطبيب').toString(),style:Theme.of(context).textTheme.titleLarge),
-    Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}'),
+    Row(children:[
+      DoctorAvatar(photo:widget.doctor['photo']?.toString(),name:(widget.doctor['name']??'الطبيب').toString(),radius:32),
+      const SizedBox(width:12),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text((widget.doctor['name']??'الطبيب').toString(),style:Theme.of(context).textTheme.titleLarge),
+        Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}'),
+      ])),
+    ]),
     if(branches.isNotEmpty)...[
       const SizedBox(height:14),
       DropdownButtonFormField<String>(value:selectedBranchId,decoration:const InputDecoration(labelText:'اختر فرع العيادة'),items:branches.map((b)=>DropdownMenuItem(value:b['id'].toString(),child:Text('${b['name']??b['city']??'فرع'} • ${b['city']??''}'))).toList(),onChanged:busy?null:(v){if(v!=null)setState((){selectedBranchId=v;_rebuildAvailableDays();});}),
