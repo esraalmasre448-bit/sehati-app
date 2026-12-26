@@ -86,6 +86,11 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
 
   Future<void> _startWorkplaceMonitoring() async {
     try {
+      if (_workplaceMonitor.hasForegroundConsent) {
+        await _workplaceMonitor.hasConfiguredWorkplaces();
+        await _workplaceMonitor.syncNativeBackground();
+        return;
+      }
       final configured = await _workplaceMonitor.hasConfiguredWorkplaces();
       if (!configured || !mounted) return;
       final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
