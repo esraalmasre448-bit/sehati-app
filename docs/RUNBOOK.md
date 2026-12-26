@@ -1,0 +1,51 @@
+# Engineering Runbook — طريق صحتي
+
+## Repository and source of truth
+- Repository: https://github.com/esraalmasre448-bit/sehati-app
+- Active working branch: `main`.
+- Kotlin Android reference: `app/src/main/java/com/sehati/app/`.
+- Shared Flutter client: `flutter_app/`.
+- API: `server/` (Express + PostgreSQL).
+- Migration evidence: `MIGRATION_AUDIT.md`.
+- Feature checklist: `docs/FLUTTER_PARITY_MATRIX.md`.
+- Read `docs/LESSONS.md` before each implementation batch.
+
+## Standard implementation cycle
+1. Read the relevant Kotlin source, Flutter counterpart, API route/schema, parity row and existing tests.
+2. State the exact behavior and acceptance criteria before editing.
+3. Implement the smallest coherent batch; preserve existing Android identity and data contracts.
+4. Add or update regression tests for the behavior and failure paths.
+5. Run the relevant CI workflows and inspect every job/step result.
+6. Update the parity matrix and migration audit with exact commit/run evidence and remaining device-only checks.
+7. Commit to `main` without force-push. Do not call a feature complete while any acceptance gate is unverified.
+
+## Flutter checks
+Run from `flutter_app/`:
+```sh
+flutter pub get
+flutter analyze
+flutter test
+```
+Android generated-runner source check:
+- Workflow: `.github/workflows/flutter-android-check.yml`
+- Verifies workflow YAML, Android API/toolchain setup, generated manifest permissions, dependencies, analyzer, tests, and Java/Kotlin source compilation.
+- This workflow does not by itself prove signed APK packaging or real-device behavior.
+
+## Backend checks
+- API source and integration workflow: `.github/workflows/admin-migration-check.yml`.
+- The workflow validates workflow YAML, installs server dependencies, applies migrations to an ephemeral PostgreSQL 16 database, checks JavaScript syntax and runs authenticated HTTP integration flows.
+- Local server scripts are declared in `server/package.json`; `npm run check` runs syntax checks and Node tests.
+- Never run migrations against production as part of routine CI.
+
+## Release and platform boundaries
+- Signed Android release: `.github/workflows/flutter-android-release.yml` (manual dispatch; requires existing owner-controlled signing secrets and HTTPS API URL).
+- Never print, rotate, replace or commit signing/API secrets.
+- Keep Android package ID `com.sehati.app`; preserve the existing signing key and monotonic versionCode.
+- iOS CI is an unsigned build/check only unless a separately approved Apple signing setup exists.
+- Real-device checks remain required for camera, exact alarms, notification permission, lock-screen/audio, reboot/timezone recovery, biometrics, geofencing and app-upgrade installation.
+- Do not deploy the API, configure paid infrastructure, or change production services without explicit approval.
+
+## Current evidence boundary (2026-12-26)
+- Main contains both the Kotlin reference app and a Flutter client under `flutter_app/`.
+- The latest inspected main commit is recorded in the current migration audit / GitHub Actions evidence; always re-fetch current HEAD before the next change.
+- The Android source-check workflow and PostgreSQL/API migration validation both passed on the inspected latest commit. This does not imply a signed release APK, production deployment, live object-storage operation, or physical-device verification.
