@@ -4,6 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sehati_app/main.dart';
 
 void main() {
+  void expectNoLayoutError(WidgetTester tester, String stage) {
+    final error = tester.takeException();
+    if (error != null) debugPrint('PATIENT_HOME_LAYOUT[$stage]: $error');
+    expect(error, isNull, reason: 'Dashboard layout failed at $stage: $error');
+  }
+
   testWidgets('patient dashboard restores featured specialties and doctor section', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(360, 800);
@@ -23,6 +29,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.home_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
+    expectNoLayoutError(tester, 'dashboard first frame');
 
     final outerScroll = find.byType(Scrollable).first;
     for (final specialty in const [
@@ -30,13 +37,16 @@ void main() {
       'أعصاب', 'طب الأطفال', 'نسائية وتوليد', 'جلدية',
     ]) {
       await tester.scrollUntilVisible(find.text(specialty), 220, scrollable: outerScroll);
+      expectNoLayoutError(tester, specialty);
       expect(find.text(specialty), findsOneWidget);
     }
     await tester.scrollUntilVisible(find.text('كل التخصصات'), 220, scrollable: outerScroll);
+    expectNoLayoutError(tester, 'all specialties');
     expect(find.text('كل التخصصات'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('أطباء وعيادات'), 220, scrollable: outerScroll);
+    expectNoLayoutError(tester, 'featured doctors');
     expect(find.text('أطباء وعيادات'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expectNoLayoutError(tester, 'dashboard complete');
   });
 
   testWidgets('featured specialty opens the existing specialty directory', (tester) async {
