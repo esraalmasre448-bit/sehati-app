@@ -12,6 +12,7 @@ import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
+import 'features/patient/patient_home_doctors.dart';
 import 'data/sehati_data.dart';
 import 'data/specialty_catalog.dart';
 import 'features/patient/family_medication_page.dart';
@@ -517,72 +518,9 @@ class _Dashboard extends StatelessWidget {
     ]);
   }
 
-  Widget _featuredDoctors(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          TextButton(onPressed: () => onSelect(0), child: const Text('عرض الكل')),
-          const Text('أطباء وعيادات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        ],
-      ),
-      SizedBox(
-        height: 174,
-        child: StreamBuilder<List<Map<String, dynamic>>>(
-          stream: SehatiData.doctors(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return const Center(child: Text('تعذر تحميل الأطباء حالياً.'));
-            }
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final doctors = snapshot.data!;
-            if (doctors.isEmpty) {
-              return const Center(child: Text('لا يوجد أطباء معتمدون حالياً.'));
-            }
-            return ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: doctors.length > 12 ? 12 : doctors.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final doctor = doctors[index];
-                final name = (doctor['name'] ?? '').toString();
-                final specialty = (doctor['specialty'] ?? '').toString();
-                final city = (doctor['city'] ?? '').toString();
-                return SizedBox(
-                  width: 158,
-                  child: Card(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => DoctorDetailPage(doctor: doctor),
-                      )),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const CircleAvatar(radius: 27, child: Icon(Icons.person_outline, size: 30)),
-                          const SizedBox(height: 8),
-                          Text(name.isEmpty ? 'طبيب' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 3),
-                          Text(specialty, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12)),
-                          if (city.isNotEmpty) Text(city, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.blueGrey, fontSize: 11)),
-                        ]),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
-      ),
-    ]);
-  }
+  Widget _featuredDoctors(BuildContext context) => PatientHomeDoctorsSection(
+    onViewAll: () => onSelect(0),
+  );
 
   Widget _tile(BuildContext context, IconData icon, String title, String subtitle, int target) =>
     Card(child: ListTile(leading: CircleAvatar(child: Icon(icon)), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
