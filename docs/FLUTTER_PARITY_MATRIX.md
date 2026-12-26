@@ -76,3 +76,5 @@ Do not label this branch production-ready or merge it over the Kotlin app until 
 - The queue shortcut opens the existing appointments page, where the user can view queue status.
 - The clinic directions shortcut opens an API-backed doctor chooser, then branch details; each branch route action opens Google Maps using branch coordinates or address.
 - Regression coverage was added for distance ordering, missing coordinates, opt-in location access, and the doctor chooser. Latest code CI on the earlier complete batch passed 50 tests and Android compile; the new chooser test is awaiting its own CI result.
+
+- The services-hub `الوصول إلى العيادة` item now opens the same real doctor → branch → map flow as the home shortcut. A regression test verifies the hub navigation; latest code commit `a99bbd31b799b82d9756c58bac7c6d6c143e06b8` awaits CI.
