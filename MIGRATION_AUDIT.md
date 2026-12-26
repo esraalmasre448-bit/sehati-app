@@ -20,7 +20,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | DevCard.kt | DevCard composable declaration; no call site found in the Kotlin app. Active developer name/photo editing is in DevSettingsScreen and is moved to Flutter admin settings/S3 assets | غير مستخدم كشاشة فعلية في النسخة القديمة؛ لا توجد بطاقة عامة نشطة مثبتة لنقلها |
 | DoctorAnalytics.kt | doctor_analytics_page.dart; doctor analytics API | جزئي |
 | DoctorHome.kt | doctor_dashboard_page.dart | جزئي |
-| DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي — doctor profile photo selection, preview, removal and API persistence are now implemented through the existing profile_data JSONB field; JPEG/PNG/WebP payloads are validated and capped at 90 KB. New PostgreSQL/API and Flutter CI is pending. Other device and full-flow parity remains open |
+| DoctorProfileUi.kt | doctor_profile_page.dart; doctor routes | جزئي — Flutter now edits the doctor display name and profile photo, with API validation and public directory photo exposure; reusable avatars display the photo on patient home, directory, details, emergency and favorites. PostgreSQL/API, Flutter analyze and widget tests passed on commit `422218b642a3c47241b77e3e600dd2bc028b8927` (run `52014563933`); Android Java/Kotlin source compilation and device review remain open |
 | DoctorSearchUi.kt | patient patient_pages.dart / DoctorsPage | جزئي |
 | DoctorSharedHealthProfile.kt | medical-files routes and patient/doctor file pages | جزئي — explicit 30-day share, revoke, active subscription/appointment checks and family-member matching are implemented; S3 download needs storage |
 | DoctorWorkplaceGeofencing.kt | foreground geofence monitor using configured workplace radii and central presence API; resets OFFSITE on pause/stop/logout | جزئي — background geofencing and reboot restoration remain outstanding |
@@ -951,3 +951,11 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added profile photo selection, preview, removal and save to Flutter `DoctorProfilePage`, matching the legacy `Doctors.kt` profile editor.
 - The doctor profile API reads/writes `profile_data.photo`; it validates base64, accepted image signatures (JPEG/PNG/WebP), and a 90 KB decoded-size limit. Patient doctor-directory responses already expose this public photo field.
 - Added PostgreSQL/API integration assertions for save/read, patient-directory visibility, malformed payload rejection and removal. Android Flutter analyzer/widget tests and PostgreSQL integration are running on the follow-up commits; do not mark them passed until the final run completes.
+
+
+## Doctor identity and photo parity — 2026-12-27
+
+- Restored the legacy doctor display-name editor in Flutter. `PUT /api/v1/doctor/profile` updates `users.full_name` and the professional profile together; empty or overlong names are rejected. The authenticated profile read returns the updated name.
+- Added bounded doctor photo selection, preview, removal and save. The API validates base64 and JPEG/PNG/WebP signatures and caps decoded bytes at 90 KB in `profile_data.photo`.
+- Added the public doctor photo to `/api/v1/doctors`, then wired a reusable `DoctorAvatar` into patient home cards, doctor directory/details, emergency doctors and favorites. Invalid or absent image data falls back to the standard avatar.
+- `flutter_app/test/doctor_avatar_test.dart` covers valid base64, malformed data and missing-photo fallback. PostgreSQL/API integration, Flutter analyzer and all widget tests passed on commit `422218b642a3c47241b77e3e600dd2bc028b8927` (run `52014563933`). Android source compilation is tracked separately; no device test is claimed.
