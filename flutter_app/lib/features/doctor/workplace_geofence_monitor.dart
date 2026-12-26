@@ -22,6 +22,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   bool _starting = false;
   bool _consented = false;
   bool _observingLifecycle = false;
+  bool _nativeBackgroundEnabled = false;
 
   Future<bool> hasConfiguredWorkplaces() async {
     final result = await api.get('/api/v1/doctor/workplaces');
@@ -71,7 +72,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   Future<void> _pauseMonitoring() async {
     await _subscription?.cancel();
     _subscription = null;
-    await _sendOffsite();
+    if (!_nativeBackgroundEnabled) await _sendOffsite();
   }
 
   Future<void> _resumeMonitoring() async {
@@ -141,13 +142,14 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
       if (access == null || access.isEmpty || refresh == null || refresh.isEmpty) {
         return false;
       }
-      await _nativeChannel.invokeMethod<bool>('sync', {
+      final registered = await _nativeChannel.invokeMethod<bool>('sync', {
         'accessToken': access,
         'refreshToken': refresh,
         'baseUrl': ApiConfig.baseUrl,
         'workplaces': _workplaces,
       });
-      return true;
+      _nativeBackgroundEnabled = registered == true;
+      return _nativeBackgroundEnabled;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -161,6 +163,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _nativeChannel.invokeMethod<void>('clear');
+      _nativeBackgroundEnabled = false;
     } catch (_) {}
   }
 
