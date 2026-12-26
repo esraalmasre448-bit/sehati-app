@@ -498,11 +498,14 @@ class _Dashboard extends StatelessWidget {
 
   Widget _featuredDoctors(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        TextButton(onPressed: () => onSelect(0), child: const Text('عرض الكل')),
-        const Spacer(),
-        const Text('أطباء وعيادات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-      ]),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TextButton(onPressed: () => onSelect(0), child: const Text('عرض الكل')),
+          const Text('أطباء وعيادات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        ],
+      ),
       SizedBox(
         height: 174,
         child: StreamBuilder<List<Map<String, dynamic>>>(
