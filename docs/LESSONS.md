@@ -42,3 +42,4 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Test lazily built children by scrolling the outer dashboard list until each target becomes visible; do not assume off-screen GridView children already exist in the widget tree.
 
 - For dashboard search parity, pass the submitted query into the existing doctor-directory page as an explicit initial value; keep the API query path centralized in `SehatiData.doctors()` and test that the query survives navigation. Do not duplicate the directory or alter the specialty-directory design for a home-only search feature.
+- For nearby doctor ordering on a patient home screen, keep location opt-in: do not request permission during dashboard load. Sort only records with valid coordinates by computed distance, retain records without coordinates after them, and display no distance for missing coordinates. Test sorting and prove no location callback occurs before the explicit user tap.
