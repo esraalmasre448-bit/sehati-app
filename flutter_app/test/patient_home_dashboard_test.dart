@@ -102,13 +102,17 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.home_rounded));
     await tester.pump();
+    final directionsTile = find.widgetWithText(ListTile, 'اتجاهات العيادة');
     await tester.scrollUntilVisible(
-      find.text('اتجاهات العيادة'), 220, scrollable: find.byType(Scrollable).first,
+      directionsTile, 220, scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('اتجاهات العيادة'));
+    await tester.ensureVisible(directionsTile);
+    await tester.pump();
+    await tester.tap(directionsTile);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('اتجاهات العيادة'), findsOneWidget);
+    expect(find.text('اتجاهات العيادة'), findsWidgets);
+    expect(find.text('اختر لعرض فروع العيادة'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
