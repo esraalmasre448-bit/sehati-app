@@ -6,6 +6,7 @@ import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../patient/communication_pages.dart';
 import 'doctor_profile_page.dart';
+import '../patient/doctor_avatar.dart';
 import 'doctor_clinical_actions_page.dart';
 import 'doctor_patient_files_page.dart';
 import 'doctor_patients_page.dart';
@@ -28,12 +29,14 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
   final Set<String> _knownPendingIds=<String>{};
   bool _pendingBaselineReady=false,_polling=false;
   late Future<Map<String,dynamic>> queue;
+  late Future<Map<String,dynamic>> doctorProfile;
   String get _today {final d=DateTime.now();return '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';}
-  @override void initState(){super.initState();_workplaceMonitor=WorkplaceGeofenceMonitor(api);WidgetsBinding.instance.addPostFrameCallback((_)=>_startWorkplaceMonitoring());appointments=_load();queue=_loadQueue();appointments.then((rows){_knownPendingIds.addAll(rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()));_pendingBaselineReady=true;}).catchError((_){_pendingBaselineReady=true;});_bookingPoll=Timer.periodic(const Duration(seconds:25),(_)=>_pollNewBookingRequests());}
+  @override void initState(){super.initState();_workplaceMonitor=WorkplaceGeofenceMonitor(api);WidgetsBinding.instance.addPostFrameCallback((_)=>_startWorkplaceMonitoring());appointments=_load();queue=_loadQueue();doctorProfile=_loadProfile();appointments.then((rows){_knownPendingIds.addAll(rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()));_pendingBaselineReady=true;}).catchError((_){_pendingBaselineReady=true;});_bookingPoll=Timer.periodic(const Duration(seconds:25),(_)=>_pollNewBookingRequests());}
   Future<Map<String,dynamic>> _loadQueue()async{final r=await api.get('/api/v1/doctor/queues',query:{'date':_today});return r['queue'] is Map<String,dynamic>?Map<String,dynamic>.from(r['queue']):<String,dynamic>{'currentNumber':0,'lastNumber':0,'items':[]};}
   Future<void> _advanceQueue()async{try{final r=await api.post('/api/v1/doctor/queues/next',body:{'date':_today});final item=r['item'];if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(item is Map?'تم استدعاء ${item['patientName']??'المريض'} — الدور ${item['number']}':(r['message']??'لا يوجد مريض تالٍ').toString())));_refresh();}}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث الطابور.')));}}
+  Future<Map<String,dynamic>> _loadProfile()async{try{final r=await api.get('/api/v1/doctor/profile');final p=r['profile'];return p is Map<String,dynamic>?Map<String,dynamic>.from(p):<String,dynamic>{};}catch(_){return <String,dynamic>{};}}
   Future<List<Map<String,dynamic>>> _load()async{final r=await api.get('/api/v1/doctor/appointments');final v=r['items'];return v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];}
-  void _refresh()=>setState((){appointments=_load();queue=_loadQueue();});
+  void _refresh()=>setState((){appointments=_load();queue=_loadQueue();doctorProfile=_loadProfile();});
   Future<void> _pollNewBookingRequests()async{if(_polling)return;_polling=true;try{final rows=await _load();final ids=rows.where((a)=>a['status']=='PENDING').map((a)=>(a['id']??'').toString()).where((id)=>id.isNotEmpty).toSet();if(_pendingBaselineReady&&ids.difference(_knownPendingIds).isNotEmpty){unawaited(BookingSoundCues.play('doctor_new_booking_request'));}_knownPendingIds..clear()..addAll(ids);_pendingBaselineReady=true;if(mounted)setState(()=>appointments=Future.value(rows));}catch(_){}finally{_polling=false;}}
   Future<void> _recordPayment(Map<String,dynamic> appointment)async{
     final amount=TextEditingController();
@@ -100,6 +103,23 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
       if(!s.hasData)return const Center(child:CircularProgressIndicator());
       final docs=s.data!;final pending=docs.where((d)=>d['status']=='PENDING').length;final confirmed=docs.where((d)=>d['status']=='CONFIRMED').length;
       return RefreshIndicator(onRefresh:()async=>_refresh(),child:ListView(padding:const EdgeInsets.all(16),children:[
+        FutureBuilder<Map<String,dynamic>>(future:doctorProfile,builder:(context,p){
+          final profile=p.data??<String,dynamic>{};
+          final name=(profile['name']??'').toString();
+          final specialty=(profile['specialty']??'').toString();
+          final city=(profile['city']??'').toString();
+          return Card(child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+            DoctorAvatar(photo:profile['photo']?.toString(),name:name,radius:34),
+            const SizedBox(width:12),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(name.isEmpty?'أهلاً بك':name,style:Theme.of(context).textTheme.titleMedium),
+              if(specialty.isNotEmpty)Text(specialty,style:TextStyle(color:Theme.of(context).colorScheme.primary)),
+              if(city.isNotEmpty)Text(city,style:Theme.of(context).textTheme.bodySmall),
+            ])),
+            IconButton(tooltip:'تعديل الملف',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorProfilePage(onAccountDeleted:widget.onLogout))).then((_)=>_refresh()),icon:const Icon(Icons.edit_outlined)),
+          ])));
+        }),
+        const SizedBox(height:12),
         Text('إدارة مواعيد المرضى',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),
         Row(children:[Expanded(child:_metric('بانتظار الموافقة',pending.toString())),const SizedBox(width:8),Expanded(child:_metric('مؤكدة',confirmed.toString())),const SizedBox(width:8),Expanded(child:_metric('الإجمالي',docs.length.toString()))]),
         const SizedBox(height:12),
