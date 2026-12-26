@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sehati_app/features/patient/patient_home_doctors.dart';
 import 'package:sehati_app/features/patient/patient_pages.dart';
+import 'package:sehati_app/features/patient/patient_services_page.dart';
 
 Position position(double latitude, double longitude) => Position(
   latitude: latitude,
@@ -33,6 +34,18 @@ void main() {
 
     expect(sorted.map((doctor) => doctor['name']).toList(),
         ['الأقرب', 'الأبعد', 'بدون إحداثيات']);
+  });
+
+  testWidgets('services hub opens the clinic directions flow', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: PatientServicesPage(userId: 'patient-1'),
+    ));
+
+    await tester.tap(find.text('الوصول إلى العيادة'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('اتجاهات العيادة'), findsOneWidget);
   });
 
   testWidgets('clinic directions chooser lists API-provided doctors', (tester) async {
