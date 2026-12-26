@@ -45,3 +45,5 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - For nearby doctor ordering on a patient home screen, keep location opt-in: do not request permission during dashboard load. Sort only records with valid coordinates by computed distance, retain records without coordinates after them, and display no distance for missing coordinates. Test sorting and prove no location callback occurs before the explicit user tap.
 
 - Nearby sorting must use the primary branch coordinates returned by the doctors API, not guessed profile fields. Keep doctors without coordinates visible, do not invent a distance, and ask for location only after an explicit user action. A clinic-directions shortcut must lead through a real doctor/branch selection flow to the existing map launcher rather than merely opening the generic directory.
+
+- Audit destination behavior, not just labels: the services-hub item promised clinic directions but originally opened only the generic doctor directory. Connect the label to the complete doctor → branch → map flow and add a navigation regression test.
