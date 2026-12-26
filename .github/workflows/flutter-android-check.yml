@@ -223,10 +223,31 @@ jobs:
               'android:showWhenLocked="true"',
               'android:turnScreenOn="true"',
               'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver',
+              'android.permission.ACCESS_FINE_LOCATION',
+              'android.permission.ACCESS_COARSE_LOCATION',
+              'android.permission.ACCESS_BACKGROUND_LOCATION',
+              'com.sehati.app.WorkplaceGeofenceReceiver',
+              'com.sehati.app.WorkplaceGeofenceBootReceiver',
           )
           missing = [entry for entry in required_manifest_entries if entry not in text]
           if missing:
-              raise SystemExit(f"Medication alarm manifest entries missing: {missing}")
+              raise SystemExit(f"Required Android manifest entries missing: {missing}")
+          workplace_source = Path("tool/android_native/WorkplaceGeofenceManager.kt")
+          if not workplace_source.is_file():
+              raise SystemExit("Native workplace geofence implementation is missing.")
+          workplace_code = workplace_source.read_text()
+          required_workplace_contract = (
+              "ACCESS_BACKGROUND_LOCATION",
+              "GEOFENCE_TRANSITION_ENTER",
+              "GEOFENCE_TRANSITION_EXIT",
+              "/api/v1/doctor/workplace-presence",
+              "/api/v1/auth/refresh",
+              "WorkplaceGeofenceAuthStore.save",
+              "WorkplaceGeofenceBootReceiver",
+          )
+          missing_workplace = [entry for entry in required_workplace_contract if entry not in workplace_code]
+          if missing_workplace:
+              raise SystemExit(f"Native workplace geofence contract is incomplete: {missing_workplace}")
           path.write_text(text)
           main_activity = Path("android/app/src/main/kotlin/com/sehati/app/MainActivity.kt")
           candidates = list(Path("android/app/src/main").rglob("MainActivity.kt"))
