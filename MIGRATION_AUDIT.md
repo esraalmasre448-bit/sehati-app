@@ -40,7 +40,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Onboarding.kt | features/onboarding/first_run_guide.dart; account-specific first-run patient/doctor/clinic guide with skip/next/finish and local seen-state persistence | Implemented in Flutter source; widget/CI verification pending |
 | PatientFavorites.kt | FavoritesPage; PostgreSQL-backed list/add/remove endpoints | جزئي — owner-scoped and integration-tested; favorites limited to active approved doctors |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
-| PatientHome.kt | `flutter_app/lib/main.dart` patient dashboard, `DoctorsPage`, `DoctorDetailPage`, `SehatiData.doctors()` | جزئي — eight Kotlin-featured specialty shortcuts, existing specialty directory navigation, approved/active doctor cards from the API, doctor detail navigation, emergency and patient services links are implemented; search field parity, doctor location ordering, and full quick-action parity remain outstanding |
+| PatientHome.kt | `flutter_app/lib/main.dart` patient dashboard, `DoctorsPage`, `DoctorDetailPage`, `SehatiData.doctors()` | جزئي — eight featured specialty shortcuts, API-backed doctor cards/details, emergency/services links and inline home search that opens `DoctorsPage` with the entered query are implemented; location-based ordering and remaining quick-action parity remain outstanding |
 | PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | منقول بالكود ومختبر آلياً: عرض الوصفات وطلبات التحاليل وإخفاء المريض لمستنده دون حذف نسخة الطبيب؛ اختبار الجهاز مؤجل للمرحلة النهائية |
 | PatientServicesHub.kt | patient_services_page.dart | جزئي |
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
@@ -63,7 +63,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 
 ## High-priority gaps confirmed from current Flutter/server source
 
-1. **Specialty discovery UI:** current source contains the 83-item catalog, Arabic-normalized search, live popular/nearby filters, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation. Exact pixel parity with the supplied reference image still needs device/screenshot verification.
+1. **Specialty discovery UI:** current source contains the 83-item catalog, Arabic-normalized search, live popular/nearby filters, pediatric filter, unread badge, horizontal 3-column cards and five-tab navigation. The patient-home search now passes its entered query into the existing doctor directory; exact pixel parity with the supplied reference image still needs device/screenshot verification.
 2. **Specialty assets:** build restores original `sp_*.png` files from Kotlin and `icons.zip`; the requested 12 new 3D transparent PNG illustrations are not present as dedicated generated assets.
 3. **Doctor/clinic:** weekly schedule, availability enforcement, path-only logo reference, branch working hours, booking accept/reject, analytics and workplace configuration are implemented. Foreground workplace entry/exit is wired; background geofencing, device permission behavior and real image storage remain incomplete.
 4. **Patient:** Flutter counterparts exist for family profiles, health, prescriptions, medication, emergency, files, visit preparation/summary, favorites, notifications, conversations and appointments. Medication supports multiple times/end dates and central persistence; account deletion anonymizes identity while retaining clinical/financial records. Other CRUD, sharing and authorization flows remain partially verified.
@@ -903,3 +903,12 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added `flutter_app/test/patient_home_dashboard_test.dart` covering all eight featured specialties, doctor section presence, narrow-screen text scaling and navigation to the existing specialty directory.
 - Verification on source commit `3f8420a887863d09fcf34d76fd78fce7b59e79b5`: `flutter analyze` passed, all 47 Flutter widget tests passed, and PostgreSQL 16 migrations/API integration tests passed in [Admin migration validation run 52003141689](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141689). Android Java/Kotlin source compilation is being checked in [Flutter Android build run 52003141691](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141691); do not mark it passed until the workflow completes.
 - Status: **جزئي — dashboard specialties and API-backed doctors are implemented and analyzer/widget/API checks passed**. Search-as-you-type from the home screen, nearby ordering, and the remaining Kotlin-specific home quick actions are not yet ported. No signed APK, production deployment, or physical-device visual acceptance is claimed.
+
+
+## Patient home search update (2026-12-26)
+
+- Added an inline patient-home search field. Submitting a query opens `DoctorsPage` with the query prefilled; the directory sends it through the existing authenticated `GET /api/v1/doctors` query parameter.
+- Added a widget regression test for home search → directory navigation and query preservation.
+- Flutter analyzer and all 48 widget tests passed on code commit `fb30d7fcfcf476276f1ea617840cc8196118f712` (workflow run `52004380352`). PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions and Chat Push Worker checks also passed for this commit.
+- Android Java/Kotlin source compilation is still running in workflow `52004380396`; no APK build or physical-device verification is claimed.
+- Remaining PatientHome gaps: location-based ordering in the home doctor strip and complete quick-action parity. The specialty directory UI/artwork remains unchanged.
