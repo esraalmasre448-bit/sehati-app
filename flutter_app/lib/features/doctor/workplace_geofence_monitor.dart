@@ -130,7 +130,10 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     if (defaultTargetPlatform != TargetPlatform.android) return false;
     try {
       final permission = await Geolocator.checkPermission();
-      if (permission != LocationPermission.always) return false;
+      if (permission != LocationPermission.always) {
+        await clearNativeBackground();
+        return false;
+      }
       if (!ApiConfig.isConfigured) return false;
       if (_workplaces.isEmpty) await hasConfiguredWorkplaces();
       final access = await api.readAccessToken();
@@ -218,6 +221,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     await _subscription?.cancel();
     _subscription = null;
     await _sendOffsite();
+    await clearNativeBackground();
   }
 
   Future<void> dispose() async {
