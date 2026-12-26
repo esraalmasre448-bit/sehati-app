@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'workplace_geofence_monitor.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/api/api_client.dart';
 class DoctorWorkplacesPage extends StatefulWidget{const DoctorWorkplacesPage({super.key});@override State<DoctorWorkplacesPage> createState()=>_DoctorWorkplacesPageState();}
 class _DoctorWorkplacesPageState extends State<DoctorWorkplacesPage>{
  final api=ApiClient();bool loading=true;String? error;List<Map<String,dynamic>> items=[];
  @override void initState(){super.initState();load();}
+ Future<void> syncBackgroundGeofences()async{final monitor=WorkplaceGeofenceMonitor(api);try{await monitor.hasConfiguredWorkplaces();await monitor.syncNativeBackground();}finally{await monitor.dispose();}}
  @override void dispose(){api.close();super.dispose();}
- Future<void> load()async{try{final r=await api.get('/api/v1/doctor/workplaces');final v=r['items'];if(mounted)setState((){items=v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[];error=null;loading=false;});}on ApiException catch(e){if(mounted)setState((){error=e.message;loading=false;});}catch(_){if(mounted)setState((){error='تعذر تحميل مواقع العمل.';loading=false;});}}
+ Future<void> load()async{try{final r=await api.get('/api/v1/doctor/workplaces');final v=r['items'];if(mounted)setState((){items=v is List?v.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[];error=null;loading=false;});await syncBackgroundGeofences();}on ApiException catch(e){if(mounted)setState((){error=e.message;loading=false;});}catch(_){if(mounted)setState((){error='تعذر تحميل مواقع العمل.';loading=false;});}}
  void notice(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  Future<Position?> currentPosition()async{if(!await Geolocator.isLocationServiceEnabled()){notice('فعّل خدمة الموقع في الجهاز أولاً.');return null;}var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();if(p==LocationPermission.denied||p==LocationPermission.deniedForever){notice('لم يتم منح إذن الموقع.');if(p==LocationPermission.deniedForever)await Geolocator.openAppSettings();return null;}try{return await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:20)));}catch(_){notice('تعذر تحديد موقعك الحالي.');return null;}}
  Future<void> edit(String type)async{Map<String,dynamic>? old;for(final x in items){if(x['workplaceType']==type){old=x;break;}}final name=TextEditingController(text:(old?['name']??(type=='clinic'?'العيادة':'المشفى')).toString()),lat=TextEditingController(text:old?['latitude']?.toString()??''),lng=TextEditingController(text:old?['longitude']?.toString()??''),radius=TextEditingController(text:(old?['radiusMeters']??180).toString());String? err;
