@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/api/api_config.dart';
 
 /// Foreground-only geofence monitoring. Raw coordinates and route history are never uploaded.
 /// Presence is explicitly reset when foreground monitoring stops so an old AT_WORK state
@@ -12,6 +15,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   WorkplaceGeofenceMonitor(this.api);
 
   final ApiClient api;
+  static const MethodChannel _nativeChannel = MethodChannel('com.sehati.app/workplace_geofences');
   StreamSubscription<Position>? _subscription;
   List<Map<String, dynamic>> _workplaces = [];
   String? _lastPresence;
@@ -47,6 +51,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
         return;
       }
       await _startStream(requestPermission: true);
+      await syncNativeBackground();
     } finally {
       _starting = false;
     }
@@ -79,6 +84,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
       }
       // Do not repeatedly prompt after the user has made a permission choice.
       await _startStream(requestPermission: false);
+      await syncNativeBackground();
     } catch (_) {
       await _sendOffsite();
     } finally {
@@ -115,6 +121,44 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
       },
       cancelOnError: true,
     );
+  }
+
+
+  /// Registers Android Play Services geofences only after Android reports
+  /// the explicit "Allow all the time" location permission.
+  Future<bool> syncNativeBackground() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always) return false;
+      if (!ApiConfig.isConfigured) return false;
+      if (_workplaces.isEmpty) await hasConfiguredWorkplaces();
+      final access = await api.readAccessToken();
+      final refresh = await api.readRefreshToken();
+      if (access == null || access.isEmpty || refresh == null || refresh.isEmpty) {
+        return false;
+      }
+      await _nativeChannel.invokeMethod<bool>('sync', {
+        'accessToken': access,
+        'refreshToken': refresh,
+        'baseUrl': ApiConfig.baseUrl,
+        'workplaces': _workplaces,
+      });
+      return true;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> clearNativeBackground() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _nativeChannel.invokeMethod<void>('clear');
+    } catch (_) {}
   }
 
   Future<void> _onPosition(Position position) async {
