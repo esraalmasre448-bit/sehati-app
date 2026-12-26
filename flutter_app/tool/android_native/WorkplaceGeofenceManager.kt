@@ -99,8 +99,7 @@ internal object WorkplaceGeofenceManager {
 
     private fun register(context: Context, rows: JSONArray, onComplete: (Boolean) -> Unit = {}) {
         if (!hasBackgroundPermission(context) ||
-            (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
-             context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
         ) {
             onComplete(false)
             return
