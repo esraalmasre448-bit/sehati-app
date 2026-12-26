@@ -7,6 +7,7 @@ import 'core/branding/brand_identity.dart';
 import 'core/notifications/notification_session_host.dart';
 import 'core/notifications/unifiedpush_notification_service.dart';
 import 'features/security/app_lock.dart';
+import 'features/onboarding/first_run_guide.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
@@ -204,10 +205,15 @@ class _ApiAuthGateState extends State<ApiAuthGate> {
       }
       return AppLockGate(
         onMaxAttempts: _logout,
-        child: NotificationSessionHost(
-          key: ValueKey('notification-session-$userId'),
+        child: FirstRunGuideGate(
+          key: ValueKey('first-run-guide-$userId'),
           userId: userId,
-          child: dashboard,
+          accountType: role,
+          child: NotificationSessionHost(
+            key: ValueKey('notification-session-$userId'),
+            userId: userId,
+            child: dashboard,
+          ),
         ),
       );
     },
