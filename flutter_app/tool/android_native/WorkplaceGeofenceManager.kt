@@ -56,13 +56,22 @@ internal object WorkplaceGeofenceManager {
             .putStringSet(KEY_ACTIVE, emptySet())
             .commit()
         executor.execute {
+            var sessionValid = false
             try {
-                WorkplaceGeofenceAuthStore.read(context)?.let { auth ->
+                val auth = WorkplaceGeofenceAuthStore.read(context)
+                if (auth != null) {
                     postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
                         JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
+                    sessionValid = WorkplaceGeofenceAuthStore.read(context) != null
                 }
             } finally {
-                Handler(Looper.getMainLooper()).post { register(context, valid, onComplete) }
+                Handler(Looper.getMainLooper()).post {
+                    if (sessionValid) register(context, valid, onComplete)
+                    else {
+                        clear(context)
+                        onComplete(false)
+                    }
+                }
             }
         }
     }
@@ -148,11 +157,19 @@ internal object WorkplaceGeofenceManager {
                 }
                 return@execute
             }
+            var sessionValid = false
             try {
                 postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
                     JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
+                sessionValid = WorkplaceGeofenceAuthStore.read(context) != null
             } finally {
-                Handler(Looper.getMainLooper()).post { register(context, rows) { onComplete() } }
+                Handler(Looper.getMainLooper()).post {
+                    if (sessionValid) register(context, rows) { onComplete() }
+                    else {
+                        clear(context)
+                        onComplete()
+                    }
+                }
             }
         }
     }
