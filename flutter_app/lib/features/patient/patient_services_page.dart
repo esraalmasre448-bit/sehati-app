@@ -27,7 +27,7 @@ class PatientServicesPage extends StatelessWidget {
         _ServiceItem('مواعيدي والدور', 'الحجوزات ومتابعة حالة الموعد', Icons.calendar_month,
             () => _open(context, const PatientAppointmentsPage())),
         _ServiceItem('الوصول إلى العيادة', 'اختر الطبيب ثم الفرع لعرض الطريق', Icons.directions,
-            () => _open(context, const DoctorsPage())),
+            () => _open(context, const PatientClinicDirectionsPage())),
       ]),
       _ServiceGroup('ملفي الصحي', Icons.health_and_safety, [
         _ServiceItem('ملفي الصحي', 'معلوماتك الصحية الأساسية', Icons.favorite,
