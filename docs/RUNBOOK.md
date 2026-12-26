@@ -100,3 +100,6 @@ Android generated-runner source check:
 - Verify the latest `Flutter Android build check` before treating compilation as passed. Physical-device tests remain required for Always permission, ENTER/EXIT delivery, reboot restoration, token rotation, permission revocation and OEM battery restrictions.
 
 - CI initially caught that the generated Android runner copied the geofence manager without its Keystore credential-store companion or an explicit Play Services Location dependency. The workflow now copies both Kotlin files and declares `com.google.android.gms:play-services-location`; the corrected run is pending.
+
+- Geofence registration requires both precise `ACCESS_FINE_LOCATION` and the OS Always/background grant. If the user accepts the app explanation but postpones the OS grant, keep foreground monitoring and retry native registration when the app resumes after settings changes. A deliberate in-app decline or logout clears the registration and encrypted credentials.
+- Every re-registration/reboot restoration resets the active workplace set and submits OFFSITE before installing initial ENTER triggers, preventing stale AT_WORK presence from surviving changed configuration or reboot.
