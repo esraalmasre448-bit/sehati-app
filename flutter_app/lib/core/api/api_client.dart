@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 
@@ -11,6 +13,7 @@ class ApiClient {
       :_client=client??http.Client(),_storage=storage??const FlutterSecureStorage();
   static const _tokenKey='sehati_access_token',_refreshKey='sehati_refresh_token';
   static Future<bool>? _refreshInFlight;
+  static const MethodChannel _workplaceChannel = MethodChannel('com.sehati.app/workplace_geofences');
   final http.Client _client;
   final FlutterSecureStorage _storage;
   Future<void> saveAccessToken(String token)=>_storage.write(key:_tokenKey,value:token);
@@ -95,8 +98,24 @@ class ApiClient {
       final data=jsonDecode(response.body) as Map<String,dynamic>;
       final access=data['accessToken'],rotated=data['refreshToken'];
       if(access is! String||rotated is! String||access.isEmpty||rotated.isEmpty){await clearSession();return false;}
-      await saveAccessToken(access);await saveRefreshToken(rotated);return true;
+      await saveAccessToken(access);await saveRefreshToken(rotated);
+      await _syncNativeWorkplaceCredentials(access, rotated);
+      return true;
     }catch(_){return false;}
+  }
+
+
+  Future<void> _syncNativeWorkplaceCredentials(String access, String refresh) async {
+    if (defaultTargetPlatform != TargetPlatform.android || !ApiConfig.isConfigured) return;
+    try {
+      await _workplaceChannel.invokeMethod<void>('refreshCredentials', {
+        'accessToken': access,
+        'refreshToken': refresh,
+        'baseUrl': ApiConfig.baseUrl,
+      });
+    } catch (_) {
+      // The native channel is optional outside an Android build with workplace geofencing.
+    }
   }
 
   Future<Map<String,dynamic>> _send(String method,String path,{Map<String,String>? query,Map<String,dynamic>? body,required bool auth,bool allowRefresh=true})async{
