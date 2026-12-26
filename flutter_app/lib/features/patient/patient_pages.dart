@@ -10,6 +10,7 @@ import 'emergency_page.dart';
 import 'communication_pages.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_diagnostics_page.dart';
+import '../../core/maps/branch_directions.dart';
 import '../../core/theme/theme_controller.dart';
 import '../security/app_lock.dart';
 import 'privacy_page.dart';
@@ -606,7 +607,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage>{
   if(widget.doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(widget.doctor['clinicName'].toString())),
   if(widget.doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(widget.doctor['address'].toString())),
   const SizedBox(height:8),
-  OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorBranchesViewPage(doctorId:(widget.doctor['uid']??'').toString()))),icon:const Icon(Icons.location_city_outlined),label:const Text('فروع العيادة')),
+  OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DoctorBranchesViewPage(doctorId:(widget.doctor['uid']??'').toString()))),icon:const Icon(Icons.location_city_outlined),label:const Text('فروع العيادة وعرض الطريق')),
   const SizedBox(height:16),
   FilledButton.icon(onPressed:_messageDoctor,icon:const Icon(Icons.chat),label:const Text('مراسلة الطبيب')),
   const SizedBox(height:8),
@@ -787,14 +788,8 @@ class _DoctorBranchesViewPageState extends State<DoctorBranchesViewPage>{
  @override void initState(){super.initState();future=_load();}
  @override void dispose(){api.close();super.dispose();}
  Future<void> _openRoute(Map<String, dynamic> branch) async {
-  final latitude = double.tryParse('${branch['latitude'] ?? ''}');
-  final longitude = double.tryParse('${branch['longitude'] ?? ''}');
-  final address = (branch['address'] ?? '').toString().trim();
-
-  final destination = latitude != null && longitude != null
-      ? '$latitude,$longitude'
-      : address;
-  if (destination.isEmpty) {
+  final uri = branchDirectionsUri(branch);
+  if (uri == null) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('موقع هذا الفرع غير متوفر حالياً.')),
@@ -802,11 +797,12 @@ class _DoctorBranchesViewPageState extends State<DoctorBranchesViewPage>{
     return;
   }
 
-  final uri = Uri.https('www.google.com', '/maps/dir/', {
-    'api': '1',
-    'destination': destination,
-  });
-  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  var opened = false;
+  try {
+    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Treat launch exceptions the same as a failed map-app launch.
+  }
   if (!opened && mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تعذر فتح تطبيق الخرائط.')),
