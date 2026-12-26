@@ -40,7 +40,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Onboarding.kt | features/onboarding/first_run_guide.dart; account-specific first-run patient/doctor/clinic guide with skip/next/finish and local seen-state persistence | Implemented in Flutter source; widget/CI verification pending |
 | PatientFavorites.kt | FavoritesPage; PostgreSQL-backed list/add/remove endpoints | جزئي — owner-scoped and integration-tested; favorites limited to active approved doctors |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
-| PatientHome.kt | `flutter_app/lib/main.dart` patient dashboard, `DoctorsPage`, `DoctorDetailPage`, `SehatiData.doctors()` | جزئي — eight featured specialty shortcuts, API-backed doctor cards/details, emergency/services links and inline home search that opens `DoctorsPage` with the entered query are implemented; location-based ordering and remaining quick-action parity remain outstanding |
+| PatientHome.kt | `flutter_app/lib/main.dart`, `patient_home_doctors.dart`, `DoctorsPage`, `DoctorDetailPage` | جزئي — eight specialty shortcuts, API-backed doctor cards/details, inline home search, opt-in distance sorting, queue and clinic-directions shortcuts are implemented; remaining differences are documented below |
 | PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | منقول بالكود ومختبر آلياً: عرض الوصفات وطلبات التحاليل وإخفاء المريض لمستنده دون حذف نسخة الطبيب؛ اختبار الجهاز مؤجل للمرحلة النهائية |
 | PatientServicesHub.kt | patient_services_page.dart | جزئي |
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
@@ -912,3 +912,13 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Flutter analyzer and all 48 widget tests passed on code commit `fb30d7fcfcf476276f1ea617840cc8196118f712` (workflow run `52004380352`). PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions and Chat Push Worker checks also passed for this commit.
 - Android Java/Kotlin source compilation is still running in workflow `52004380396`; no APK build or physical-device verification is claimed.
 - Remaining PatientHome gaps: location-based ordering in the home doctor strip and complete quick-action parity. The specialty directory UI/artwork remains unchanged.
+
+
+## Patient home parity update (2026-12-26)
+
+- Added the inline doctor/clinic/specialty search and preserved the entered query when opening the existing doctor directory.
+- Added opt-in nearby sorting to the home doctor strip. Location permission is checked/requested only after the patient taps the nearby button; doctors without coordinates remain visible at the end and are never assigned fabricated distances. Distance labels are shown only when both coordinates exist.
+- Restored the Kotlin home shortcuts for queue/appointments and clinic directions. Queue opens the existing appointments page; directions opens the doctor directory so the patient can choose a doctor and branch.
+- Tests: `flutter analyze` passed and all 52 Flutter widget/unit tests passed on code commit `cbd7ac5c8383bf56f6fd1c94b4615485adf1db06` (Admin migration run `52005577272`). PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions, and Chat Push Worker checks passed.
+- Android Java/Kotlin source compilation is still running in Flutter Android check run `52005577270`; no APK build, signing, or physical-device verification is claimed.
+- The medical-specialties directory and its artwork were not modified.
