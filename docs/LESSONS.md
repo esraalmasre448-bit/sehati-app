@@ -47,3 +47,8 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Nearby sorting must use the primary branch coordinates returned by the doctors API, not guessed profile fields. Keep doctors without coordinates visible, do not invent a distance, and ask for location only after an explicit user action. A clinic-directions shortcut must lead through a real doctor/branch selection flow to the existing map launcher rather than merely opening the generic directory.
 
 - Audit destination behavior, not just labels: the services-hub item promised clinic directions but originally opened only the generic doctor directory. Connect the label to the complete doctor → branch → map flow and add a navigation regression test.
+
+
+## Navigation regression tests
+- A passing widget test can still hide a missed tap when Flutter reports a hit-test warning. For scrollable home shortcuts, scroll the actual `ListTile` into view, call `ensureVisible`, tap the tile, and assert a destination-specific `AppBar` rather than a generic label that may already exist in the underlying navigation shell.
+- Keep home-action route coverage separate from feature parity: a route to an implemented page does not prove its complete persistence, authorization, lifecycle, offline, or device behavior.
