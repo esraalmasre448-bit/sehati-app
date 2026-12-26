@@ -61,3 +61,10 @@ Do not label this branch production-ready or merge it over the Kotlin app until 
 - Inline home search now opens the existing directory with the submitted query prefilled; a regression test verifies query preservation.
 - All 48 widget tests and `flutter analyze` passed on `fb30d7fcfcf476276f1ea617840cc8196118f712` (run `52004380352`); PostgreSQL 16 migrations/API integration, Firestore rules, Firebase Functions and Chat Push Worker checks also passed. Android Java/Kotlin compilation is pending in run `52004380396`.
 - Remaining patient-home parity: location-based doctor ordering in the home strip and the remaining Kotlin quick-action arrangement. Physical-device visual review remains outstanding.
+
+
+### Patient home follow-up — 2026-12-26
+- Search carries its query into the existing doctor directory.
+- Nearby ordering is opt-in; permission is requested only after an explicit tap. Missing coordinates remain visible and are not assigned distances.
+- Queue/appointments and clinic directions shortcuts now navigate to their existing Flutter equivalents.
+- 52 Flutter tests and analyzer passed; PostgreSQL/API, Firestore rules, Functions and Worker checks passed. Android Java/Kotlin compile run `52005577270` remains in progress; no APK/device acceptance is claimed.
