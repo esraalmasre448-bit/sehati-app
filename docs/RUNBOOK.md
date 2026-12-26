@@ -82,3 +82,6 @@ Android generated-runner source check:
 - Flutter doctor profile: `DoctorProfilePage` selects an image from the gallery, previews it, and supports removal before saving.
 - API: `GET/PUT /api/v1/doctor/profile` reads/writes `profile_data.photo`. Accepted formats are JPEG, PNG and WebP; decoded payload limit is 90 KB. Patient doctor-directory results expose the same public photo field.
 - Verify with the `Admin migration validation` workflow: profile photo save/read, public directory visibility, invalid base64 rejection and removal; also verify `Flutter Android build check` for analyzer/widget tests. Do not claim completion until the latest commit's workflows pass.
+
+- The shared `DoctorAvatar` reads the bounded base64 photo returned by the approved-doctor directory/favorites/emergency APIs; it also accepts HTTPS image URLs for compatibility. Verify `flutter_app/test/doctor_avatar_test.dart` and the PostgreSQL/API profile-photo round-trip checks after changes.
+- Doctor profile name updates use `PUT /api/v1/doctor/profile`; the API updates `users.full_name` and the professional profile in the same SQL statement. The profile GET and patient directory should return the same display name.
