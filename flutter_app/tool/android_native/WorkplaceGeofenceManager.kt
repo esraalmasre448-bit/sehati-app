@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.google.android.gms.location.Geofence
-import com.google.android.gms.location.GeofenceStatusCodes
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
@@ -25,6 +24,7 @@ import java.util.concurrent.Executors
 internal object WorkplaceGeofenceManager {
     private const val PREFS = "sehati_workplace_geofence_state"
     private const val KEY_WORKPLACES = "workplaces"
+    private const val KEY_ACTIVE = "active_workplaces"
     private const val REQUEST_CODE = 7315
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -50,7 +50,9 @@ internal object WorkplaceGeofenceManager {
             }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_WORKPLACES, valid.toString()).commit()
+            .putString(KEY_WORKPLACES, valid.toString())
+            .putStringSet(KEY_ACTIVE, emptySet())
+            .commit()
         register(context, valid)
     }
 
@@ -119,7 +121,6 @@ internal object WorkplaceGeofenceManager {
         ) return
         val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.distinct()
         if (ids.isEmpty()) return
-        val pending = (context as? android.app.Application)
         executor.execute {
           try {
             val auth = WorkplaceGeofenceAuthStore.read(context) ?: return@execute
@@ -127,9 +128,16 @@ internal object WorkplaceGeofenceManager {
                 JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, "[]"))
             } catch (_: Exception) { JSONArray() }
             val known = (0 until stored.length()).mapNotNull { stored.optJSONObject(it)?.optString("id") }.toSet()
-            val matching = ids.firstOrNull { known.contains(it) } ?: return@execute
-            val body = if (transition == Geofence.GEOFENCE_TRANSITION_ENTER) {
-                JSONObject().put("status", "AT_WORK").put("workplaceId", matching)
+            val matching = ids.filter { known.contains(it) }
+            if (matching.isEmpty()) return@execute
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val active = preferences.getStringSet(KEY_ACTIVE, emptySet()).orEmpty().toMutableSet()
+            if (transition == Geofence.GEOFENCE_TRANSITION_ENTER) active.addAll(matching)
+            else active.removeAll(matching.toSet())
+            preferences.edit().putStringSet(KEY_ACTIVE, active).commit()
+            val stillAtWork = active.firstOrNull { known.contains(it) }
+            val body = if (stillAtWork != null) {
+                JSONObject().put("status", "AT_WORK").put("workplaceId", stillAtWork)
             } else {
                 JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL)
             }
