@@ -1,0 +1,29 @@
+# Engineering Lessons — طريق صحتي
+
+This file records verified project-specific safeguards. It is preventive guidance unless a dated audit entry explicitly records an incident.
+
+## Migration and parity
+- Treat Kotlin on `main` as the Android behavior reference and `flutter_app/` as the shared Android/iOS target.
+- A matching screen or route name is not feature parity. Verify complete user flows, persistence, authorization, error states, lifecycle, offline behavior and platform permissions.
+- Keep Kotlin source, package identity, Firebase configuration and deployed services intact until the Flutter cutover is explicitly approved.
+- Keep `MIGRATION_AUDIT.md` and `docs/FLUTTER_PARITY_MATRIX.md` aligned with current source and dated CI evidence. Historical snapshots must be labelled historical.
+
+## Verification
+- Run Flutter checks from `flutter_app/`: `flutter pub get`, `flutter analyze`, and `flutter test`.
+- Use `.github/workflows/flutter-android-check.yml` for analyzer, tests, generated Android manifest validation and Java/Kotlin compilation. A source compile is not an APK build.
+- Use `.github/workflows/admin-migration-check.yml` for PostgreSQL 16 migrations, API syntax and HTTP integration checks.
+- Record exact commit SHA and workflow run URL. Never claim a device test, signed release, storage operation or production deployment from CI source checks alone.
+- Validate every workflow YAML file with a real YAML parser. Keep `run:` block indentation valid; do not infer YAML validity from visual inspection.
+- For PostgreSQL integration tests using positional parameters, use `PREPARE` / `EXECUTE` when validating SQL statements outside the application query wrapper.
+
+## Android compatibility and safety
+- Preserve `applicationId=com.sehati.app` and the existing signing identity. Never generate or substitute a keystore to make a build pass.
+- Do not expose or print `KS_PASS`, `KEYSTORE_B64`, `SEHATI_API_BASE_URL`, or any other credential.
+- Keep `versionCode` monotonic for release builds and verify installation over the existing app before claiming upgrade compatibility.
+- Do not weaken authorization rules, skip checks, disable tests, force-push, or delete production data to get a green run.
+- Do not deploy server changes or paid services without the required owner approval.
+
+## Health-data and offline behavior
+- Medical files remain private unless the patient explicitly grants time-limited, revocable sharing. Re-check authorization at every read/download.
+- Medication alarms must be scheduled locally on-device and remain able to fire offline; server synchronization is separate from local alarm delivery.
+- Treat camera, storage, notification, exact-alarm, location and biometric behavior as requiring physical-device validation in addition to CI.
