@@ -867,3 +867,11 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added a safe replacement path: upload and complete the new object first, then attempt deletion of the previous record; if cleanup fails, the UI reports the partial outcome instead of claiming full replacement.
 - Added the Android CAMERA permission to both generated-runner workflows and included it in manifest contract assertions. No storage provider or server behavior was fabricated.
 - Status: **جزئي — implementation committed; Flutter analyze/tests and generated Android manifest compilation must pass in GitHub Actions before this flow can be marked migrated.** Live camera behavior and storage-provider behavior still require a physical device and configured storage.
+
+
+## Medical-file camera and replacement CI verification (2026-12-26)
+
+- The camera capture and safe replacement implementation was committed before the inspected main head. The Android source-check workflow completed successfully on main head `db3177a974e8e500d144f7730c085b056d466c01`: run [51942580396](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51942580396) passed YAML validation, generated Android runner/manifest checks, dependency installation, Flutter analyze, widget tests, and generated Android Java/Kotlin compilation.
+- PostgreSQL/API migration validation on the same main head passed: run [51942580350](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51942580350) passed Flutter analyze/tests and PostgreSQL 16 migrations/API integration checks.
+- Therefore the previous statement that analyzer/tests/generated manifest compilation were still pending is superseded for CI. The camera and replacement flow remains **جزئي** until camera capture, actual storage upload/delete behavior, permission prompts and replacement failure recovery are exercised on a physical device with configured storage.
+- No signed APK, production deployment, or real storage operation is claimed by these runs.
