@@ -16,6 +16,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
 
   final ApiClient api;
   bool get hasForegroundConsent => _consented;
+  bool get hasBackgroundConsent => _backgroundConsentGranted;
   static const MethodChannel _nativeChannel = MethodChannel('com.sehati.app/workplace_geofences');
   static bool _backgroundConsentGranted = false;
   static bool _nativeBackgroundRegistered = false;
