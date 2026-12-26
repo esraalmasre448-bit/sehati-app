@@ -116,7 +116,10 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
           ),
         );
         if (enableBackground == true) {
+          _workplaceMonitor.allowBackgroundGeofencing();
           await Geolocator.openAppSettings();
+        } else {
+          await _workplaceMonitor.clearNativeBackground();
         }
       }
     } catch (_) {}
