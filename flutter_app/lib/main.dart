@@ -386,6 +386,21 @@ class _Dashboard extends StatelessWidget {
           const Icon(Icons.favorite, color: Color(0xff42d8ff), size: 32), const SizedBox(height: 14),
           Text('أهلاً $displayName', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
           const Text('رعايتك الصحية تبدأ من هنا', style: TextStyle(color: Colors.white))])),
+      const SizedBox(height: 12),
+      Card(child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: TextField(
+          key: const ValueKey('patient-home-search'),
+          textAlign: TextAlign.right,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            hintText: 'ابحث عن طبيب أو عيادة أو تخصص...',
+            prefixIcon: Icon(Icons.search),
+            border: InputBorder.none,
+          ),
+          onSubmitted: (value) => _openDoctorSearch(context, value),
+        ),
+      )),
       const SizedBox(height: 20), const Text('الخدمات الصحية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       Card(child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.grid_view_rounded)),
@@ -429,6 +444,12 @@ class _Dashboard extends StatelessWidget {
       const SizedBox(height: 12),
       const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
+  void _openDoctorSearch(BuildContext context, String value) {
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => DoctorsPage(initialQuery: value.trim(), onLogout: onLogout),
+    ));
+  }
+
   Widget _featuredSpecialties(BuildContext context) {
     const names = [
       'طب العيون', 'عظمية ومفاصل', 'قلبية', 'طب الأسنان',
