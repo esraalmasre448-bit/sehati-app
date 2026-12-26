@@ -28,7 +28,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.medical_services_outlined), findsOneWidget);
+    expect(find.text('طبيب'), findsOneWidget);
   });
 
   testWidgets('uses a placeholder when no photo exists', (tester) async {
