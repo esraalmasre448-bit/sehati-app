@@ -969,3 +969,5 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Background registration requires Android's `ACCESS_BACKGROUND_LOCATION` grant, reached only after an in-app explanation and the doctor's explicit action to open app settings. Declining leaves foreground monitoring available.
 - Native background API credentials use the existing Android Keystore AES-GCM store; Flutter refresh-token rotation synchronizes the limited native credentials. Logout removes registrations and clears those credentials.
 - Added CI manifest/native-contract assertions and Android Java/Kotlin compilation. The latest run is pending; do not claim compilation until it completes successfully. No physical-device geofence, reboot, OEM battery, permission-revocation or upgrade-install test is claimed.
+
+- The first Android compile exposed a generated-runner integration omission: the workflow had not copied `WorkplaceGeofenceAuthStore.kt` and had not declared Play Services Location as an app dependency. Both are now included in the workflow; the corrected CI run remains pending, so the geofence bridge is not yet marked build-verified.
