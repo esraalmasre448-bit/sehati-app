@@ -16,6 +16,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
 
   final ApiClient api;
   static const MethodChannel _nativeChannel = MethodChannel('com.sehati.app/workplace_geofences');
+  static bool _backgroundConsentGranted = false;
   StreamSubscription<Position>? _subscription;
   List<Map<String, dynamic>> _workplaces = [];
   String? _lastPresence;
@@ -23,7 +24,6 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   bool _consented = false;
   bool _observingLifecycle = false;
   bool _nativeBackgroundEnabled = false;
-  bool _backgroundConsent = false;
 
   Future<bool> hasConfiguredWorkplaces() async {
     final result = await api.get('/api/v1/doctor/workplaces');
@@ -128,11 +128,11 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   /// Registers Android Play Services geofences only after Android reports
   /// the explicit "Allow all the time" location permission.
   void allowBackgroundGeofencing() {
-    _backgroundConsent = true;
+    _backgroundConsentGranted = true;
   }
 
   Future<bool> syncNativeBackground() async {
-    if (defaultTargetPlatform != TargetPlatform.android || !_backgroundConsent) return false;
+    if (defaultTargetPlatform != TargetPlatform.android || !_backgroundConsentGranted) return false;
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always) {
@@ -168,6 +168,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     try {
       await _nativeChannel.invokeMethod<void>('clear');
       _nativeBackgroundEnabled = false;
+      _backgroundConsentGranted = false;
     } catch (_) {}
   }
 
@@ -221,7 +222,6 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   /// Stop monitoring before logout so the API client remains available for OFFSITE.
   Future<void> stop() async {
     _consented = false;
-    _backgroundConsent = false;
     if (_observingLifecycle) {
       WidgetsBinding.instance.removeObserver(this);
       _observingLifecycle = false;
