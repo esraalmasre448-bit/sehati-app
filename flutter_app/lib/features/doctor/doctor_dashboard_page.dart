@@ -93,6 +93,10 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>{
         content: const Text('يمكن للتطبيق أثناء استخدامك للوحة الطبيب معرفة دخولك إلى العيادة أو المشفى المسجلين. لا يحفظ مسار تنقلك. هل تريد تفعيل التحقق أثناء استخدام التطبيق؟'),
         actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ليس الآن')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('متابعة'))],
       ));
+      if (accepted != true) {
+        await _workplaceMonitor.clearNativeBackground();
+        return;
+      }
       if (accepted == true && mounted) {
         await _workplaceMonitor.start();
         if (!mounted) return;
