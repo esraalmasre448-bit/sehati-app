@@ -33,6 +33,9 @@ router.get('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
 router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
   try{
     const b=req.body||{};
+    const displayName=b.name===undefined?null:String(b.name).trim();
+    if(displayName!==null&&(!displayName||displayName.length>160))
+      return res.status(400).json({error:'INVALID_NAME',message:'اسم الطبيب مطلوب ويجب ألا يتجاوز 160 حرفاً.'});
     const workDays=Array.isArray(b.workDays)?[...new Set(b.workDays.map(Number).filter(x=>Number.isInteger(x)&&x>=1&&x<=7))]:[];
     const start=Number.isInteger(b.startHour)?b.startHour:null,end=Number.isInteger(b.endHour)?b.endHour:null;
     const slot=Number.isInteger(b.slotMinutes)?b.slotMinutes:null,capacity=Number.isInteger(b.dailyCapacity)?b.dailyCapacity:null;
@@ -71,7 +74,10 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
       const specialty=await query('SELECT 1 FROM sehati.specialties WHERE id=$1 AND is_active=true',[b.specialtyId]);
       if(!specialty.rowCount)return res.status(400).json({error:'INVALID_SPECIALTY',message:'التخصص المحدد غير موجود.'});
     }
-    await query(`UPDATE sehati.doctor_profiles SET specialty_id=COALESCE($2,specialty_id),
+    await query(`WITH user_update AS (
+      UPDATE sehati.users SET full_name=COALESCE($20::text,full_name),updated_at=now() WHERE id=$1
+    )
+    UPDATE sehati.doctor_profiles SET specialty_id=COALESCE($2,specialty_id),
       bio=COALESCE($3,bio),license_number=COALESCE($4,license_number),
       years_experience=COALESCE($5,years_experience),city=COALESCE($6,city),
       address=COALESCE($7,address),clinic_name=COALESCE($8,clinic_name),
@@ -90,7 +96,7 @@ router.put('/doctor/profile',requireRole('doctor'),async(req,res,next)=>{
         b.city==null?null:String(b.city).slice(0,100),b.address==null?null:String(b.address).slice(0,1000),
         b.clinicName==null?null:String(b.clinicName).slice(0,160),
         fee,start,end,slot,capacity,
-        Array.isArray(b.workDays),workDays,isAvailable,logoPath!==undefined,logoPath??null,JSON.stringify(profileDataPatch)]);
+        Array.isArray(b.workDays),workDays,isAvailable,logoPath!==undefined,logoPath??null,JSON.stringify(profileDataPatch),displayName]);
     res.json({success:true,approvalStatus:'pending_or_existing'});
   }catch(e){next(e);}
 });
