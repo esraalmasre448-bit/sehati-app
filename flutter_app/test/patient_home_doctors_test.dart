@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sehati_app/features/patient/patient_home_doctors.dart';
+import 'package:sehati_app/features/patient/patient_pages.dart';
 
 Position position(double latitude, double longitude) => Position(
   latitude: latitude,
@@ -32,6 +33,21 @@ void main() {
 
     expect(sorted.map((doctor) => doctor['name']).toList(),
         ['الأقرب', 'الأبعد', 'بدون إحداثيات']);
+  });
+
+  testWidgets('clinic directions chooser lists API-provided doctors', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: PatientClinicDirectionsPage(
+        loadDoctors: () async => [
+          {'uid': 'doctor-1', 'name': 'طبيب تجريبي', 'clinicName': 'عيادة النور', 'city': 'درعا'},
+        ],
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اتجاهات العيادة'), findsOneWidget);
+    expect(find.text('طبيب تجريبي'), findsOneWidget);
+    expect(find.textContaining('عيادة النور'), findsOneWidget);
   });
 
   testWidgets('home does not request location until nearby button is tapped',
