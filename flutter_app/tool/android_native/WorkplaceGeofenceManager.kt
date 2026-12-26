@@ -110,7 +110,7 @@ internal object WorkplaceGeofenceManager {
         try { register(context, JSONArray(raw)) } catch (_: Exception) { }
     }
 
-    fun handleTransition(context: Context, intent: Intent) {
+    fun handleTransition(context: Context, intent: Intent, onComplete: () -> Unit = {}) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) return
         val transition = event.geofenceTransition
@@ -121,6 +121,7 @@ internal object WorkplaceGeofenceManager {
         if (ids.isEmpty()) return
         val pending = (context as? android.app.Application)
         executor.execute {
+          try {
             val auth = WorkplaceGeofenceAuthStore.read(context) ?: return@execute
             val stored = try {
                 JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, "[]"))
@@ -132,11 +133,12 @@ internal object WorkplaceGeofenceManager {
             } else {
                 JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL)
             }
-            postPresence(auth.baseUrl, auth.accessToken, auth.refreshToken, body)
+            postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken, body)
+          } finally { onComplete() }
         }
     }
 
-    private fun postPresence(baseUrl: String, access: String, refresh: String, body: JSONObject) {
+    private fun postPresence(context: Context, baseUrl: String, access: String, refresh: String, body: JSONObject) {
         var token = access
         try {
             var response = request(baseUrl, "/api/v1/doctor/workplace-presence", "POST", token, body.toString())
@@ -150,15 +152,12 @@ internal object WorkplaceGeofenceManager {
                 if (newAccess.isBlank() || newRefresh.isBlank()) return
                 token = newAccess
                 // Persist rotated credentials using the existing Keystore-backed store.
-                val context = currentContext ?: return
                 WorkplaceGeofenceAuthStore.save(context, newAccess, newRefresh, baseUrl)
                 response = request(baseUrl, "/api/v1/doctor/workplace-presence", "POST", token, body.toString())
             }
-            if (response.first == 401) currentContext?.let { WorkplaceGeofenceAuthStore.clear(it) }
+            if (response.first == 401) WorkplaceGeofenceAuthStore.clear(context)
         } catch (_: Exception) { }
     }
-
-    @Volatile private var currentContext: Context? = null
 
     private fun request(baseUrl: String, path: String, method: String, token: String?, body: String): Pair<Int, String> {
         val connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
@@ -182,10 +181,7 @@ internal object WorkplaceGeofenceManager {
 internal class WorkplaceGeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
-        WorkplaceGeofenceManager.setContext(context.applicationContext)
-        WorkplaceGeofenceManager.handleTransition(context.applicationContext, intent)
-        // The receiver work is queued on a process executor; finish after the queue drains.
-        WorkplaceGeofenceManager.finishReceiver(pending)
+        WorkplaceGeofenceManager.handleTransition(context.applicationContext, intent) { pending.finish() }
     }
 }
 
