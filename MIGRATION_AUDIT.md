@@ -1,6 +1,6 @@
 # MIGRATION_AUDIT — Kotlin to Flutter
 
-Baseline checked: `main` (Kotlin) against `migration/ios-flutter-bootstrap` (Flutter).
+Baseline checked: Kotlin reference under `app/` against the shared Flutter client under `flutter_app/`, both on `main`.
 Audit rule: a Flutter screen or route is marked **جزئي** unless its complete user flow, persistence, authorization, error handling and platform behavior are verified. File-name similarity alone is not feature parity.
 
 ## Kotlin source inventory (53 files)
@@ -40,7 +40,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | Onboarding.kt | features/onboarding/first_run_guide.dart; account-specific first-run patient/doctor/clinic guide with skip/next/finish and local seen-state persistence | Implemented in Flutter source; widget/CI verification pending |
 | PatientFavorites.kt | FavoritesPage; PostgreSQL-backed list/add/remove endpoints | جزئي — owner-scoped and integration-tested; favorites limited to active approved doctors |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
-| PatientHome.kt | patient home/services navigation | جزئي |
+| PatientHome.kt | `flutter_app/lib/main.dart` patient dashboard, `DoctorsPage`, `DoctorDetailPage`, `SehatiData.doctors()` | جزئي — eight Kotlin-featured specialty shortcuts, existing specialty directory navigation, approved/active doctor cards from the API, doctor detail navigation, emergency and patient services links are implemented; search field parity, doctor location ordering, and full quick-action parity remain outstanding |
 | PatientPrescriptions.kt | PatientPrescriptionsPage; doctor prescription API | منقول بالكود ومختبر آلياً: عرض الوصفات وطلبات التحاليل وإخفاء المريض لمستنده دون حذف نسخة الطبيب؛ اختبار الجهاز مؤجل للمرحلة النهائية |
 | PatientServicesHub.kt | patient_services_page.dart | جزئي |
 | PatientVisitPreparation.kt | visit_preparation_page.dart | جزئي |
@@ -892,3 +892,14 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Both Firestore emulator/manual verification workflows now pin `firebase-tools@14.21.0` instead of floating `@14`. The floating install repeatedly attempted to fetch the unavailable `eventsource-parser@3.1.2` tarball and failed before tests could run.
 - The pinned dependency set installed successfully and Firestore + Storage emulator security tests passed on main in [run 52000701932](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52000701932).
 - No production Firestore rules were deployed; the manual workflow continues to state that production publishing requires an explicit owner action.
+
+
+## Patient home parity batch (2026-12-26)
+
+- Compared the complete Kotlin `PatientHome.kt` behavior with the Flutter `_Dashboard` on `main`.
+- Added the same eight featured specialty entry points to the Flutter patient dashboard. Each shortcut opens the existing `DoctorsPage` with the selected specialty; the separate specialty directory screen, design and artwork were not changed.
+- Added a horizontally browsable doctor/clinic section backed by `SehatiData.doctors()`. The API filters to active, approved doctors with active subscriptions; each card opens the existing `DoctorDetailPage`. No names, ratings, photos, or other doctor data are fabricated.
+- Preserved existing emergency and health-services navigation. Made the dashboard switch row, specialty cards and doctors heading responsive for narrow screens and larger text.
+- Added `flutter_app/test/patient_home_dashboard_test.dart` covering all eight featured specialties, doctor section presence, narrow-screen text scaling and navigation to the existing specialty directory.
+- Verification on source commit `3f8420a887863d09fcf34d76fd78fce7b59e79b5`: `flutter analyze` passed, all 47 Flutter widget tests passed, and PostgreSQL 16 migrations/API integration tests passed in [Admin migration validation run 52003141689](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141689). Android Java/Kotlin source compilation is being checked in [Flutter Android build run 52003141691](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52003141691); do not mark it passed until the workflow completes.
+- Status: **جزئي — dashboard specialties and API-backed doctors are implemented and analyzer/widget/API checks passed**. Search-as-you-type from the home screen, nearby ordering, and the remaining Kotlin-specific home quick actions are not yet ported. No signed APK, production deployment, or physical-device visual acceptance is claimed.

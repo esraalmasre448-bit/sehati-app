@@ -49,3 +49,11 @@ Android generated-runner source check:
 - Main contains both the Kotlin reference app and a Flutter client under `flutter_app/`.
 - The latest inspected main commit is recorded in the current migration audit / GitHub Actions evidence; always re-fetch current HEAD before the next change.
 - The Android source-check workflow and PostgreSQL/API migration validation both passed on the inspected latest commit. This does not imply a signed release APK, production deployment, live object-storage operation, or physical-device verification.
+
+
+## Patient home parity batch
+- Flutter patient dashboard source: `flutter_app/lib/main.dart` (`_Dashboard`).
+- Specialty catalogue: `flutter_app/lib/data/specialty_catalog.dart`; specialty directory: `DoctorsPage` in `flutter_app/lib/features/patient/patient_pages.dart`.
+- Doctor cards use `SehatiData.doctors()` and open `DoctorDetailPage`. The API endpoint is `GET /api/v1/doctors` and applies active/approved/subscription filters server-side.
+- Regression coverage: `flutter_app/test/patient_home_dashboard_test.dart`. Include 360px width and 1.3 text scaling when changing dashboard layout.
+- Current parity gaps: inline home search, nearby ordering, and remaining Kotlin quick actions. Do not change the existing specialty directory design as part of home-only work.

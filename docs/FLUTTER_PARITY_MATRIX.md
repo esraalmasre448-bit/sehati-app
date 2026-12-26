@@ -15,7 +15,7 @@ This checklist is a migration control document, not a claim that features are al
 | App shell / Arabic RTL / theme | MainActivity, SehatiTheme, Home | Partial: Material 3 shell, Arabic locale/RTL, patient navigation | RTL layout tests on Android and iOS |
 | Onboarding | Onboarding.kt | Implemented: account-specific first-run patient/doctor/clinic guide with skip, next, finish and locally persisted seen state | `flutter analyze` and all 45 widget tests passed in run 52000701908; physical-device accessibility/layout review remains |
 | Sign-in / registration / email verification | AuthScreen.kt, Account.kt | Partial: email/password registration, sign-in, reset, verification email; patient/doctor/clinic account type is stored and doctor/clinic route to a shared dashboard; approval/entitlement gates are not yet proven | Firebase Auth integration tests; patient/doctor/clinic roles and approval gates |
-| Patient home and services | PatientHome.kt, PatientServicesHub.kt | Not started | Screen and navigation tests |
+| Patient home and services | PatientHome.kt, PatientServicesHub.kt | Partial: eight featured specialty shortcuts open the existing directory; API-backed active/approved doctor cards open doctor details; emergency and health-services navigation remain available. Home search, nearby ordering and remaining Kotlin quick actions are not yet at parity. | 47 Flutter widget tests + analyzer and PostgreSQL/API integration passed on 2026-12-26; responsive 360px / 1.3 text-scale coverage; physical-device review remains |
 | Doctor home and analytics | DoctorHome.kt, DoctorAnalytics.kt | Partial: appointment dashboard with status counts and client-side status updates; Firestore authorization for status changes and role/approval gating are not verified; analytics not migrated | Role-gated flows, trusted status transitions, and metrics tests |
 | Doctor directory / search / specialties | Doctors.kt, DoctorSearchUi.kt, Specialties.kt, SpecIcons.kt | Partial: approved-doctor query, text search, limited specialty chips, detail page | Syria specialty catalogue, search/filter tests |
 | Doctor profile / clinic branches | DoctorProfileUi.kt, ClinicBranches.kt | Not started | Profile, branch, availability tests |
@@ -51,3 +51,12 @@ Latest Android CI run `49368677260` completed successfully: Flutter setup, Andro
 Chat, full family health records and beneficiary consent, subscriptions/payments, native medication alarms, push notifications, geofencing, biometrics, admin, emergency, privacy/account-management parity, and most native screens remain unimplemented. Firebase Android/iOS platform configuration is not confirmed in this branch. The current booking URL is hard-coded in the Flutter screen and must be checked against the deployed function before use. The doctor dashboard writes appointment status directly from the client; this must be validated against Firestore rules and preferably moved behind a trusted backend transition before release.
 
 Do not label this branch production-ready or merge it over the Kotlin app until every release gate above has evidence.
+
+
+## Patient home parity update (2026-12-26)
+
+- Flutter dashboard now includes the eight featured specialties from Kotlin and a live doctor/clinic strip sourced from the authenticated API.
+- Specialty shortcuts reuse the existing directory with an initial specialty filter; the specialty directory UI and artwork were left untouched.
+- Doctor cards use only API-returned records and open the existing doctor detail page. The API itself restricts the list to active, approved, actively subscribed doctors.
+- All 47 widget tests and `flutter analyze` passed on `3f8420a887863d09fcf34d76fd78fce7b59e79b5`; PostgreSQL 16 migrations/API integration passed. Android Java/Kotlin compilation is still pending at the time of this update.
+- Remaining patient-home parity: inline home search, location-based doctor ordering, and the remaining Kotlin quick-action arrangement. Physical-device visual review remains outstanding.

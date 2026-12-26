@@ -33,3 +33,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - When CI fails during dependency installation, inspect the exact tarball URL and package version before changing application code. Do not weaken or skip the security test.
 
 - For account-scoped first-run UI, key the gate by authenticated user ID and key test app roots when switching accounts; otherwise Flutter can retain the same Navigator/home state and make a new-account test appear to reuse the old account's widget.
+
+
+## Patient dashboard parity and responsive layout
+- Build featured specialty shortcuts from the canonical Flutter specialty catalogue, and pass the selected specialty into the existing directory rather than duplicating or restyling the directory screen.
+- Populate doctor cards only from the authenticated approved-doctor API. The API returns the stable `uid`, name, specialty, city and branch coordinates; do not invent ratings or substitute placeholder doctor records.
+- For dashboard sections that contain a title and a secondary action, use a wrapping layout instead of a fixed horizontal `Row` when Arabic text scaling can reduce available width. Verify at 360px with 1.3 text scaling.
+- Test lazily built children by scrolling the outer dashboard list until each target becomes visible; do not assume off-screen GridView children already exist in the widget tree.
