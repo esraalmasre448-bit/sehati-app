@@ -140,11 +140,17 @@ internal object WorkplaceGeofenceManager {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putStringSet(KEY_ACTIVE, emptySet()).commit()
         executor.execute {
-            try {
-                WorkplaceGeofenceAuthStore.read(context)?.let { auth ->
-                    postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
-                        JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
+            val auth = WorkplaceGeofenceAuthStore.read(context)
+            if (auth == null) {
+                Handler(Looper.getMainLooper()).post {
+                    clear(context)
+                    onComplete()
                 }
+                return@execute
+            }
+            try {
+                postPresence(context, auth.baseUrl, auth.accessToken, auth.refreshToken,
+                    JSONObject().put("status", "OFFSITE").put("workplaceId", JSONObject.NULL))
             } finally {
                 Handler(Looper.getMainLooper()).post { register(context, rows) { onComplete() } }
             }
