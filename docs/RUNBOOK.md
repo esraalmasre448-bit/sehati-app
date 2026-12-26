@@ -70,3 +70,9 @@ Android generated-runner source check:
 - New clinic chooser regression test: `flutter_app/test/patient_home_doctors_test.dart`. CI for commit `0274d53668f713993d7a8b691b2bbc754e9c564f` is pending; do not mark the new test as passed until its workflow completes.
 
 - Both the patient-home clinic shortcut and `PatientServicesPage`'s `الوصول إلى العيادة` item must open `PatientClinicDirectionsPage`; verify the regression test in `patient_home_doctors_test.dart` after CI completes.
+
+
+## Patient-home quick-action route audit (2026-12-26)
+- Kotlin quick-action destinations were checked against Flutter: prescriptions → `PatientPrescriptionsPage`; messages → `ConversationListPage`; favorites → `FavoritesPage`; medication/family → `FamilyAndMedicationPage`; health profile → `PatientHealthPage`; family records → `FamilyHealthProfilePage`; queue → `PatientAppointmentsPage`; clinic directions → `PatientClinicDirectionsPage` → doctor/branch selection → map; visit prep/summary → their respective pages.
+- The queue widget test previously logged a hit-test warning. Commit `43775fc2fb170be35f770d1890189d7440e45cd8` now scrolls and ensures the actual `ListTile` is visible before tapping, and asserts the destination AppBar. Verify this commit's own CI before counting the correction as passed.
+- CI evidence for the preceding commit `9a6f75eff2a17dca72cf35cd627192ccad3d77c3`: 54 Flutter tests and analyzer, PostgreSQL/API integration, Firestore rules, Firebase Functions, Chat Push Worker, specialty artwork restore, and Android Java/Kotlin source compilation all passed. See the exact run links in `MIGRATION_AUDIT.md`.
