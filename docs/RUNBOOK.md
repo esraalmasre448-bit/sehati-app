@@ -85,3 +85,4 @@ Android generated-runner source check:
 
 - The shared `DoctorAvatar` reads the bounded base64 photo returned by the approved-doctor directory/favorites/emergency APIs; it also accepts HTTPS image URLs for compatibility. Verify `flutter_app/test/doctor_avatar_test.dart` and the PostgreSQL/API profile-photo round-trip checks after changes.
 - Doctor profile name updates use `PUT /api/v1/doctor/profile`; the API updates `users.full_name` and the professional profile in the same SQL statement. The profile GET and patient directory should return the same display name.
+- Verified name/photo API round-trip and patient-directory exposure on commit `31fa684484a28d2f16f8874e5e7082c15208831b` (PostgreSQL/API run `52014708655`). Flutter analyzer/widget tests for the name editor passed on `57c58b8d3e237541c0880e9ef9a79c6c81cf1175` (run `52014696330`); Android Java/Kotlin compilation remains tracked by run `52014708598`.
