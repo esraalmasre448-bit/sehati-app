@@ -37,7 +37,7 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 | MyAppointmentsUi.kt | PatientAppointmentsPage | جزئي |
 | NotificationPermission.kt | notification dependencies and workflow permissions | جزئي — permission lifecycle/device tests pending |
 | Notifs.kt | NotificationsPage + session-wide authenticated PostgreSQL/SSE event hub shared across patient, doctor and admin screens; Android UnifiedPush background path | جزئي — foreground live delivery is CI-tested; Android background delivery is implemented but gated on VAPID host secrets and distributor/device validation; iOS background push is unsupported |
-| Onboarding.kt | auth/onboarding flow | جزئي — full parity unverified |
+| Onboarding.kt | features/onboarding/first_run_guide.dart; account-specific first-run patient/doctor/clinic guide with skip/next/finish and local seen-state persistence | Implemented in Flutter source; widget/CI verification pending |
 | PatientFavorites.kt | FavoritesPage; PostgreSQL-backed list/add/remove endpoints | جزئي — owner-scoped and integration-tested; favorites limited to active approved doctors |
 | PatientHealthProfile.kt | PatientHealthPage / PatientProfilePage | جزئي |
 | PatientHome.kt | patient home/services navigation | جزئي |
@@ -875,3 +875,12 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - PostgreSQL/API migration validation on the same main head passed: run [51942580350](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51942580350) passed Flutter analyze/tests and PostgreSQL 16 migrations/API integration checks.
 - Therefore the previous statement that analyzer/tests/generated manifest compilation were still pending is superseded for CI. The camera and replacement flow remains **جزئي** until camera capture, actual storage upload/delete behavior, permission prompts and replacement failure recovery are exercised on a physical device with configured storage.
 - No signed APK, production deployment, or real storage operation is claimed by these runs.
+
+
+## First-run onboarding guide migration (2026-12-26)
+
+- Ported the Kotlin `FirstRunGuide` patient and doctor/clinic steps into `flutter_app/lib/features/onboarding/first_run_guide.dart`.
+- The guide is shown after the authenticated session passes the app-lock gate, once per account. The completion/skip state is stored locally using a user-scoped SharedPreferences key; a different account receives its own guide.
+- Added widget tests for patient step navigation, skip persistence, returning-user suppression, and doctor/clinic-specific guidance.
+- Source commit: `b523b5215ecacd5ab7d13722edfc75887ac48aca`.
+- Status: **implementation committed; CI verification pending**. Real-device accessibility and layout review remain part of final device validation.
