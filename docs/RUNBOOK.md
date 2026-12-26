@@ -58,3 +58,10 @@ Android generated-runner source check:
 - Regression coverage: `flutter_app/test/patient_home_dashboard_test.dart`. Include 360px width and 1.3 text scaling when changing dashboard layout.
 - Current parity gaps: location-based ordering in the home doctor strip and remaining Kotlin quick actions. Inline home search is implemented by passing the submitted query to `DoctorsPage`; its query-preservation widget test is in `patient_home_dashboard_test.dart`. Do not change the existing specialty directory design as part of home-only work.
 - Latest code commit: `fb30d7fcfcf476276f1ea617840cc8196118f712`. Flutter analyzer, all 48 widget tests, PostgreSQL/API integration, Firestore rules, Firebase Functions and Chat Push Worker checks passed (`52004380352`, `52004380348`, `52004380349`, `52004380364`). Android Java/Kotlin source compilation remains in progress (`52004380396`).
+
+## Patient home nearby sorting (2026-12-26)
+- `PatientHomeDoctorsSection` loads approved doctors through `SehatiData.doctors()` and requests location only after the patient taps `رتّب حسب الأقرب إليك`.
+- It checks location service/permission, uses last-known location when available and falls back to a bounded current-position request. Denial or failure leaves the directory usable.
+- Missing coordinates remain visible at the end; distance labels are shown only for records with coordinates.
+- Regression tests: `flutter_app/test/patient_home_doctors_test.dart`; home navigation tests: `flutter_app/test/patient_home_dashboard_test.dart`.
+- Latest code commit: `cbd7ac5c8383bf56f6fd1c94b4615485adf1db06`. Flutter analyze and 52 tests passed; PostgreSQL/API, Firestore rules, Firebase Functions and Worker checks passed. Android Java/Kotlin source compilation is pending in run `52005577270`.
