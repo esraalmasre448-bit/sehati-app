@@ -31,3 +31,5 @@ This file records verified project-specific safeguards. It is preventive guidanc
 ## CI dependency pinning
 - Pin the Firebase CLI used by Firestore emulator workflows to a verified published version. A floating `firebase-tools@14` install resolved an `eventsource-parser@3.1.2` tarball that the npm registry returned as 404; `firebase-tools@14.21.0` resolves the published `eventsource-parser@3.1.1` dependency set.
 - When CI fails during dependency installation, inspect the exact tarball URL and package version before changing application code. Do not weaken or skip the security test.
+
+- For account-scoped first-run UI, key the gate by authenticated user ID and key test app roots when switching accounts; otherwise Flutter can retain the same Navigator/home state and make a new-account test appear to reuse the old account's widget.
