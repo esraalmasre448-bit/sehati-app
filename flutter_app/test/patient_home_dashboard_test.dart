@@ -24,13 +24,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
+    final outerScroll = find.byType(Scrollable).first;
     for (final specialty in const [
       'طب العيون', 'عظمية ومفاصل', 'قلبية', 'طب الأسنان',
       'أعصاب', 'طب الأطفال', 'نسائية وتوليد', 'جلدية',
     ]) {
+      await tester.scrollUntilVisible(find.text(specialty), 220, scrollable: outerScroll);
       expect(find.text(specialty), findsOneWidget);
     }
+    await tester.scrollUntilVisible(find.text('كل التخصصات'), 220, scrollable: outerScroll);
     expect(find.text('كل التخصصات'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('أطباء وعيادات'), 220, scrollable: outerScroll);
     expect(find.text('أطباء وعيادات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -45,7 +49,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.home_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.ensureVisible(find.text('طب العيون'));
+    await tester.scrollUntilVisible(
+      find.text('طب العيون'), 220, scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('طب العيون'));
     await tester.pump(const Duration(milliseconds: 300));
 
