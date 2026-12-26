@@ -178,11 +178,17 @@ internal object WorkplaceGeofenceManager {
             if (response.first == 401) {
                 val rotated = request(baseUrl, "/api/v1/auth/refresh", "POST", null,
                     JSONObject().put("refreshToken", refresh).toString())
-                if (rotated.first !in 200..299) return
+                if (rotated.first !in 200..299) {
+                    clear(context)
+                    return
+                }
                 val data = JSONObject(rotated.second)
                 val newAccess = data.optString("accessToken")
                 val newRefresh = data.optString("refreshToken")
-                if (newAccess.isBlank() || newRefresh.isBlank()) return
+                if (newAccess.isBlank() || newRefresh.isBlank()) {
+                    clear(context)
+                    return
+                }
                 token = newAccess
                 // Persist rotated credentials using the existing Keystore-backed store.
                 WorkplaceGeofenceAuthStore.save(context, newAccess, newRefresh, baseUrl)
