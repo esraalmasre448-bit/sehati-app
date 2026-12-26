@@ -17,13 +17,13 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   final ApiClient api;
   static const MethodChannel _nativeChannel = MethodChannel('com.sehati.app/workplace_geofences');
   static bool _backgroundConsentGranted = false;
+  static bool _nativeBackgroundRegistered = false;
   StreamSubscription<Position>? _subscription;
   List<Map<String, dynamic>> _workplaces = [];
   String? _lastPresence;
   bool _starting = false;
   bool _consented = false;
   bool _observingLifecycle = false;
-  bool _nativeBackgroundEnabled = false;
 
   Future<bool> hasConfiguredWorkplaces() async {
     final result = await api.get('/api/v1/doctor/workplaces');
@@ -72,7 +72,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
   Future<void> _pauseMonitoring() async {
     await _subscription?.cancel();
     _subscription = null;
-    if (!_nativeBackgroundEnabled) await _sendOffsite();
+    if (!_nativeBackgroundRegistered) await _sendOffsite();
   }
 
   Future<void> _resumeMonitoring() async {
@@ -152,8 +152,8 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
         'baseUrl': ApiConfig.baseUrl,
         'workplaces': _workplaces,
       });
-      _nativeBackgroundEnabled = registered == true;
-      return _nativeBackgroundEnabled;
+      _nativeBackgroundRegistered = registered == true;
+      return _nativeBackgroundRegistered;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -167,7 +167,7 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _nativeChannel.invokeMethod<void>('clear');
-      _nativeBackgroundEnabled = false;
+      _nativeBackgroundRegistered = false;
       _backgroundConsentGranted = false;
     } catch (_) {}
   }
