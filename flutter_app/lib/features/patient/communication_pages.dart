@@ -6,6 +6,7 @@ import '../../core/notifications/unifiedpush_settings_card.dart';
 import '../../core/audio/booking_sound_cues.dart';
 import '../../core/api/api_client.dart';
 import '../../data/sehati_data.dart';
+import 'doctor_avatar.dart';
 
 class ConversationListPage extends StatefulWidget {
  const ConversationListPage({super.key,required this.userId});
@@ -86,7 +87,7 @@ class _FavoritesPageState extends State<FavoritesPage>{
   if(s.hasError)return const Center(child:Text('تعذر تحميل المفضلة.'));
   if(!s.hasData)return const Center(child:CircularProgressIndicator());
   if(s.data!.isEmpty)return const Center(child:Text('لم تضف أطباء إلى المفضلة بعد.'));
-  return ListView(children:s.data!.map((d){final id=(d['doctorId']??'').toString();return ListTile(leading:const CircleAvatar(child:Icon(Icons.medical_services)),title:Text((d['name']??'طبيب').toString()),subtitle:Text('${d['specialty']??''} • ${d['city']??''}'),trailing:IconButton(icon:const Icon(Icons.favorite,color:Colors.red),onPressed:()async{await SehatiData.removeFavorite(id);reload();}));}).toList());
+  return ListView(children:s.data!.map((d){final id=(d['doctorId']??'').toString();return ListTile(leading:DoctorAvatar(photo:d['photo']?.toString(),name:(d['name']??'طبيب').toString(),radius:25),title:Text((d['name']??'طبيب').toString()),subtitle:Text('${d['specialty']??''} • ${d['city']??''}'),trailing:IconButton(icon:const Icon(Icons.favorite,color:Colors.red),onPressed:()async{await SehatiData.removeFavorite(id);reload();}));}).toList());
  }));
 }
 class VisitSummariesPage extends StatefulWidget {const VisitSummariesPage({super.key});@override State<VisitSummariesPage> createState()=>_VisitSummariesPageState();}
