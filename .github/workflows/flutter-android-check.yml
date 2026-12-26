@@ -116,6 +116,7 @@ jobs:
           text = path.read_text()
           permissions = """
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n              <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -198,6 +199,7 @@ jobs:
               'android.intent.action.TIMEZONE_CHANGED',
               'android.intent.action.TIMEZONE_OFFSET_CHANGED',
               'android.intent.action.DATE_CHANGED',
+              'android.permission.CAMERA',
               'android.permission.USE_FULL_SCREEN_INTENT',
               'android.permission.FOREGROUND_SERVICE',
               'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',

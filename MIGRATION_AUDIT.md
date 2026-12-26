@@ -859,3 +859,11 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added PostgreSQL integration coverage for branch-required behavior, closed weekdays, invalid hours, opening-time slot calculation, and branch daily capacity. No live user data is used.
 - Preserved doctor-wide weekly hours as the backward-compatible fallback when the doctor has no active branches or a legacy branch has no configured hours. No specialty screen, dashboard, signing identity, secrets, APK or deployment was changed.
 - Verification passed: Admin migration validation run [51316288707](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51316288707) completed successfully, including PostgreSQL 16 migration application, authenticated branch CRUD/schedule checks, invalid schedule rejection, required branch selection, closed weekday rejection, 09:00 opening-time calculation, branch daily-capacity enforcement, family booking, Flutter analyze and widget tests. Sehati API checks run [51316288708](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51316288708) passed. Android source check run [51316080652](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/51316080652) passed Flutter analyze, widget tests and Java/Kotlin compilation without packaging an APK; the Flutter source was unchanged by the later workflow-only corrections.
+
+ 
+## Medical files camera and replacement update (pending CI verification)
+ 
+- Ported the legacy medical-file capture flow into Flutter using the maintained `image_picker` camera API while preserving the existing document/file picker and owner selection.
+- Added a safe replacement path: upload and complete the new object first, then attempt deletion of the previous record; if cleanup fails, the UI reports the partial outcome instead of claiming full replacement.
+- Added the Android CAMERA permission to both generated-runner workflows and included it in manifest contract assertions. No storage provider or server behavior was fabricated.
+- Status: **جزئي — implementation committed; Flutter analyze/tests and generated Android manifest compilation must pass in GitHub Actions before this flow can be marked migrated.** Live camera behavior and storage-provider behavior still require a physical device and configured storage.

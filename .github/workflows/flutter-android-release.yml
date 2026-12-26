@@ -208,6 +208,7 @@ jobs:
           permissions = """
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n              <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -255,6 +256,7 @@ jobs:
           if "ScheduledNotificationReceiver" not in text:
               text = text.replace("</application>", receivers + "\n    </application>", 1)
           required_manifest_entries = (
+              'android.permission.CAMERA',
               'android.permission.USE_FULL_SCREEN_INTENT',
               'android.permission.FOREGROUND_SERVICE',
               'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
