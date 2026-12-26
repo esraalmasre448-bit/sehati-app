@@ -333,6 +333,11 @@ jobs:
                                       WorkplaceGeofenceManager.sync(this, args)
                                       result.success(true)
                                   }
+                                  "refreshCredentials" -> {
+                                      val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing refreshed credentials")
+                                      WorkplaceGeofenceManager.updateCredentials(this, args)
+                                      result.success(true)
+                                  }
                                   "clear" -> {
                                       WorkplaceGeofenceManager.clear(this)
                                       result.success(true)
