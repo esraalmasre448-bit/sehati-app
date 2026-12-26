@@ -76,3 +76,9 @@ Android generated-runner source check:
 - Kotlin quick-action destinations were checked against Flutter: prescriptions → `PatientPrescriptionsPage`; messages → `ConversationListPage`; favorites → `FavoritesPage`; medication/family → `FamilyAndMedicationPage`; health profile → `PatientHealthPage`; family records → `FamilyHealthProfilePage`; queue → `PatientAppointmentsPage`; clinic directions → `PatientClinicDirectionsPage` → doctor/branch selection → map; visit prep/summary → their respective pages.
 - The queue widget test previously logged a hit-test warning. Commit `43775fc2fb170be35f770d1890189d7440e45cd8` now scrolls and ensures the actual `ListTile` is visible before tapping, and asserts the destination AppBar. Verify this commit's own CI before counting the correction as passed.
 - CI evidence for the preceding commit `9a6f75eff2a17dca72cf35cd627192ccad3d77c3`: 54 Flutter tests and analyzer, PostgreSQL/API integration, Firestore rules, Firebase Functions, Chat Push Worker, specialty artwork restore, and Android Java/Kotlin source compilation all passed. See the exact run links in `MIGRATION_AUDIT.md`.
+
+
+## Doctor profile photo (2026-12-27)
+- Flutter doctor profile: `DoctorProfilePage` selects an image from the gallery, previews it, and supports removal before saving.
+- API: `GET/PUT /api/v1/doctor/profile` reads/writes `profile_data.photo`. Accepted formats are JPEG, PNG and WebP; decoded payload limit is 90 KB. Patient doctor-directory results expose the same public photo field.
+- Verify with the `Admin migration validation` workflow: profile photo save/read, public directory visibility, invalid base64 rejection and removal; also verify `Flutter Android build check` for analyzer/widget tests. Do not claim completion until the latest commit's workflows pass.
