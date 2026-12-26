@@ -108,11 +108,16 @@ void main() {
     );
     await tester.ensureVisible(directionsTile);
     await tester.pump();
-    await tester.tap(directionsTile);
+    await tester.tap(find.text('اتجاهات العيادة').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('اتجاهات العيادة'), findsWidgets);
-    expect(find.text('اختر لعرض فروع العيادة'), findsWidgets);
+    expect(
+      find.widgetWithText(AppBar, 'اتجاهات العيادة'),
+      findsOneWidget,
+      reason: 'The shortcut must open the clinic directions chooser.',
+    );
+    // Doctor records are API-backed; an empty or loading response must not
+    // make this navigation test depend on live backend data.
     expect(tester.takeException(), isNull);
   });
 
