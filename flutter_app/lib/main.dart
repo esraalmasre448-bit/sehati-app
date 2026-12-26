@@ -367,12 +367,17 @@ class _Dashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final displayName = (user['name'] ?? user['fullName'] ?? '').toString();
     return ListView(padding: const EdgeInsets.all(18), children: [
-      Card(child: SwitchListTile(
-        secondary: const Icon(Icons.accessibility_new),
-        title: const Text('وضع كبار السن', style: TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(elderlyMode ? 'الخطوط والعناصر مكبّرة' : 'تكبير الخطوط وتسهيل اللمس'),
-        value: elderlyMode,
-        onChanged: onElderlyModeChanged,
+      Card(child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(children: [
+          const Icon(Icons.accessibility_new),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('وضع كبار السن', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(elderlyMode ? 'الخطوط والعناصر مكبّرة' : 'تكبير الخطوط وتسهيل اللمس'),
+          ])),
+          Switch(value: elderlyMode, onChanged: onElderlyModeChanged),
+        ]),
       )),
       Container(padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xff087fd1), Color(0xff6524b8), Color(0xff170d43)]),
@@ -463,14 +468,16 @@ class _Dashboard extends StatelessWidget {
                 builder: (_) => DoctorsPage(initialSpecialty: item.name, onLogout: onLogout),
               )),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                child: Row(children: [
-                  CircleAvatar(radius: 19, child: Icon(icon, size: 20)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-                  const Icon(Icons.chevron_left, size: 18),
-                ]),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  minLeadingWidth: 32,
+                  leading: CircleAvatar(radius: 16, child: Icon(icon, size: 18)),
+                  title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                  trailing: const Icon(Icons.chevron_left, size: 18),
+                ),
               ),
             ),
           );
