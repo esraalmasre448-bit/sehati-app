@@ -12,6 +12,7 @@ void main() {
 
   Widget buildGuide({required String userId, required String accountType}) {
     return MaterialApp(
+      key: ValueKey('onboarding-test-app-$userId'),
       home: FirstRunGuideGate(
         key: ValueKey('first-run-guide-$userId'),
         userId: userId,
