@@ -83,13 +83,16 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.home_rounded));
     await tester.pump();
+    final queueTile = find.widgetWithText(ListTile, 'الدور والانتظار');
     await tester.scrollUntilVisible(
-      find.text('الدور والانتظار'), 220, scrollable: find.byType(Scrollable).first,
+      queueTile, 220, scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('الدور والانتظار'));
+    await tester.ensureVisible(queueTile);
+    await tester.pump();
+    await tester.tap(queueTile);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('مواعيدي'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'مواعيدي'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
