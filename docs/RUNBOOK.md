@@ -98,3 +98,5 @@ Android generated-runner source check:
 - Limited background API credentials are encrypted by `WorkplaceGeofenceAuthStore` using Android Keystore; Flutter refresh-token rotation updates the native credentials. Logout removes geofences and clears the native credential store.
 - Workflow `.github/workflows/flutter-android-check.yml` copies the native source into its generated Android runner, injects manifest receivers/permissions and the method channel, and checks the native contract before compilation.
 - Verify the latest `Flutter Android build check` before treating compilation as passed. Physical-device tests remain required for Always permission, ENTER/EXIT delivery, reboot restoration, token rotation, permission revocation and OEM battery restrictions.
+
+- CI initially caught that the generated Android runner copied the geofence manager without its Keystore credential-store companion or an explicit Play Services Location dependency. The workflow now copies both Kotlin files and declares `com.google.android.gms:play-services-location`; the corrected run is pending.
