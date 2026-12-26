@@ -883,4 +883,12 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - The guide is shown after the authenticated session passes the app-lock gate, once per account. The completion/skip state is stored locally using a user-scoped SharedPreferences key; a different account receives its own guide.
 - Added widget tests for patient step navigation, skip persistence, returning-user suppression, and doctor/clinic-specific guidance.
 - Source commit: `b523b5215ecacd5ab7d13722edfc75887ac48aca`.
-- Status: **implementation committed; CI verification pending**. Real-device accessibility and layout review remain part of final device validation.
+- CI evidence on main commit `4bcf0df8a8db06437a5a5f65437c8274d3aa922e`: `flutter analyze` passed and all 45 Flutter widget tests passed in [Admin migration validation run 52000701908](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52000701908); PostgreSQL 16 migrations and authenticated API integration tests also passed in that run. Firestore/Storage emulator security tests passed in [run 52000701932](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52000701932) after pinning the CLI dependency. Android generated-runner/Java/Kotlin compile workflow [run 52000701920](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52000701920) is still running at this audit update.
+- Status: **Flutter implementation, analyzer, and widget tests verified**. Real-device accessibility/layout review and Android generated-source compile remain pending.
+
+
+## Firebase CLI CI dependency pin (2026-12-26)
+
+- Both Firestore emulator/manual verification workflows now pin `firebase-tools@14.21.0` instead of floating `@14`. The floating install repeatedly attempted to fetch the unavailable `eventsource-parser@3.1.2` tarball and failed before tests could run.
+- The pinned dependency set installed successfully and Firestore + Storage emulator security tests passed on main in [run 52000701932](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52000701932).
+- No production Firestore rules were deployed; the manual workflow continues to state that production publishing requires an explicit owner action.
