@@ -12,6 +12,8 @@ import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
+import 'data/sehati_data.dart';
+import 'data/specialty_catalog.dart';
 import 'features/patient/family_medication_page.dart';
 import 'features/doctor/doctor_dashboard_page.dart';
 import 'features/patient/communication_pages.dart';
@@ -397,6 +399,11 @@ class _Dashboard extends StatelessWidget {
         trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyPage())),
       )),
+      const SizedBox(height: 22),
+      _featuredSpecialties(context),
+      const SizedBox(height: 18),
+      _featuredDoctors(context),
+      const SizedBox(height: 18),
       _tile(context, Icons.medical_services, 'الأطباء والتخصصات', 'ابحث عن طبيب معتمد', 0),
       _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 3),
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.health_and_safety)), title: const Text('الملف الصحي'), subtitle: const Text('أدر معلوماتك الصحية'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PatientHealthPage())))),
@@ -417,6 +424,135 @@ class _Dashboard extends StatelessWidget {
       const SizedBox(height: 12),
       const Text('يمكنك متابعة المحادثات والإشعارات من حسابك.', style: TextStyle(color: Colors.blueGrey, fontSize: 12, height: 1.5))]);
   }
+  Widget _featuredSpecialties(BuildContext context) {
+    const names = [
+      'طب العيون', 'عظمية ومفاصل', 'قلبية', 'طب الأسنان',
+      'أعصاب', 'طب الأطفال', 'نسائية وتوليد', 'جلدية',
+    ];
+    final items = names.map((name) => specialtyCatalog.where((item) => item.name == name).firstOrNull)
+        .whereType<SpecialtyInfo>().toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('التخصصات الطبية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      const Text('اختر التخصص الذي تبحث عنه', style: TextStyle(color: Colors.blueGrey, fontSize: 12)),
+      const SizedBox(height: 10),
+      GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: items.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.25,
+        ),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final icon = switch (item.image) {
+            'eye' => Icons.visibility_outlined,
+            'bone' || 'bones' => Icons.accessibility_new,
+            'heart' => Icons.favorite_border,
+            'tooth' => Icons.medical_services_outlined,
+            'brain' => Icons.psychology_outlined,
+            'child' => Icons.child_care_outlined,
+            'pregnant' => Icons.pregnant_woman,
+            'skin' => Icons.face_retouching_natural,
+            _ => Icons.medical_information_outlined,
+          };
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DoctorsPage(initialSpecialty: item.name, onLogout: onLogout),
+              )),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(children: [
+                  CircleAvatar(radius: 19, child: Icon(icon, size: 20)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                  const Icon(Icons.chevron_left, size: 18),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => DoctorsPage(onLogout: onLogout),
+          )),
+          icon: const Icon(Icons.grid_view_rounded, size: 18),
+          label: const Text('كل التخصصات'),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _featuredDoctors(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        TextButton(onPressed: () => onSelect(0), child: const Text('عرض الكل')),
+        const Spacer(),
+        const Text('أطباء وعيادات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      ]),
+      SizedBox(
+        height: 174,
+        child: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: SehatiData.doctors(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('تعذر تحميل الأطباء حالياً.'));
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final doctors = snapshot.data!;
+            if (doctors.isEmpty) {
+              return const Center(child: Text('لا يوجد أطباء معتمدون حالياً.'));
+            }
+            return ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: doctors.length > 12 ? 12 : doctors.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final doctor = doctors[index];
+                final name = (doctor['name'] ?? '').toString();
+                final specialty = (doctor['specialty'] ?? '').toString();
+                final city = (doctor['city'] ?? '').toString();
+                return SizedBox(
+                  width: 158,
+                  child: Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => DoctorDetailPage(doctor: doctor),
+                      )),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const CircleAvatar(radius: 27, child: Icon(Icons.person_outline, size: 30)),
+                          const SizedBox(height: 8),
+                          Text(name.isEmpty ? 'طبيب' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 3),
+                          Text(specialty, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12)),
+                          if (city.isNotEmpty) Text(city, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.blueGrey, fontSize: 11)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+
   Widget _tile(BuildContext context, IconData icon, String title, String subtitle, int target) =>
     Card(child: ListTile(leading: CircleAvatar(child: Icon(icon)), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_left), onTap: () => onSelect(target)));
