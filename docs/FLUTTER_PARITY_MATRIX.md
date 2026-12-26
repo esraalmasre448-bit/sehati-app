@@ -13,7 +13,7 @@ This checklist is a migration control document, not a claim that features are al
 | Area | Native reference | Flutter target | Acceptance evidence |
 |---|---|---|---|
 | App shell / Arabic RTL / theme | MainActivity, SehatiTheme, Home | Partial: Material 3 shell, Arabic locale/RTL, patient navigation | RTL layout tests on Android and iOS |
-| Onboarding | Onboarding.kt | Implemented: account-specific first-run patient/doctor/clinic guide with skip, next, finish and locally persisted seen state | Widget tests for role-specific content, navigation, persistence and returning-user suppression; physical-device accessibility review |
+| Onboarding | Onboarding.kt | Implemented: account-specific first-run patient/doctor/clinic guide with skip, next, finish and locally persisted seen state | `flutter analyze` and all 45 widget tests passed in run 52000701908; physical-device accessibility/layout review remains |
 | Sign-in / registration / email verification | AuthScreen.kt, Account.kt | Partial: email/password registration, sign-in, reset, verification email; patient/doctor/clinic account type is stored and doctor/clinic route to a shared dashboard; approval/entitlement gates are not yet proven | Firebase Auth integration tests; patient/doctor/clinic roles and approval gates |
 | Patient home and services | PatientHome.kt, PatientServicesHub.kt | Not started | Screen and navigation tests |
 | Doctor home and analytics | DoctorHome.kt, DoctorAnalytics.kt | Partial: appointment dashboard with status counts and client-side status updates; Firestore authorization for status changes and role/approval gating are not verified; analytics not migrated | Role-gated flows, trusted status transitions, and metrics tests |
