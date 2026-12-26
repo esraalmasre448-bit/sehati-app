@@ -56,3 +56,5 @@ This file records verified project-specific safeguards. It is preventive guidanc
 
 ## Doctor profile image data
 - When preserving the legacy inline doctor photo field in the PostgreSQL-backed app, keep the payload bounded and validate both base64 syntax and JPEG/PNG/WebP signatures server-side before merging into `profile_data`. Return the field only through the authenticated doctor profile and the intended public doctor directory; never accept arbitrary URLs or unbounded image strings.
+
+- Treat a legacy base64 doctor photo as image bytes, not a URL. Validate the image signature and decoded-size limit at the API boundary, and use one shared avatar widget with safe fallback across every patient-facing doctor card. Keep the photo field out of unrelated endpoints and preserve the API's approved-doctor filtering.
