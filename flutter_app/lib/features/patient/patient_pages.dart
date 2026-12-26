@@ -781,6 +781,60 @@ class _PatientProfilePageState extends State<PatientProfilePage>{
  ]));}
 }
 
+
+typedef PatientClinicDoctorsLoader = Future<List<Map<String, dynamic>>> Function();
+
+class PatientClinicDirectionsPage extends StatefulWidget {
+ const PatientClinicDirectionsPage({super.key, this.loadDoctors});
+ final PatientClinicDoctorsLoader? loadDoctors;
+
+ @override
+ State<PatientClinicDirectionsPage> createState() => _PatientClinicDirectionsPageState();
+}
+
+class _PatientClinicDirectionsPageState extends State<PatientClinicDirectionsPage> {
+ late Future<List<Map<String, dynamic>>> doctors;
+
+ @override
+ void initState() {
+  super.initState();
+  doctors = (widget.loadDoctors ?? () => SehatiData.doctors().first)();
+ }
+
+ @override
+ Widget build(BuildContext context) => Scaffold(
+  appBar: AppBar(title: const Text('اتجاهات العيادة')),
+  body: FutureBuilder<List<Map<String, dynamic>>>(
+   future: doctors,
+   builder: (context, snapshot) {
+    if (snapshot.hasError) return const Center(child: Text('تعذر تحميل الأطباء حالياً.'));
+    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+    if (snapshot.data!.isEmpty) return const Center(child: Text('لا يوجد أطباء متاحون حالياً.'));
+    return ListView(
+     children: snapshot.data!.map((doctor) {
+      final id = (doctor['uid'] ?? '').toString();
+      final name = (doctor['name'] ?? 'طبيب').toString();
+      final subtitle = [doctor['clinicName'], doctor['city'], doctor['address']]
+       .where((value) => value != null && value.toString().trim().isNotEmpty)
+       .join(' • ');
+      return Card(
+       child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.medical_services_outlined)),
+        title: Text(name),
+        subtitle: Text(subtitle.isEmpty ? 'اختر لعرض فروع العيادة' : subtitle),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: id.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
+         builder: (_) => DoctorBranchesViewPage(doctorId: id),
+        )),
+       ),
+      );
+     }).toList(),
+    );
+   },
+  ),
+ );
+}
+
 class DoctorBranchesViewPage extends StatefulWidget {
  const DoctorBranchesViewPage({super.key,required this.doctorId});final String doctorId;
  @override State<DoctorBranchesViewPage> createState()=>_DoctorBranchesViewPageState();
