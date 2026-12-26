@@ -285,7 +285,10 @@ jobs:
           expect 200 "save doctor profile photo"
           request GET /api/v1/doctor/profile "$DOCTOR_TOKEN" ""
           expect 200 "read doctor profile photo"
-          echo "$RESPONSE" | jq -e '.profile.photo == "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII="' >/dev/null
+          echo "$RESPONSE" | jq -e '.profile.photo == "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1l3sAAAAASUVORK5CYII="' >/dev/null
+          request GET "/api/v1/doctors?specialty=$SPECIALTY_QUERY" "$PATIENT_TOKEN" ""
+          expect 200 "patient directory reads doctor profile photo"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id and (.photo | length) > 0)' >/dev/null
           request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"photo":"not-base64"}'
           expect 400 "reject malformed doctor profile photo"
           request PUT /api/v1/doctor/profile "$DOCTOR_TOKEN" '{"photo":""}'
