@@ -123,9 +123,11 @@ class _PatientHomeDoctorsSectionState extends State<PatientHomeDoctorsSection> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() {
-        _locationMessage = 'تعذر تحديد موقعك حالياً؛ يمكنك متابعة التصفح.';
-      });
+      if (mounted) {
+        setState(() {
+          _locationMessage = 'تعذر تحديد موقعك حالياً؛ يمكنك متابعة التصفح.';
+        });
+      }
     } finally {
       if (mounted) setState(() => _locating = false);
     }
