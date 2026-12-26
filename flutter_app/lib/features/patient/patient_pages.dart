@@ -8,6 +8,7 @@ import 'specialty_filter_chips.dart';
 import 'appointment_booking_page.dart';
 import 'emergency_page.dart';
 import 'communication_pages.dart';
+import 'doctor_avatar.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_diagnostics_page.dart';
 import '../../core/theme/theme_controller.dart';
@@ -324,8 +325,7 @@ class _DoctorsPageState extends State<DoctorsPage> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
                       side: BorderSide(color: edge)),
                     child: ListTile(
-                      leading: CircleAvatar(backgroundColor: isDark ? const Color(0xff20265b) : const Color(0xfff0e9fb),
-                        child: Icon(Icons.medical_services_outlined, color: accent)),
+                      leading: DoctorAvatar(photo: doctor['photo']?.toString(), name: (doctor['name'] ?? '').toString(), radius: 27, backgroundColor: isDark ? const Color(0xff20265b) : const Color(0xfff0e9fb), iconColor: accent),
                       title: Text((doctor['name'] ?? 'طبيب').toString(),
                         style: TextStyle(color: primaryText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${doctor['specialty'] ?? ''} • ${doctor['city'] ?? ''}$label',
@@ -605,7 +605,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage>{
  Future<void> _toggleFavorite()async{if(busy)return;setState(()=>busy=true);try{final id=(widget.doctor['uid']??'').toString();if(favorite){await SehatiData.removeFavorite(id);}else{await SehatiData.addFavorite(id);}if(mounted)setState(()=>favorite=!favorite);}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث المفضلة.')));}finally{if(mounted)setState(()=>busy=false);}}
  Future<void> _messageDoctor()async{try{final id=(widget.doctor['uid']??'').toString();final conversation=await SehatiData.createConversation(doctorId:id);final user=await SehatiData.currentUser();if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>ConversationPage(conversationId:conversation['id'].toString(),userId:(user['id']??'').toString(),title:(widget.doctor['name']??'الطبيب').toString())));}on ApiException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر بدء المحادثة.')));}}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text((widget.doctor['name']??'ملف الطبيب').toString()),actions:[IconButton(onPressed:busy?null:_toggleFavorite,icon:Icon(favorite?Icons.favorite:Icons.favorite_border),tooltip:'المفضلة')]),body:ListView(padding:const EdgeInsets.all(16),children:[
-  ListTile(title:Text((widget.doctor['name']??'').toString()),subtitle:Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}')),
+  ListTile(leading:DoctorAvatar(photo:widget.doctor['photo']?.toString(),name:(widget.doctor['name']??'').toString(),radius:32),title:Text((widget.doctor['name']??'').toString()),subtitle:Text('${widget.doctor['specialty']??''} • ${widget.doctor['city']??''}')),
   if(widget.doctor['clinicName']!=null)ListTile(title:const Text('العيادة'),subtitle:Text(widget.doctor['clinicName'].toString())),
   if(widget.doctor['address']!=null)ListTile(title:const Text('العنوان'),subtitle:Text(widget.doctor['address'].toString())),
   const SizedBox(height:8),
