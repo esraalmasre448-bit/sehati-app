@@ -146,7 +146,7 @@ internal object WorkplaceGeofenceManager {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, null)
         val rows = try { JSONArray(raw ?: "[]") } catch (_: Exception) { JSONArray() }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putStringSet(KEY_ACTIVE, emptySet()).commit()
+            .putStringSet(KEY_ACTIVE, mutableSetOf()).commit()
         executor.execute {
             val auth = WorkplaceGeofenceAuthStore.read(context)
             if (auth == null) {
@@ -193,7 +193,10 @@ internal object WorkplaceGeofenceManager {
         }
         executor.execute {
           try {
-            val auth = WorkplaceGeofenceAuthStore.read(context) ?: return@execute
+            val auth = WorkplaceGeofenceAuthStore.read(context) ?: run {
+                Handler(Looper.getMainLooper()).post { clear(context) }
+                return@execute
+            }
             val stored = try {
                 JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKPLACES, "[]"))
             } catch (_: Exception) { JSONArray() }
@@ -239,7 +242,7 @@ internal object WorkplaceGeofenceManager {
                 WorkplaceGeofenceAuthStore.save(context, newAccess, newRefresh, baseUrl)
                 response = request(baseUrl, "/api/v1/doctor/workplace-presence", "POST", token, body.toString())
             }
-            if (response.first == 401) WorkplaceGeofenceAuthStore.clear(context)
+            if (response.first == 401) clear(context)
         } catch (_: Exception) { }
     }
 
@@ -247,8 +250,8 @@ internal object WorkplaceGeofenceManager {
         val connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method
-            connection.connectTimeout = 4_000
-            connection.readTimeout = 4_000
+            connection.connectTimeout = 2_000
+            connection.readTimeout = 2_000
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (!token.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $token")
