@@ -235,7 +235,13 @@ jobs:
           workplace_source = Path("tool/android_native/WorkplaceGeofenceManager.kt")
           if not workplace_source.is_file():
               raise SystemExit("Native workplace geofence implementation is missing.")
+          workplace_auth_source = Path("tool/android_native/WorkplaceGeofenceAuthStore.kt")
+          if not workplace_auth_source.is_file():
+              raise SystemExit("Native workplace geofence credential store is missing.")
           workplace_code = workplace_source.read_text()
+          workplace_auth_code = workplace_auth_source.read_text()
+          if "AES/GCM/NoPadding" not in workplace_auth_code or "AndroidKeyStore" not in workplace_auth_code:
+              raise SystemExit("Workplace geofence credentials must remain encrypted with Android Keystore.")
           required_workplace_contract = (
               "ACCESS_BACKGROUND_LOCATION",
               "GEOFENCE_TRANSITION_ENTER",
@@ -280,6 +286,11 @@ jobs:
           if not workplace_source.is_file():
               raise SystemExit("Native workplace geofence source is missing.")
           workplace_target.write_text(workplace_source.read_text())
+          workplace_auth_source = Path("tool/android_native/WorkplaceGeofenceAuthStore.kt")
+          workplace_auth_target = Path("android/app/src/main/kotlin/com/sehati/app/WorkplaceGeofenceAuthStore.kt")
+          if not workplace_auth_source.is_file():
+              raise SystemExit("Native workplace geofence credential store is missing.")
+          workplace_auth_target.write_text(workplace_auth_source.read_text())
           activity_source = main_activity.read_text()
           activity_source = activity_source.replace(
               "import io.flutter.embedding.android.FlutterFragmentActivity",
@@ -400,6 +411,8 @@ jobs:
               source = source.replace("android {", "android {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }", 1)
           if "coreLibraryDesugaring(" not in source:
               source += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          if "com.google.android.gms:play-services-location" not in source:
+              source += '\ndependencies {\n    implementation("com.google.android.gms:play-services-location:21.3.0")\n}\n'
           path.write_text(source)
           PY
       - name: Configure resilient Maven mirrors
