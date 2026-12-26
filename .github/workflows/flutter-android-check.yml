@@ -330,8 +330,9 @@ jobs:
                               when (call.method) {
                                   "sync" -> {
                                       val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing workplace configuration")
-                                      WorkplaceGeofenceManager.sync(this, args)
-                                      result.success(true)
+                                      WorkplaceGeofenceManager.sync(this, args) { registered ->
+                                          result.success(registered)
+                                      }
                                   }
                                   "refreshCredentials" -> {
                                       val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing refreshed credentials")
