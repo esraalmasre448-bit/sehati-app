@@ -58,3 +58,13 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - When preserving the legacy inline doctor photo field in the PostgreSQL-backed app, keep the payload bounded and validate both base64 syntax and JPEG/PNG/WebP signatures server-side before merging into `profile_data`. Return the field only through the authenticated doctor profile and the intended public doctor directory; never accept arbitrary URLs or unbounded image strings.
 
 - Treat a legacy base64 doctor photo as image bytes, not a URL. Validate the image signature and decoded-size limit at the API boundary, and use one shared avatar widget with safe fallback across every patient-facing doctor card. Keep the photo field out of unrelated endpoints and preserve the API's approved-doctor filtering.
+
+
+## Android workplace geofencing
+- Background workplace detection must use Play Services geofences and a manifest receiver; a foreground location stream cannot provide reliable enter/exit events after the process is suspended.
+- Register only after the user has accepted the in-app explanation and Android reports `LocationPermission.always`. A manifest declaration alone is not consent; keep the explicit route to app settings and allow the user to decline.
+- Persist only workplace IDs/coordinates and encrypted API credentials. Use Android Keystore AES-GCM for the limited background session; never store raw access/refresh tokens in plain SharedPreferences.
+- The receiver sends only `AT_WORK`/ `OFFSITE` plus an owned workplace ID, never raw coordinates or route history. Refresh-token rotation in the native worker must be synchronized with Flutter's API client.
+- Track overlapping active geofences as a set so exiting one workplace does not incorrectly mark a doctor OFFSITE while still inside another.
+- Restore registrations after boot/package replacement, remove registrations and encrypted credentials on logout, and test permission revocation, token rotation, reboot and OEM battery restrictions on real devices.
+- CI compilation/contract checks do not prove Play Services delivery or Android background permission behavior on a physical device.
