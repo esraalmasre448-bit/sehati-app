@@ -137,7 +137,10 @@ class WorkplaceGeofenceMonitor with WidgetsBindingObserver {
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always) {
-        await clearNativeBackground();
+        try {
+          await _nativeChannel.invokeMethod<void>('clear');
+          _nativeBackgroundRegistered = false;
+        } catch (_) {}
         return false;
       }
       if (!ApiConfig.isConfigured) return false;
