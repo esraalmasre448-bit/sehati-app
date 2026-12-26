@@ -13,7 +13,6 @@ import 'data/auth_repository.dart';
 import 'features/auth/auth_page.dart';
 import 'features/patient/patient_pages.dart';
 import 'features/patient/patient_home_doctors.dart';
-import 'data/sehati_data.dart';
 import 'data/specialty_catalog.dart';
 import 'features/patient/family_medication_page.dart';
 import 'features/doctor/doctor_dashboard_page.dart';
@@ -423,7 +422,7 @@ class _Dashboard extends StatelessWidget {
       const SizedBox(height: 22),
       _featuredSpecialties(context),
       const SizedBox(height: 18),
-      _featuredDoctors(context),
+      _featuredDoctors(),
       const SizedBox(height: 18),
       _tile(context, Icons.medical_services, 'الأطباء والتخصصات', 'ابحث عن طبيب معتمد', 0),
       _tile(context, Icons.calendar_month, 'المواعيد', 'تابع مواعيدك الطبية', 3),
@@ -518,7 +517,7 @@ class _Dashboard extends StatelessWidget {
     ]);
   }
 
-  Widget _featuredDoctors(BuildContext context) => PatientHomeDoctorsSection(
+  Widget _featuredDoctors() => PatientHomeDoctorsSection(
     onViewAll: () => onSelect(0),
   );
 
