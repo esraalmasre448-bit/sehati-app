@@ -273,7 +273,7 @@ router.get('/patients/me/export', requireRole('patient'), async(req,res,next)=>{
     const user = await client.query(`SELECT id,full_name AS name,email,phone,created_at AS "createdAt"
       FROM sehati.users WHERE id=$1 AND is_active=true`,[req.user.id]);
     if(!user.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'ACCOUNT_NOT_FOUND',message:'الحساب غير موجود.'});}
-    const [profile,healthProfiles,familyMembers,medicationPlans,appointments,prescriptions,favorites,medicalFiles,fileShares,healthShares,conversations] = await Promise.all([
+    const [profile,healthProfiles,familyMembers,medicationPlans,appointments,prescriptions,favorites,medicalFiles,fileShares,healthShares,conversations,visitSummaries,notifications] = await Promise.all([
       client.query('SELECT birth_date AS "birthDate",gender,blood_type AS "bloodType",city,address,emergency_phone AS "emergencyPhone",extra FROM sehati.patient_profiles WHERE user_id=$1',[req.user.id]),
       client.query('SELECT family_member_id AS "familyMemberId",blood_type AS "bloodType",allergies,chronic_conditions AS conditions,medical_history AS "medicalHistory",surgeries,notes,data,updated_at AS "updatedAt" FROM sehati.health_profiles WHERE owner_user_id=$1 ORDER BY updated_at DESC',[req.user.id]),
       client.query('SELECT id,full_name AS name,relation,birth_date AS "birthDate",gender,created_at AS "createdAt" FROM sehati.family_members WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]),
@@ -290,13 +290,16 @@ router.get('/patients/me/export', requireRole('patient'), async(req,res,next)=>{
       client.query(`SELECT c.id,c.doctor_id AS "doctorId",c.appointment_id AS "appointmentId",c.created_at AS "createdAt",
         COALESCE((SELECT json_agg(json_build_object('id',m.id,'senderId',m.sender_id,'body',m.body,'messageType',m.message_type,'createdAt',m.created_at,'readAt',m.read_at) ORDER BY m.created_at)
           FROM sehati.messages m WHERE m.conversation_id=c.id),'[]') AS messages
-        FROM sehati.conversations c WHERE c.patient_id=$1 ORDER BY c.created_at`,[req.user.id])
+        FROM sehati.conversations c WHERE c.patient_id=$1 ORDER BY c.created_at`,[req.user.id]),
+      client.query('SELECT id,appointment_id AS "appointmentId",summary,diagnosis,recommendations,created_at AS "createdAt" FROM sehati.visit_summaries WHERE patient_id=$1 ORDER BY created_at',[req.user.id]),
+      client.query('SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt" FROM sehati.notifications WHERE user_id=$1 ORDER BY created_at',[req.user.id])
     ]);
     const payload={schemaVersion:1,generatedAt:new Date().toISOString(),account:user.rows[0],patientProfile:profile.rows[0]||null,
       healthProfiles:healthProfiles.rows,familyMembers:familyMembers.rows,medicationPlans:medicationPlans.rows,
       appointments:appointments.rows,prescriptions:prescriptions.rows,favorites:favorites.rows,medicalFiles:medicalFiles.rows,
       medicalFileShares:fileShares.rows,healthProfileShares:healthShares.rows,conversations:conversations.rows,
-      note:'Medical file export contains file metadata only; original binary files must be downloaded separately from the app.'};
+      visitSummaries:visitSummaries.rows,notifications:notifications.rows,
+      note:'Medical file export contains file metadata only; original binary files must be downloaded separately from the app. Device-local medication dose history is not included.'};
     await client.query('COMMIT');
     res.set('Cache-Control','no-store, private');
     res.set('Content-Disposition','attachment; filename="my-health-journey-data.json"');
