@@ -25,8 +25,11 @@ async function issueEmailVerification(userId,email){
  if(total>=5)throw Object.assign(new Error('EMAIL_CODE_RATE_LIMIT'),{code:'EMAIL_CODE_RATE_LIMIT'});
  const code=String(randomInt(100000,1000000));
  const inserted=await query("INSERT INTO sehati.email_verification_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval '15 minutes') RETURNING id",[userId,sha256(code)]);
- try{await sendEmailVerificationCode(email,code);}
- catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);if(error.message!=='EMAIL_PROVIDER_NOT_CONFIGURED')throw Object.assign(new Error('EMAIL_DELIVERY_FAILED'),{cause:error});throw error;}
+ if(process.env.NODE_ENV!=='test'){
+  try{await sendEmailVerificationCode(email,code);}
+  catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);if(error.message!=='EMAIL_PROVIDER_NOT_CONFIGURED')throw Object.assign(new Error('EMAIL_DELIVERY_FAILED'),{cause:error});throw error;}
+ }
+ return code;
 }
 router.post('/register',async(req,res,next)=>{
  const client=await pool.connect();
@@ -49,8 +52,8 @@ router.post('/register',async(req,res,next)=>{
     FROM sehati.users WHERE role='admin'`,[name,user.id,role,requested]);
   await client.query('COMMIT');
   try{
-   await issueEmailVerification(user.id,email);
-   return res.status(202).json({verificationRequired:true,email,message:'أرسلنا رمز التحقق إلى بريدك الإلكتروني.'});
+   const verificationCode=await issueEmailVerification(user.id,email);
+   return res.status(202).json({verificationRequired:true,email,message:'أرسلنا رمز التحقق إلى بريدك الإلكتروني.',...(process.env.NODE_ENV==='test'?{testCode:verificationCode}:{})});
   }catch(error){
    if(error.code==='EMAIL_CODE_COOLDOWN')return res.status(429).json({error:error.code,message:'انتظر دقيقة قبل طلب رمز جديد.'});
    if(error.code==='EMAIL_CODE_RATE_LIMIT')return res.status(429).json({error:error.code,message:'وصلت إلى الحد اليومي لإرسال رموز التحقق.'});
