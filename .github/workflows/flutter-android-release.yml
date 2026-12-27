@@ -872,30 +872,6 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f android/app/sehati.keystore
-,
-              workflow,
-          )
-          if not match:
-              raise SystemExit("Could not extract Android runner Python heredoc.")
-          script = textwrap.dedent(match.group(1))
-          if re.search(r"receivers\\s\\+=", script):
-              raise SystemExit("Obsolete receivers += remains in Android runner script.")
-          if re.search(r"\\bpath\\s*\\.", script):
-              raise SystemExit("Undefined path. reference remains in Android runner script.")
-          ast.parse(script, filename="android-runner.py")
-          Path("/tmp/android-runner.py").write_text(script)
-          print("ANDROID_RUNNER_AST_OK")
-          PY
-          if grep -nE 'receivers[[:space:]]*\+=' .github/workflows/flutter-android-release.yml; then
-            echo "::error::Obsolete receivers += remains in release workflow."
-            exit 1
-          fi
-          if sed -n '/- name: Generate Android runner with production package ID/,/^[[:space:]]*- name:/p' .github/workflows/flutter-android-release.yml | grep -nE '\bpath\.'; then
-            echo "::error::Undefined path. reference remains in Android runner step."
-            exit 1
-          fi
-          python3 -m pyflakes /tmp/android-runner.py
-          echo "ANDROID_RUNNER_PYFLAKES_OK"
       - name: Static-check Android runner Python before execution
         working-directory: .
         run: |
@@ -1723,3 +1699,4 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f android/app/sehati.keystore
+
