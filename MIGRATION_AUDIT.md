@@ -983,3 +983,9 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Pinned the signed-release workflow's expected certificate SHA-256 to the existing project-approved identity `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af` and made the configured fingerprint secret a consistency check, not the source of authority.
 - Added a PR CI contract check so the signed-release runner must retain the approved certificate pin alongside native geofencing sources, encrypted credential storage, method-channel handlers, permissions, receivers, and the Play Services dependency.
 - This is a pre-build guard; it does not claim that a new APK has been signed or that installation over the previous APK has been tested.
+
+## Clinic branch directions robustness (2026-12-27)
+
+- Ported the pending clinic-directions improvement onto the current main baseline: prefer a valid HTTP(S) `mapUrl` / `map_url`, otherwise use bounded non-zero coordinates, otherwise combine address and city. Unsupported schemes, malformed URLs, out-of-range coordinates and empty destinations fail closed.
+- The branch screen now catches external map-launch exceptions and displays the existing Arabic failure message. Added focused tests for map URL precedence, HTTPS normalization, unsupported schemes, snake_case data, coordinate validation, address/city fallback, and missing locations.
+- Flutter analyze and widget tests are pending on the current PR head; no physical map-app/device test is claimed.
