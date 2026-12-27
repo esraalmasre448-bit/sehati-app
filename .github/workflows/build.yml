@@ -4,6 +4,9 @@ name: Build APK
 # could publish a competing APK/versionCode and confuse upgrade distribution.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 env:
   KS_PASS: ${{ secrets.KS_PASS }}

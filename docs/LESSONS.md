@@ -91,3 +91,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Keep verification-code disclosure strictly inside isolated CI test mode. Never return verification codes in production responses.
 - Preserve verified status for accounts that existed before enforcement; new accounts remain unverified until confirmation.
 - Test the unverified-login denial, successful verification, and refresh-token rotation after verification.
+
+## Android specialty header image crash — 2026-12-28
+- Device report: `java.lang.NullPointerException: null cannot be cast to non-null type android.graphics.drawable.BitmapDrawable`; Compose image-resource loading failed from `SpecialtyHeroArt` while entering `AllSpecialtiesScreen`. The captured resource label was `res/ui.jpg`.
+- The inspected source at APK 753 commit `0984722acaaf7873d424aad53acfa42403e52571` referenced `R.drawable.sehati_specialties_hero`, and that JPEG exists in `app/src/main/res/drawable-nodpi/`; repository search did not find a source reference to `ui.jpg`. Therefore the exact origin of that resource label is not yet proven.
+- Defensive fix on branch `fix/android-specialty-hero-resource-crash`: switch the specialty header artwork to a bundled Android vector drawable (`R.drawable.specialties_hero`) so Compose does not need to decode a bitmap or cast a drawable to `BitmapDrawable` on this screen. The existing JPEG is retained and specialty tile artwork/layout are untouched.
+- Preventive rule: for critical Compose header artwork, prefer a bundled vector drawable when bitmap-resource decoding can crash screen composition; verify the exact packaged resource and reproduce the screen on a device before closing a crash report.
+- Verification boundary: source edits alone do not prove the crash is fixed. Require Android compile/build, inspection of the built APK resource table, and a real-device tap-through of “عرض كل التخصصات”.

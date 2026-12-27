@@ -103,3 +103,9 @@ Android generated-runner source check:
 
 - Geofence registration requires both precise `ACCESS_FINE_LOCATION` and the OS Always/background grant. If the user accepts the app explanation but postpones the OS grant, keep foreground monitoring and retry native registration when the app resumes after settings changes. A deliberate in-app decline or logout clears the registration and encrypted credentials.
 - Every re-registration/reboot restoration resets the active workplace set and submits OFFSITE before installing initial ENTER triggers, preventing stale AT_WORK presence from surviving changed configuration or reboot.
+
+## Android specialty directory crash repair (2026-12-28)
+- Crash evidence from device: Compose resource decode threw `NullPointerException` while casting to `BitmapDrawable` in `SpecialtyHeroArt`, called by `AllSpecialtiesScreen`. The report labels the failing resource `res/ui.jpg`.
+- Repair branch: `fix/android-specialty-hero-resource-crash`. Header art now uses the bundled vector resource `app/src/main/res/drawable/specialties_hero.xml`; `Specialties.kt` references `R.drawable.specialties_hero`. Original `sehati_specialties_hero.jpg` and specialty tile artwork remain unchanged.
+- Before release: run Android compilation and signed APK build with the existing owner-approved keystore only; verify certificate SHA-256 against the approved fingerprint; inspect APK resources; install over the existing app; tap “عرض كل التخصصات” on a physical device and inspect logcat for any remaining crash.
+- Do not call this issue resolved until the Android build is green and the physical-device navigation test passes. Do not create or substitute a signing key.
