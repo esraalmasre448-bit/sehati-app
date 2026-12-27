@@ -60,8 +60,9 @@ class _EmergencyPageState extends State<EmergencyPage> {
           timeLimit: Duration(seconds: 15),
         ),
       );
+      final query = Uri.encodeComponent('مستشفى طوارئ');
       final uri = Uri.parse(
-        'https://www.google.com/maps/search/${Uri.encodeComponent('مستشفى طوارئ')}/@'
+        'https://www.google.com/maps/search/$query/@'
         '${position.latitude},${position.longitude},14z',
       );
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
