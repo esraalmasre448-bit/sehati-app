@@ -128,7 +128,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             FilledButton(
               onPressed: dialogBusy ? null : () async {
-                if (!RegExp(r'^[0-9]{6}.hasMatch(code.text.trim())) return;
+                if (!RegExp(r'^[0-9]{6}$').hasMatch(code.text.trim())) return;
                 setDialogState(() => dialogBusy = true);
                 try {
                   await auth.verifyEmail(email: email.text, code: code.text);
@@ -257,30 +257,6 @@ class _AuthPageState extends State<AuthPage> {
       ),
     )),
   );
-}).hasMatch(code.text.trim())) return;
-                setDialogState(() => dialogBusy = true);
-                try {
-                  await auth.verifyEmail(email: email.text, code: code.text);
-                  if (dialogContext.mounted) Navigator.pop(dialogContext);
-                  if (!mounted) return;
-                  setState(() { verificationPending = false; message = ''; });
-                  widget.onAuthenticated();
-                } on ApiException catch (e) {
-                  if (mounted) setState(() => message = e.message);
-                } catch (_) {
-                  if (mounted) setState(() => message = 'تعذر التحقق من البريد.');
-                } finally {
-                  if (dialogContext.mounted) setDialogState(() => dialogBusy = false);
-                }
-              },
-              child: const Text('تأكيد البريد'),
-            ),
-          ],
-        ),
-      ),
-    );
-    code.dispose();
-  }
 
   Future<void> reset() async {
     final address=email.text.trim();
