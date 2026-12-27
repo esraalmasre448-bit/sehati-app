@@ -91,3 +91,6 @@ This file records verified project-specific safeguards. It is preventive guidanc
 ## Clinic branch directions
 - Treat clinic `mapUrl` / `map_url` as untrusted input: allow only HTTP(S) URLs with a dotted host, reject executable/unsupported schemes, then fall back to valid latitude/longitude, then address plus city. Reject zero/invalid/out-of-range coordinates rather than directing to an arbitrary location.
 - Catch external map-app launch exceptions and surface the same user-facing failure state as a `false` launch result. Unit-test precedence and each fallback.
+
+## GitHub Actions artwork fetch reliability
+- A transient GitHub HTTP/2 framing-layer error can interrupt `git fetch --depth=1 origin main` in the artwork-restore step. Force HTTP/1.1 and use a small bounded retry loop for this cross-branch fetch; do not skip the artwork validation or continue with incomplete assets.
