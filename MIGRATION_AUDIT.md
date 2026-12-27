@@ -977,3 +977,9 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added CI manifest/native-contract assertions and Android Java/Kotlin compilation. The latest run is pending; do not claim compilation until it completes successfully. No physical-device geofence, reboot, OEM battery, permission-revocation or upgrade-install test is claimed.
 
 - The first Android compile exposed a generated-runner integration omission: the workflow had not copied `WorkplaceGeofenceAuthStore.kt` and had not declared Play Services Location as an app dependency. Both are now included in the workflow; the corrected CI run remains pending, so the geofence bridge is not yet marked build-verified.
+
+## Android production signing identity guard (2026-12-27)
+
+- Pinned the signed-release workflow's expected certificate SHA-256 to the existing project-approved identity `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af` and made the configured fingerprint secret a consistency check, not the source of authority.
+- Added a PR CI contract check so the signed-release runner must retain the approved certificate pin alongside native geofencing sources, encrypted credential storage, method-channel handlers, permissions, receivers, and the Play Services dependency.
+- This is a pre-build guard; it does not claim that a new APK has been signed or that installation over the previous APK has been tested.
