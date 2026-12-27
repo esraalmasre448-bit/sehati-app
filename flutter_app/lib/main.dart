@@ -10,7 +10,7 @@ import 'features/security/app_lock.dart';
 import 'features/onboarding/first_run_guide.dart';
 import 'core/api/api_client.dart';
 import 'data/auth_repository.dart';
-import 'features/auth/auth_page.dart';
+import 'features/auth/auth_page.dart' as auth;
 import 'features/patient/patient_pages.dart';
 import 'features/patient/patient_home_doctors.dart';
 import 'data/specialty_catalog.dart';
@@ -230,7 +230,7 @@ class _LoginWithRefresh extends StatefulWidget {
 }
 class _LoginWithRefreshState extends State<_LoginWithRefresh> {
   @override
-  Widget build(BuildContext context) => AuthPage(onAuthenticated: widget.onLogin);
+  Widget build(BuildContext context) => auth.AuthPage(onAuthenticated: widget.onLogin);
 }
 
 class SehatiHomePage extends StatefulWidget {
