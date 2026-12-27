@@ -19,13 +19,44 @@ import androidx.compose.ui.unit.Dp
 @Composable
 fun SpecImage(s: Spec, size: Dp) {
     val ctx = LocalContext.current
+    // Keep every specialty on dedicated 3D PNG artwork. These aliases cover newer
+    // specialties that do not yet have a one-to-one illustration in drawable-nodpi.
+    val artworkAliases = mapOf(
+        "anesthesia" to "steth",
+        "geriatrics" to "family",
+        "occupational" to "physio",
+        "public_health" to "virus",
+        "travel_medicine" to "ambulance",
+        "forensic" to "lab",
+        "palliative" to "heart",
+        "pain" to "spine",
+        "sleep" to "brain",
+        "rehab" to "physio",
+        "genetics" to "virus",
+        "metabolic" to "thyroid",
+        "pediatric_cardiology" to "heart",
+        "pediatric_neurology" to "brain",
+        "child_psych" to "brain",
+        "pediatric_oncology" to "tumor",
+        "maternal_fetal" to "pregnant",
+        "breast_surgery" to "tumor",
+        "colorectal" to "intestines",
+        "transplant" to "kidney",
+        "vascular_surgery" to "vessels",
+        "interventional_radiology" to "xray",
+        "nuclear_medicine" to "lab",
+        "pathology" to "lab",
+        "clinical_pathology" to "blood",
+        "radiation_oncology" to "tumor"
+    )
     val res = remember(s.img) {
-        val legacyKey = when (s.img) {
+        val artworkKey = artworkAliases[s.img] ?: s.img
+        val legacyKey = when (artworkKey) {
             "knee", "bone_surgery" -> "bones"
             "pregnant" -> "women"
             else -> s.img
         }
-        val candidates = listOf("sp_" + s.img, "spec_" + legacyKey)
+        val candidates = listOf("sp_" + artworkKey, "spec_" + legacyKey)
         candidates.firstNotNullOfOrNull { name ->
             ctx.resources.getIdentifier(name, "drawable", ctx.packageName).takeIf { it != 0 }
         } ?: 0
