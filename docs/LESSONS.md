@@ -99,4 +99,4 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Exclude storage object keys and credentials from exports. Include medical-file metadata only and state clearly that binary files are downloaded separately.
 - Mark export responses private and non-cacheable. Treat copied exports as sensitive health data and warn the user to store them securely.
 
-- Patient exports must be saved as a user-selected JSON file, not only copied to the clipboard. Do not include device-local medication history until it is scoped to the authenticated account; the Android legacy dose log is device-global.
+- Patient exports must be saved as a user-selected JSON file, not only copied to the clipboard. Add local visit drafts only using authenticated account-scoped storage keys. Do not include device-local medication history until it is scoped to the authenticated account; the Android legacy dose log is device-global.
