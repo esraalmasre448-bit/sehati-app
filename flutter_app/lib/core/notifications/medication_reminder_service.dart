@@ -246,7 +246,10 @@ class MedicationReminderService {
   Map<String,dynamic> data;
   try{data=Map<String,dynamic>.from(jsonDecode(raw) as Map);}catch(_){return;}
   if(isExpired(data['endDate']?.toString())){
-   await cancel(data['id']?.toString()??'');
+   final previousUser=_activeUserId;
+   _activeUserId=(data['ownerUserId']??'').toString();
+   try { await cancel(data['id']?.toString()??''); }
+   finally { _activeUserId=previousUser; }
    return;
   }
   await _recordDose(data,action);
