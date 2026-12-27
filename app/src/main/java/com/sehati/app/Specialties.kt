@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,73 +152,123 @@ fun AllSpecialtiesScreen(
     onPick: (String) -> Unit
 ) {
     var q by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("جميع التخصصات") }
     val nq = norm(q)
-    val shown = if (nq.isEmpty()) SPECIALTIES
-        else SPECIALTIES.filter { norm(it.name).contains(nq) || it.aliases.any { a -> norm(a).contains(nq) } }
+    val commonNames = remember { COMMON_SPECIALTIES.map { it.name }.toSet() }
+    val shown = SPECIALTIES.filter { spec ->
+        val matchesQuery = nq.isEmpty() ||
+            norm(spec.name).contains(nq) ||
+            spec.aliases.any { norm(it).contains(nq) }
+        val matchesFilter = when (selectedFilter) {
+            "جميع التخصصات" -> true
+            "الأكثر طلباً" -> spec.name in commonNames
+            else -> spec.group == selectedFilter
+        }
+        matchesQuery && matchesFilter
+    }
+    val filters = listOf("جميع التخصصات", "الأكثر طلباً") + SPEC_GROUPS
 
     Column(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF020817), Color(0xFF06142A), Color(0xFF020817))))
+        Modifier.fillMaxSize().background(Color(0xFFF8F7FC))
     ) {
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)
+        ) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.Center
             ) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "طريق صحتي",
+                        color = Color(0xFF493078),
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "معاً... نحو صحة أفضل",
+                        color = Color(0xFF777184),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth()
+                    .height(148.dp)
+                    .shadow(5.dp, RoundedCornerShape(26.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF4169E1), Color(0xFF713FC1))
+                        ),
+                        RoundedCornerShape(26.dp)
+                    )
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(
                         "التخصصات الطبية",
-                        color = Color(0xFFF7FAFF),
-                        fontSize = 22.sp,
+                        color = Color.White,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.End
                     )
+                    Spacer(Modifier.height(7.dp))
                     Text(
-                        if (nq.isEmpty()) "اكتشف التخصص المناسب لك" else "${shown.size} نتيجة بحث",
-                        color = Color(0xFF32C9FF),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        "اختر التخصص الذي تحتاجه",
+                        color = Color(0xFFF1EAFE),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.End
                     )
                 }
-                SpecialtyHeroArt(Modifier.width(170.dp).height(112.dp))
+                SpecialtyHeroArt(Modifier.width(118.dp).height(88.dp))
             }
+
+            Spacer(Modifier.height(16.dp))
+
             Row(
                 Modifier.fillMaxWidth()
-                    .height(50.dp)
-                    .background(
-                        Brush.horizontalGradient(listOf(Color(0xFF061329), Color(0xFF10294A), Color(0xFF061329))),
-                        RoundedCornerShape(28.dp)
-                    )
-                    .border(
-                        1.4.dp,
-                        Brush.horizontalGradient(listOf(Color(0xFF246FC0), Color(0xFF72DFFF), Color(0xFF7658D9))),
-                        RoundedCornerShape(28.dp)
-                    )
-                    .padding(horizontal = 14.dp),
+                    .height(56.dp)
+                    .shadow(2.dp, CircleShape)
+                    .background(Color.White, CircleShape)
+                    .border(1.dp, Color(0xFFE5E1EC), CircleShape)
+                    .padding(horizontal = 17.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFFB8D9FF), modifier = Modifier.size(25.dp))
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = "بحث",
+                    tint = Color(0xFF7041B8),
+                    modifier = Modifier.size(25.dp)
+                )
                 Spacer(Modifier.width(10.dp))
                 BasicTextField(
                     value = q,
                     onValueChange = { q = it },
                     singleLine = true,
                     textStyle = TextStyle(
-                        color = Color(0xFFF2F7FF),
-                        fontSize = 15.sp,
+                        color = Color(0xFF302B3B),
+                        fontSize = 16.sp,
                         textAlign = TextAlign.End
                     ),
-                    cursorBrush = SolidColor(Color(0xFF49CFFF)),
+                    cursorBrush = SolidColor(Color(0xFF7041B8)),
                     decorationBox = { innerTextField ->
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                             if (q.isEmpty()) {
                                 Text(
-                                    "ابحث عن تخصص طبي...",
-                                    color = Color(0xFFB7C7DC),
-                                    fontSize = 15.sp,
-                                    textAlign = TextAlign.End
+                                    "البحث عن التخصص ...",
+                                    color = Color(0xFF8C8795),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                             innerTextField()
@@ -226,71 +277,84 @@ fun AllSpecialtiesScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(8.dp))
+
+            Spacer(Modifier.height(14.dp))
+
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+            ) {
+                items(filters) { filter ->
+                    val selected = selectedFilter == filter
+                    Box(
+                        Modifier
+                            .background(
+                                if (selected) Color(0xFF7041BC) else Color.White,
+                                CircleShape
+                            )
+                            .border(
+                                1.dp,
+                                if (selected) Color(0xFF7041BC) else Color(0xFFE5E1EC),
+                                CircleShape
+                            )
+                            .clickable { selectedFilter = filter }
+                            .padding(horizontal = 17.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            filter,
+                            color = if (selected) Color.White else Color(0xFF514B5D),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(13.dp))
+
             if (shown.isEmpty()) {
                 Text(
                     "ما لقينا تخصص بهذا الاسم. جرّب كلمة ثانية",
-                    color = Color(0xFFB8C7DA),
+                    color = Color(0xFF777184),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     textAlign = TextAlign.Center
                 )
             }
+
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(top = 2.dp, bottom = 14.dp)
             ) {
-                val groups = if (nq.isEmpty()) SPEC_GROUPS else listOf("")
-                groups.forEach { g ->
-                    val list = if (nq.isEmpty()) shown.filter { it.group == g } else shown
-                    if (list.isNotEmpty()) {
-                        if (g.isNotEmpty()) item(key = "group_$g") {
-                            Row(
-                                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Box(Modifier.weight(1f).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF4A6DFF), Color(0xFFB44BFF)))))
-                                Text(g, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                                Box(Modifier.width(24.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color(0xFF24CFFF), Color(0xFF8A5CFF))), RoundedCornerShape(4.dp)))
-                            }
+                items(shown.chunked(3)) { row ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        row.forEach { spec ->
+                            SpecTile(spec, Modifier.weight(1f)) { onPick(spec.name) }
                         }
-                        items(list.chunked(3)) { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { s -> SpecTile(s, Modifier.weight(1f)) { onPick(s.name) } }
-                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
-        Column(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier.fillMaxWidth().height(2.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0xFF247CFF), Color(0xFF39DFFF), Color(0xFF8A58FF), Color.Transparent)
-                        )
-                    )
-            )
-            Row(
+
+        Row(
             Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF0B1C35), Color(0xFF061225))),
-                    RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp)
-                )
-                .border(1.dp, Color(0xFF183D66), RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp))
+                .background(Color.White)
                 .navigationBarsPadding()
-                .padding(horizontal = 7.dp, vertical = 7.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SpecialtyNavItem(Icons.Filled.MedicalServices, "التخصصات", false, Modifier.weight(1f)) { }
-            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", true, Modifier.weight(1f), onBack)
-            SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
             SpecialtyNavItem(Icons.Filled.Person, "حسابي", false, Modifier.weight(1f), onProfile)
-            }
+            SpecialtyNavItem(Icons.Filled.CalendarMonth, "مواعيدي", false, Modifier.weight(1f), onAppointments)
+            SpecialtyNavItem(Icons.Filled.Home, "الرئيسية", false, Modifier.weight(1f), onBack)
+            SpecialtyNavItem(Icons.Filled.GridView, "التخصصات", true, Modifier.weight(1f)) { }
         }
     }
 }
@@ -311,12 +375,12 @@ private fun SpecialtyNavItem(
         Icon(
             icon,
             contentDescription = label,
-            tint = if (selected) Color(0xFF34CFFF) else Color(0xFFB6C7DB),
+            tint = if (selected) Color(0xFF7041BC) else Color(0xFF96919F),
             modifier = Modifier.size(27.dp)
         )
         Text(
             label,
-            color = if (selected) Color(0xFF35CFFF) else Color(0xFFD4DFEF),
+            color = if (selected) Color(0xFF7041BC) else Color(0xFF96919F),
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
         )
@@ -325,66 +389,39 @@ private fun SpecialtyNavItem(
 
 @Composable
 fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.padding(vertical = 3.dp).clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(0.dp)
+    Row(
+        modifier
+            .height(72.dp)
+            .shadow(3.dp, RoundedCornerShape(19.dp))
+            .background(Color.White, RoundedCornerShape(19.dp))
+            .border(1.dp, Color(0xFFECE9F1), RoundedCornerShape(19.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        SpecImage(s, 46.dp)
+        Spacer(Modifier.width(2.dp))
+        Text(
+            s.name,
+            modifier = Modifier.weight(1f),
+            color = Color(0xFF332E3B),
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End,
+            maxLines = 2
+        )
+        Spacer(Modifier.width(2.dp))
         Box(
-            Modifier.fillMaxWidth()
-                .aspectRatio(1.32f)
-                .shadow(
-                    elevation = 11.dp,
-                    shape = RoundedCornerShape(20.dp),
-                    ambientColor = Color(0xFF168EFF),
-                    spotColor = Color(0xFF8A4DFF)
-                )
-                .background(
-                    Brush.linearGradient(listOf(Color(0xFF102B4A), Color(0xFF061329), Color(0xFF101A3B))),
-                    RoundedCornerShape(20.dp)
-                )
-                .border(
-                    1.5.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF66E8FF), Color(0xFF267EFF), Color(0xFFB45DFF), Color(0xFF66E8FF))),
-                    RoundedCornerShape(20.dp)
-                ),
+            Modifier.size(21.dp).background(Color(0xFF7041BC), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                Modifier.fillMaxSize().padding(2.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(Color(0x7742BFFF), Color(0x332D4D91), Color(0x00152D58))
-                        ),
-                        RoundedCornerShape(17.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                SpecImage(s, 88.dp)
-            }
-        }
-        Box(
-            Modifier.fillMaxWidth().offset(y = (-1).dp)
-                .background(
-                    Brush.horizontalGradient(listOf(Color(0xFF07172D), Color(0xFF15385E), Color(0xFF07172D))),
-                    RoundedCornerShape(bottomStart = 17.dp, bottomEnd = 17.dp, topStart = 9.dp, topEnd = 9.dp)
-                )
-                .border(
-                    1.dp,
-                    Brush.horizontalGradient(listOf(Color(0xFF246DB5), Color(0xFF70CFFF), Color(0xFF246DB5))),
-                    RoundedCornerShape(bottomStart = 17.dp, bottomEnd = 17.dp, topStart = 9.dp, topEnd = 9.dp)
-                )
-                .padding(horizontal = 2.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                s.name,
-                color = Color(0xFFF7FAFF),
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = "اختيار ${s.name}",
+                tint = Color.White,
+                modifier = Modifier.size(17.dp)
             )
         }
     }
