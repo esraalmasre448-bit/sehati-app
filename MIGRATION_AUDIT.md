@@ -73,6 +73,12 @@ Audit rule: a Flutter screen or route is marked **جزئي** unless its complete
 8. **iOS:** Flutter iOS foundation check passed on commit 462c6f5. No signed IPA/TestFlight installation is evidenced; native background location/push and real-device validation remain pending.
 9. **Upgrade compatibility:** Android workflow preserves `applicationId=com.sehati.app`, restores the fixed signing key from the existing secrets, sets `versionCode=GITHUB_RUN_NUMBER`, and now sets the installed display name to `طريق صحتي`. Final signature continuity and APK installation over the old app must still be verified from the successful release artifact/device install.
 
+## Android signed-release geofencing parity correction (2026-12-27)
+
+- Found a runner-generation mismatch: the Android check workflow copied WorkplaceGeofenceManager.kt and WorkplaceGeofenceAuthStore.kt, installed the com.sehati.app/workplace_geofences method channel, and added the Play Services Location dependency; the signed-release workflow had manifest declarations for geofence receivers but omitted the native source files, method channel, and dependency.
+- Updated the signed-release generator to copy both native Kotlin sources, retain Android Keystore AES-GCM credential storage, install sync / refreshCredentials / clear channel methods, require the background-location manifest contract, and add play-services-location.
+- This closes a build-pipeline parity defect only. It does not prove Android background geofence delivery, Always-location permission UX, reboot restoration, or OEM battery behavior on a physical device.
+
 ## Medication alarm implementation update (2026-12-23)
 
 - Verified the declared dependency is `flutter_local_notifications: ^17.2.4`; the 17.2.4 changelog contains a macOS-only change. The Android medication expiry gap was in the app's use of a daily repeating schedule, not a plugin feature added in that release.
