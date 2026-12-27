@@ -1,10 +1,44 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/api/api_client.dart';
 
 /// Privacy information for the centralized API version of Tareeq Sehati.
 /// This page intentionally avoids promising storage, deletion or sharing behavior
 /// that has not been verified in the deployed service.
-class PrivacyPage extends StatelessWidget {
+class PrivacyPage extends StatefulWidget {
   const PrivacyPage({super.key});
+
+  @override
+  State<PrivacyPage> createState() => _PrivacyPageState();
+}
+
+class _PrivacyPageState extends State<PrivacyPage> {
+  final ApiClient _api = ApiClient();
+  bool _exporting = false;
+
+  @override
+  void dispose() { _api.close(); super.dispose(); }
+
+  Future<void> _exportData() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final data = await _api.get('/api/v1/patients/me/export');
+      await Clipboard.setData(ClipboardData(text: const JsonEncoder.withIndent('  ').convert(data)));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم نسخ نسخة بياناتك إلى الحافظة. احفظها في مكان آمن.'),
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر تصدير البيانات: $error'),
+      ));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   static const sections = <(String, String)>[
     ('البيانات التي قد تعالجها الخدمة',
@@ -42,6 +76,25 @@ class PrivacyPage extends StatelessWidget {
         const SizedBox(height: 8),
         const Text('ملخص واضح لكيفية تعامل طريق صحتي مع المعلومات. هذه صفحة توضيحية داخل التطبيق وليست بديلاً عن سياسة قانونية معتمدة.',
           textAlign: TextAlign.center),
+        const SizedBox(height: 18),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 6),
+              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الثنائية.'),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _exporting ? null : _exportData,
+                icon: _exporting
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.download_outlined),
+                label: Text(_exporting ? 'جارٍ تجهيز النسخة...' : 'تصدير بياناتي ونسخها'),
+              ),
+            ]),
+          ),
+        ),
         const SizedBox(height: 18),
         for (final section in sections)
           Card(
