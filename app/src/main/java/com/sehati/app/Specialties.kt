@@ -375,12 +375,12 @@ private fun SpecialtyNavItem(
         Icon(
             icon,
             contentDescription = label,
-            tint = if (selected) Color(0xFF34CFFF) else Color(0xFFB6C7DB),
+            tint = if (selected) Color(0xFF7041BC) else Color(0xFF96919F),
             modifier = Modifier.size(27.dp)
         )
         Text(
             label,
-            color = if (selected) Color(0xFF35CFFF) else Color(0xFFD4DFEF),
+            color = if (selected) Color(0xFF7041BC) else Color(0xFF96919F),
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
         )
@@ -396,32 +396,32 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
             .background(Color.White, RoundedCornerShape(19.dp))
             .border(1.dp, Color(0xFFECE9F1), RoundedCornerShape(19.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 7.dp),
+            .padding(horizontal = 5.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        SpecImage(s, 53.dp)
-        Spacer(Modifier.width(3.dp))
+        SpecImage(s, 32.dp)
+        Spacer(Modifier.width(2.dp))
         Text(
             s.name,
             modifier = Modifier.weight(1f),
             color = Color(0xFF332E3B),
-            fontSize = 12.sp,
-            lineHeight = 14.sp,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.End,
             maxLines = 2
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(2.dp))
         Box(
-            Modifier.size(29.dp).background(Color(0xFF7041BC), CircleShape),
+            Modifier.size(21.dp).background(Color(0xFF7041BC), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Filled.ChevronRight,
                 contentDescription = "اختيار ${s.name}",
                 tint = Color.White,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(17.dp)
             )
         }
     }
