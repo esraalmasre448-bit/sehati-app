@@ -10,6 +10,6 @@ void main() {
     expect(find.text('خصوصيتك مهمة'), findsOneWidget);
     expect(find.textContaining('Firebase'), findsNothing);
     expect(find.text('نسخة من بياناتك'), findsOneWidget);
-    expect(find.text('تصدير بياناتي ونسخها'), findsOneWidget);
+    expect(find.text('تصدير بياناتي وحفظ ملف JSON'), findsOneWidget);
   });
 }
