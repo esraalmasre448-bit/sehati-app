@@ -5,13 +5,12 @@ import '../doctor/doctor_workdays.dart';
 import 'doctor_avatar.dart';
 
 class AppointmentBookingPage extends StatefulWidget {
-  const AppointmentBookingPage({super.key, required this.doctor, this.apiClient});
+  const AppointmentBookingPage({super.key, required this.doctor});
   final Map<String, dynamic> doctor;
-  final ApiClient? apiClient;
   @override State<AppointmentBookingPage> createState()=>_AppointmentBookingPageState();
 }
 class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
-  late final ApiClient api;
+  final ApiClient api=ApiClient();
   List<DateTime> availableDays=[];
   DateTime selected=DateTime.now();
   List<Map<String,dynamic>> branches=[];
@@ -22,7 +21,7 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
   String visitType='CONSULTATION';
   List<Map<String,dynamic>> familyMembers=[];
   String? selectedFamilyMemberId;
-  @override void initState(){super.initState();api=widget.apiClient??ApiClient();availableDays=nextDoctorWorkDays(widget.doctor['workDays']);if(availableDays.isNotEmpty)selected=availableDays.first;_loadFamilyMembers();_loadBranches();}
+  @override void initState(){super.initState();availableDays=nextDoctorWorkDays(widget.doctor['workDays']);if(availableDays.isNotEmpty)selected=availableDays.first;_loadFamilyMembers();_loadBranches();}
   Future<void> _loadBranches()async{
     try{
       final r=await api.get('/api/v1/doctors/${(widget.doctor['uid']??widget.doctor['id']??'').toString()}/branches');
@@ -50,7 +49,7 @@ class _AppointmentBookingPageState extends State<AppointmentBookingPage>{
     if(availableDays.isNotEmpty&&!availableDays.any((d)=>d.year==selected.year&&d.month==selected.month&&d.day==selected.day))selected=availableDays.first;
   }
   Future<void> _loadFamilyMembers() async {try{final r=await api.get('/api/v1/family-members');final rows=r['items'];if(mounted)setState(()=>familyMembers=rows is List?rows.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():[]);}catch(_){}}
-  @override void dispose(){note.dispose();if(widget.apiClient==null)api.close();super.dispose();}
+  @override void dispose(){note.dispose();api.close();super.dispose();}
   Future<void> book() async{
     final doctorId=(widget.doctor['uid']??widget.doctor['id']??'').toString();
     if(doctorId.isEmpty){setState(()=>result='معرّف الطبيب غير صالح.');return;}
