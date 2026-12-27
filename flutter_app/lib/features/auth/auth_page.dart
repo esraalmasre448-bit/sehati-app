@@ -105,7 +105,7 @@ class _AuthPageState extends State<AuthPage> {
         builder: (dialogContext, setDialogState) => AlertDialog(
           title: const Text('تأكيد البريد الإلكتروني'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('أدخل رمز التحقق المكوّن من 6 أرقام الذي أرسلناه إلى ${email.text.trim()}.'),
+            Text('أدخل رمز التحقق المكوّن من 6 أرقام الذي أرسلناه إلى ' + email.text.trim() + '.'),
             const SizedBox(height: 12),
             TextField(controller: code, keyboardType: TextInputType.number,
               maxLength: 6, decoration: const InputDecoration(labelText: 'رمز التحقق')),
@@ -128,7 +128,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             FilledButton(
               onPressed: dialogBusy ? null : () async {
-                if (!RegExp(r'^\d{6}
+                if (!RegExp('^[0-9]{6}
     final address=email.text.trim();
     if(address.isEmpty||!address.contains('@')){setState(()=>message='اكتب بريدك الإلكتروني الصحيح أولاً.');return;}
     if(!ApiConfig.isConfigured){setState(()=>message='خادم طريق صحتي غير مربوط حالياً.');return;}
