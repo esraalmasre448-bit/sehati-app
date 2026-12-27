@@ -201,6 +201,8 @@ jobs:
               )
           if 'coreLibraryDesugaring(' not in source:
               source += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          if "com.google.android.gms:play-services-location" not in source:
+              source += '\n\ndependencies {\n    implementation("com.google.android.gms:play-services-location:21.3.0")\n}\n'
           app_gradle.write_text(source)
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
@@ -333,6 +335,13 @@ jobs:
               'android.intent.action.TIMEZONE_CHANGED',
               'android.intent.action.TIMEZONE_OFFSET_CHANGED',
               'android.intent.action.DATE_CHANGED',
+              'android.permission.ACCESS_FINE_LOCATION',
+              'android.permission.ACCESS_COARSE_LOCATION',
+              'android.permission.ACCESS_BACKGROUND_LOCATION',
+              'com.sehati.app.WorkplaceGeofenceReceiver',
+              'com.sehati.app.WorkplaceGeofenceBootReceiver',
+              'android.intent.action.BOOT_COMPLETED',
+              'android.intent.action.MY_PACKAGE_REPLACED',
           )
           missing = [entry for entry in required_manifest_entries if entry not in text]
           if missing:
@@ -367,6 +376,19 @@ jobs:
               raise SystemExit("Native medication alarm scheduler source is missing.")
           native_target.parent.mkdir(parents=True, exist_ok=True)
           native_target.write_text(native_source.read_text())
+          workplace_source = Path("tool/android_native/WorkplaceGeofenceManager.kt")
+          workplace_target = Path("android/app/src/main/kotlin/com/sehati/app/WorkplaceGeofenceManager.kt")
+          if not workplace_source.is_file():
+              raise SystemExit("Native workplace geofence source is missing.")
+          workplace_target.write_text(workplace_source.read_text())
+          workplace_auth_source = Path("tool/android_native/WorkplaceGeofenceAuthStore.kt")
+          workplace_auth_target = Path("android/app/src/main/kotlin/com/sehati/app/WorkplaceGeofenceAuthStore.kt")
+          if not workplace_auth_source.is_file():
+              raise SystemExit("Native workplace geofence credential store is missing.")
+          workplace_auth_code = workplace_auth_source.read_text()
+          if "AES/GCM/NoPadding" not in workplace_auth_code or "AndroidKeyStore" not in workplace_auth_code:
+              raise SystemExit("Workplace geofence credentials must remain encrypted with Android Keystore.")
+          workplace_auth_target.write_text(workplace_auth_code)
           activity_source = main_activity.read_text()
           activity_source = activity_source.replace(
               "import io.flutter.embedding.android.FlutterFragmentActivity",
@@ -411,9 +433,38 @@ jobs:
                               result.error("native_alarm_error", error.message, null)
                           }
                       }
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sehati.app/workplace_geofences")
+                      .setMethodCallHandler { call, result ->
+                          try {
+                              when (call.method) {
+                                  "sync" -> {
+                                      val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing workplace configuration")
+                                      WorkplaceGeofenceManager.sync(this, args) { registered ->
+                                          result.success(registered)
+                                      }
+                                  }
+                                  "refreshCredentials" -> {
+                                      val args = call.arguments as? Map<*, *> ?: throw IllegalArgumentException("Missing refreshed credentials")
+                                      WorkplaceGeofenceManager.updateCredentials(this, args)
+                                      result.success(true)
+                                  }
+                                  "clear" -> {
+                                      WorkplaceGeofenceManager.clear(this)
+                                      result.success(true)
+                                  }
+                                  else -> result.notImplemented()
+                              }
+                          } catch (error: SecurityException) {
+                              result.error("workplace_permission", error.message, null)
+                          } catch (error: Exception) {
+                              result.error("workplace_geofence_error", error.message, null)
+                          }
+                      }
               }
           }"""
           )
+          if "com.sehati.app/workplace_geofences" not in activity_source:
+              raise SystemExit("Native workplace geofence method channel was not installed.")
           if "com.sehati.app/medication_alarms" not in activity_source:
               raise SystemExit("Native medication alarm method channel was not installed.")
           main_activity.write_text(activity_source)
