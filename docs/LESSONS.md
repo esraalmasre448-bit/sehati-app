@@ -87,3 +87,7 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Root cause: manifest insertion was guarded only by the presence of `ScheduledNotificationReceiver`. When Flutter/plugin-generated manifest already contained that one receiver, the workflow skipped the entire receiver block, leaving app medication receivers/audio service and related manifest declarations absent; the required-entry validation then stopped the release.
 - Fix: add each required permission and Android component independently by its fully-qualified `android:name`, preserving existing declarations while adding only missing ones. Include the background-location permission required by the Always-location workflow.
 - Preventive rule: never use one component as a proxy for a group of manifest declarations. Make manifest generation idempotent per permission/component and validate every required entry after insertion; keep the release manifest contract aligned with the Android check workflow.
+
+## Clinic branch directions
+- Treat clinic `mapUrl` / `map_url` as untrusted input: allow only HTTP(S) URLs with a dotted host, reject executable/unsupported schemes, then fall back to valid latitude/longitude, then address plus city. Reject zero/invalid/out-of-range coordinates rather than directing to an arbitrary location.
+- Catch external map-app launch exceptions and surface the same user-facing failure state as a `false` launch result. Unit-test precedence and each fallback.
