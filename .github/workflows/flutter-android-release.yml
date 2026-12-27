@@ -908,7 +908,7 @@ jobs:
             echo "::error::Configured signing fingerprint does not match the project-approved production certificate."
             exit 1
           fi
-                    echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
+          echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
           echo "Current signing certificate SHA-256: $CURRENT_CERT"
           if [ "$CURRENT_CERT" != "$EXPECTED_CERT" ] || [ "$PREVIOUS_CERT" != "$EXPECTED_CERT" ]; then
             echo "::error::APK signing certificate does not match the restored production keystore."
