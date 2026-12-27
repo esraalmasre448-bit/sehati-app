@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - migration/ios-flutter-bootstrap
+      - migration/email-verification-flow
     paths:
       - ".github/workflows/**"
       - "server/**"
