@@ -5,6 +5,7 @@ on:
       - main
       - migration/ios-flutter-bootstrap
       - migration/email-verification-flow
+      - migration/patient-completion-batch
     paths:
       - ".github/workflows/**"
       - "server/**"
