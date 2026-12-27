@@ -57,17 +57,23 @@ jobs:
             sleep 2
           done
           curl -fsS http://localhost:8080/healthz
-          RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          REGISTER_STATUS=$(curl -sS -o /tmp/register-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          test "$REGISTER_STATUS" = "202" || { cat /tmp/register-response.json; exit 1; }
+          RESPONSE=$(cat /tmp/register-response.json)
           CODE=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).testCode")
           UNVERIFIED_STATUS=$(curl -sS -o /tmp/unverified-login.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"ci-patient@example.test","password":"TestPassword123!"}')
           test "$UNVERIFIED_STATUS" = "403"
           grep -q 'EMAIL_NOT_VERIFIED' /tmp/unverified-login.json
-          RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/verify-email -H 'Content-Type: application/json' -d "{\"email\":\"ci-patient@example.test\",\"code\":\"$CODE\"}")
+          VERIFY_STATUS=$(curl -sS -o /tmp/verify-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/verify-email -H 'Content-Type: application/json' -d "{\"email\":\"ci-patient@example.test\",\"code\":\"$CODE\"}")
+          test "$VERIFY_STATUS" = "200" || { cat /tmp/verify-response.json; exit 1; }
+          RESPONSE=$(cat /tmp/verify-response.json)
           PATIENT_ID=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           TOKEN=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           REFRESH=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           test -n "$TOKEN"
-          ROTATED=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          REFRESH_STATUS=$(curl -sS -o /tmp/refresh-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          test "$REFRESH_STATUS" = "200" || { cat /tmp/refresh-response.json; exit 1; }
+          ROTATED=$(cat /tmp/refresh-response.json)
           TOKEN=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           REFRESH=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
