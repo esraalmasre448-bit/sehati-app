@@ -559,7 +559,7 @@ jobs:
           request GET /api/v1/patients/me/export "$PATIENT_TOKEN" ""
           expect 200 "patient exports complete account and health data"
           echo "$RESPONSE" | jq -e --arg patient "$PATIENT_ID" --arg family "$FAMILY_MEMBER_ID" --arg doctor "$DOCTOR_ID" --arg appointment "$FAMILY_APPOINTMENT_ID" '
-            .schemaVersion == 1 and .account.id == $patient and
+            .schemaVersion == 1 and .account.id == $patient and (.account | has("password_hash") | not) and all(.medicalFiles[]; (has("storage_key") | not)) and
             (.patientProfile.city == null or (.patientProfile | type == "object")) and
             any(.healthProfiles[]; .allergies == "Patient CI allergy") and
             any(.familyMembers[]; .id == $family and .name == "CI Family Member Updated") and
