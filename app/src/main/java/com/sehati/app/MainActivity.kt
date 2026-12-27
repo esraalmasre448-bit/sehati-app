@@ -23,7 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.scale
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -81,7 +81,7 @@ private val Muted: Color get() = BMuted
 private val auth get() = FirebaseAuth.getInstance()
 private val db get() = FirebaseFirestore.getInstance()
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     var pendingConversationId by mutableStateOf<String?>(null)
 
     override fun onStart() {
@@ -177,13 +177,13 @@ fun App() {
     var locked by remember { mutableStateOf(AppLockStore.enabled(ctx) && auth.currentUser != null) }
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        var away = 0L
-        val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_STOP) away = System.currentTimeMillis()
-            if (e == Lifecycle.Event.ON_START && away != 0L) {
-                if (AppLockStore.enabled(ctx) && auth.currentUser != null &&
-                    System.currentTimeMillis() - away > 30_000L
-                ) locked = true
+        val obs = LifecycleEventObserver { _, event ->
+            // Match Flutter's fail-closed lifecycle policy: cover protected UI as soon
+            // as the activity is paused/stopped, not only after a 30-second grace period.
+            if ((event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) &&
+                AppLockStore.enabled(ctx) && auth.currentUser != null
+            ) {
+                locked = true
             }
         }
         owner.lifecycle.addObserver(obs)
