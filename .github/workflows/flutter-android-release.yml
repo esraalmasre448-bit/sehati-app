@@ -137,6 +137,41 @@ jobs:
           gradle.write_text(source)
           app_gradle = root / "app/build.gradle.kts"
           source = app_gradle.read_text()
+          # UnifiedPush and another Android dependency bring the same Tink classes
+          # through different Maven coordinates (tink and tink-android). Resolve both
+          # to the current Android artifact to prevent release duplicate-class failures.
+          if 'substitute(module("com.google.crypto.tink:tink"))' not in source:
+              plugins_match = re.search(r"(?m)^plugins\\s*\\{", source)
+              if not plugins_match:
+                  raise SystemExit("Could not locate plugins block for Tink dependency alignment.")
+              plugins_open = source.find("{", plugins_match.start())
+              depth = 0
+              plugins_end = None
+              for index in range(plugins_open, len(source)):
+                  if source[index] == "{":
+                      depth += 1
+                  elif source[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          plugins_end = index + 1
+                          break
+              if plugins_end is None:
+                  raise SystemExit("Could not find the end of the generated plugins block.")
+              tink_resolution = """
+          
+          configurations.configureEach {
+              val tink = "com.google.crypto.tink:tink-android:1.24.0"
+              resolutionStrategy {
+                  force(tink)
+                  dependencySubstitution {
+                      substitute(module("com.google.crypto.tink:tink")).using(module(tink))
+                  }
+              }
+          }
+          """
+              source = source[:plugins_end] + tink_resolution + source[plugins_end:]
+          source = re.sub(r'namespace\\s*=\\s*"[^"]+"', 'namespace = "com.sehati.app"', source, count=1)
+          source = re.sub(r'applicationId\\s*=\\s*"[^"]+"', 'applicationId = "com.sehati.app"', source, count=1)
           source = re.sub(r'namespace\s*=\s*"[^"]+"', 'namespace = "com.sehati.app"', source, count=1)
           source = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.sehati.app"', source, count=1)
           # Always configure the dedicated production signing identity explicitly.
@@ -626,6 +661,11 @@ jobs:
           FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           echo "Signing certificate SHA-256: $FP"
           [[ "$FP" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
+          EXPECTED_FP="1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af"
+          if [ "$FP" != "$EXPECTED_FP" ]; then
+            echo "::error::Production signing certificate does not match the approved upgrade key; refusing to build an incompatible APK."
+            exit 1
+          fi
           echo "SEHATI_SIGNING_CERT_SHA256=$FP" >> "$GITHUB_ENV"
           echo KEYSTORE_RESTORE_OK
       - name: Set up Gradle dependency cache
