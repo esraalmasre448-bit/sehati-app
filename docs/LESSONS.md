@@ -91,3 +91,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Keep verification-code disclosure strictly inside isolated CI test mode. Never return verification codes in production responses.
 - Preserve verified status for accounts that existed before enforcement; new accounts remain unverified until confirmation.
 - Test the unverified-login denial, successful verification, and refresh-token rotation after verification.
+
+
+## Patient data export
+- Export only records owned by the authenticated patient; enforce the patient role at the API boundary and query every table by the authenticated user ID.
+- Generate exports from a read-only repeatable-read transaction so related health, appointment and message data comes from one consistent snapshot.
+- Exclude storage object keys and credentials from exports. Include medical-file metadata only and state clearly that binary files are downloaded separately.
+- Mark export responses private and non-cacheable. Treat copied exports as sensitive health data and warn the user to store them securely.
