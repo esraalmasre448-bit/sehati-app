@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { pool, query } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth);
@@ -267,7 +267,7 @@ router.delete('/medication-plans/:id', requireRole('patient'), async(req,res,nex
   catch(e){next(e);}
 });
 router.get('/patients/me/export', requireRole('patient'), async(req,res,next)=>{
-  const client = await (await import('../db.js')).pool.connect();
+  const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const user = await client.query(`SELECT id,full_name AS name,email,phone,created_at AS "createdAt"
