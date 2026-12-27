@@ -325,14 +325,15 @@ object MedicationAlarmScheduler {
         val time = intent.getStringExtra("time").orEmpty()
         val ownerUserId = intent.getStringExtra("ownerUserId").orEmpty()
         if (action == ACTION_TAKEN || action == ACTION_SNOOZE) {
-            val label = if (action == ACTION_TAKEN) "تم تناول الجرعة" else "تم تأجيل الجرعة"
+            val raw = preferences(context).getString(id, null)
+            val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
+            if (plan?.optString("ownerUserId") != ownerUserId) return
+            val actionKey = if (action == ACTION_TAKEN) "taken" else "snooze"
             val logs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
-            logs.edit().putString(System.currentTimeMillis().toString(), "$label|$medicine|$dose|$time|$ownerUserId").apply()
+            logs.edit().putString(System.currentTimeMillis().toString(), "$actionKey|$medicine|$dose|$time|$ownerUserId").apply()
             if (action == ACTION_SNOOZE) {
-                val raw = preferences(context).getString(id, null)
-                val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
-                val endDate = plan?.optString("endDate").orEmpty()
-                if (plan?.optBoolean("active") == true && !isExpired(endDate)) {
+                val endDate = plan.optString("endDate")
+                if (plan.optBoolean("active") && !isExpired(endDate)) {
                     scheduleOne(context, id, medicine, dose, time, endDate, true, System.currentTimeMillis() + 10 * 60 * 1000L, ownerUserId)
                 }
             }
