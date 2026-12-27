@@ -429,8 +429,10 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun SpecialtyHeroArt(modifier: Modifier = Modifier) {
+    // Keep this header illustration vector-backed: it must not depend on a JPEG
+    // being decoded as BitmapDrawable at runtime.
     Image(
-        painter = painterResource(id = R.drawable.sehati_specialties_hero),
+        painter = painterResource(id = R.drawable.specialties_hero),
         contentDescription = "قلب طبي مضيء مع سماعة",
         modifier = modifier,
         contentScale = ContentScale.Fit
