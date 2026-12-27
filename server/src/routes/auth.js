@@ -26,7 +26,7 @@ async function issueEmailVerification(userId,email){
  const code=String(randomInt(100000,1000000));
  const inserted=await query("INSERT INTO sehati.email_verification_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval '15 minutes') RETURNING id",[userId,sha256(code)]);
  try{await sendEmailVerificationCode(email,code);}
- catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);throw error;}
+ catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);if(error.message!=='EMAIL_PROVIDER_NOT_CONFIGURED')throw Object.assign(new Error('EMAIL_DELIVERY_FAILED'),{cause:error});throw error;}
 }
 router.post('/register',async(req,res,next)=>{
  const client=await pool.connect();
@@ -55,6 +55,7 @@ router.post('/register',async(req,res,next)=>{
    if(error.code==='EMAIL_CODE_COOLDOWN')return res.status(429).json({error:error.code,message:'انتظر دقيقة قبل طلب رمز جديد.'});
    if(error.code==='EMAIL_CODE_RATE_LIMIT')return res.status(429).json({error:error.code,message:'وصلت إلى الحد اليومي لإرسال رموز التحقق.'});
    if(error.message==='EMAIL_PROVIDER_NOT_CONFIGURED')return res.status(503).json({error:'EMAIL_PROVIDER_NOT_CONFIGURED',message:'الحساب أُنشئ، لكن خدمة البريد غير مهيأة. يمكنك طلب الرمز لاحقاً.'});
+   if(error.message==='EMAIL_DELIVERY_FAILED')return res.status(503).json({error:'EMAIL_DELIVERY_FAILED',message:'الحساب أُنشئ لكن تعذر إرسال رسالة التحقق. أعد المحاولة بعد قليل.'});
    throw error;
   }
  }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return res.status(409).json({error:'ACCOUNT_EXISTS',message:'البريد أو رقم الهاتف مستخدم مسبقاً.'});next(e);}
@@ -72,6 +73,7 @@ router.post('/request-email-verification',async(req,res,next)=>{
   if(e.code==='EMAIL_CODE_COOLDOWN')return res.status(429).json({error:e.code,message:'انتظر دقيقة قبل طلب رمز جديد.'});
   if(e.code==='EMAIL_CODE_RATE_LIMIT')return res.status(429).json({error:e.code,message:'وصلت إلى الحد اليومي لإرسال رموز التحقق.'});
   if(e.message==='EMAIL_PROVIDER_NOT_CONFIGURED')return res.status(503).json({error:e.message,message:'خدمة البريد غير مهيأة على السيرفر حالياً.'});
+  if(e.message==='EMAIL_DELIVERY_FAILED')return res.status(503).json({error:e.message,message:'تعذر إرسال رسالة التحقق. أعد المحاولة بعد قليل.'});
   next(e);
  }
 });
