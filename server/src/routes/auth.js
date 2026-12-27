@@ -24,10 +24,9 @@ async function issueEmailVerification(userId,email){
  if(latest&&Date.now()-new Date(latest).getTime()<60000)throw Object.assign(new Error('EMAIL_CODE_COOLDOWN'),{code:'EMAIL_CODE_COOLDOWN'});
  if(total>=5)throw Object.assign(new Error('EMAIL_CODE_RATE_LIMIT'),{code:'EMAIL_CODE_RATE_LIMIT'});
  const code=String(randomInt(100000,1000000));
- await query('DELETE FROM sehati.email_verification_codes WHERE user_id=$1',[userId]);
- await query("INSERT INTO sehati.email_verification_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval '15 minutes')",[userId,sha256(code)]);
+ const inserted=await query("INSERT INTO sehati.email_verification_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval '15 minutes') RETURNING id",[userId,sha256(code)]);
  try{await sendEmailVerificationCode(email,code);}
- catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE user_id=$1',[userId]);throw error;}
+ catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);throw error;}
 }
 router.post('/register',async(req,res,next)=>{
  const client=await pool.connect();
@@ -82,7 +81,7 @@ router.post('/verify-email',async(req,res,next)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
-  const found=await client.query(`SELECT c.id,c.user_id,c.code_hash,c.expires_at,c.attempts,u.full_name,u.email,u.phone,u.role,u.is_active,dp.provider_type
+  const found=await client.query(`SELECT c.id,c.user_id,c.code_hash,c.expires_at,c.attempts,u.full_name,u.email,u.phone,u.role,u.is_active,u.email_verified_at,dp.provider_type
    FROM sehati.email_verification_codes c JOIN sehati.users u ON u.id=c.user_id
    LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
    WHERE u.email=$1 AND u.is_active=true AND u.email_verified_at IS NULL AND c.expires_at>now() AND c.attempts<5
@@ -121,7 +120,7 @@ router.post('/refresh',async(req,res,next)=>{
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
   const row=found.rows[0];
   if(row.revoked_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=$1',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_REUSE_DETECTED',message:'تم إنهاء الجلسة لأسباب أمنية. سجّل الدخول مجدداً.'});}
-  if(new Date(row.expires_at)<=new Date()||!row.is_active){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
+  if(new Date(row.expires_at)<=new Date()||!row.is_active||!row.email_verified_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
   await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE id=$1',[row.refresh_id]);
   const refreshToken=randomBytes(48).toString('base64url'),expiresAt=refreshExpiry();
   await client.query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[row.user_id,sha256(refreshToken),row.family_id,expiresAt]);
