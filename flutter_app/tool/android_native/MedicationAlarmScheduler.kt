@@ -300,23 +300,6 @@ object MedicationAlarmScheduler {
         }
     }
 
-    fun clearUserData(context: Context, ownerUserId: String) {
-        if (ownerUserId.isBlank()) return
-        val ownedPlanIds = preferences(context).all.entries.mapNotNull { entry ->
-            val raw = entry.value as? String ?: return@mapNotNull null
-            val plan = runCatching { JSONObject(raw) }.getOrNull() ?: return@mapNotNull null
-            entry.key.takeIf { plan.optString("ownerUserId") == ownerUserId }
-        }
-        ownedPlanIds.forEach { cancel(context, it) }
-        val logs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
-        val editor = logs.edit()
-        logs.all.forEach { (timestamp, raw) ->
-            val owner = (raw as? String)?.split("|")?.getOrNull(4).orEmpty()
-            if (owner == ownerUserId) editor.remove(timestamp)
-        }
-        editor.apply()
-    }
-
     fun doseLog(context: Context, ownerUserId: String): List<Map<String, String>> {
         if (ownerUserId.isBlank()) return emptyList()
         migrateLegacyDoseLog(context)
