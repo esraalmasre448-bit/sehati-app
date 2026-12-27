@@ -2,13 +2,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/api/api_client.dart';
 
 /// Privacy information for the centralized API version of Tareeq Sehati.
 /// This page intentionally avoids promising storage, deletion or sharing behavior
 /// that has not been verified in the deployed service.
 class PrivacyPage extends StatefulWidget {
-  const PrivacyPage({super.key});
+  const PrivacyPage({super.key, required this.userId});
+  final String userId;
 
   @override
   State<PrivacyPage> createState() => _PrivacyPageState();
@@ -16,6 +18,7 @@ class PrivacyPage extends StatefulWidget {
 
 class _PrivacyPageState extends State<PrivacyPage> {
   final ApiClient _api = ApiClient();
+  static const FlutterSecureStorage _localStorage = FlutterSecureStorage();
   bool _exporting = false;
 
   @override
@@ -26,6 +29,26 @@ class _PrivacyPageState extends State<PrivacyPage> {
     setState(() => _exporting = true);
     try {
       final data = await _api.get('/api/v1/patients/me/export');
+      // These drafts are stored locally and are deliberately scoped to the
+      // authenticated account ID before being added to its export.
+      const summaryFields = ['symptoms', 'duration', 'medicines', 'allergies', 'questions', 'notes'];
+      const preparationTasks = ['old_reports', 'medicines', 'allergies', 'questions', 'documents', 'time'];
+      final visitDraft = <String, String>{};
+      final preparation = <String, bool>{};
+      if (widget.userId.isNotEmpty) {
+        for (final field in summaryFields) {
+          visitDraft[field] = await _localStorage.read(
+                key: 'visit_summary_${widget.userId}_$field',
+              ) ?? '';
+        }
+        for (final task in preparationTasks) {
+          preparation[task] = await _localStorage.read(
+                key: 'visit_${widget.userId}_$task',
+              ) == 'true';
+        }
+      }
+      data['deviceLocalVisitSummaryDraft'] = visitDraft;
+      data['deviceLocalVisitPreparationChecklist'] = preparation;
       final bytes = Uint8List.fromList(
         utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
       );
@@ -95,7 +118,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 6),
-              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الطبية الثنائية أو سجل الجرعات المحلي المحفوظ على الجهاز.'),
+              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. تتضمن المسودات وقائمة الاستعداد للزيارة المحفوظة لهذا الحساب على الجهاز، ولا تتضمن محتوى الملفات الطبية الثنائية أو سجل الجرعات المحلي.'),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _exporting ? null : _exportData,
