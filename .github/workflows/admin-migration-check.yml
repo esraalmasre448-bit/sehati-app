@@ -568,7 +568,7 @@ jobs:
             any(.familyMembers[]; .id == $family and .name == "CI Family Member Updated") and
             any(.appointments[]; .id == $appointment and .doctorId == $doctor) and
             any(.medicalFiles[]; .fileName == "CI Patient File") and
-            (.medicalFileShares | type == "array") and (.conversations | type == "array")
+            (.medicalFileShares | type == "array") and (.conversations | type == "array") and (.visitSummaries | type == "array") and (.notifications | type == "array")
           ' >/dev/null
           request GET /api/v1/patients/me/export "$DOCTOR_TOKEN" ""
           expect 403 "deny doctor access to patient data export"
