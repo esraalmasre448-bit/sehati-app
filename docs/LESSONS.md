@@ -84,3 +84,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Root cause: UnifiedPush documents this exact duplicate-class case when another Android dependency also includes Tink. Keep one Android Tink artifact across the dependency graph.
 - Fix: generated Android app Gradle configuration substitutes `com.google.crypto.tink:tink` with `com.google.crypto.tink:tink-android:1.24.0` and forces that artifact for all configurations.
 - Release safety: compare the decoded production keystore certificate SHA-256 against the approved upgrade fingerprint before building. Never publish an APK signed with a different certificate; restore the approved keystore secret rather than rotating or replacing the key.
+
+## Registration email verification
+- Do not issue an access or refresh token before the email verification code is confirmed.
+- Store only a cryptographic hash of the six-digit code; enforce expiry, attempt limits, resend cooldown and daily send limits.
+- Keep verification-code disclosure strictly inside isolated CI test mode. Never return verification codes in production responses.
+- Preserve verified status for accounts that existed before enforcement; new accounts remain unverified until confirmation.
+- Test the unverified-login denial, successful verification, and refresh-token rotation after verification.
