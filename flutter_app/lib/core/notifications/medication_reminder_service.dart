@@ -230,7 +230,11 @@ class MedicationReminderService {
   final previousUser=_activeUserId;
   _activeUserId=ownerUserId;
   try {
-   final logs=await getDoseLog();
+   final raw=await _storage.read(key:_doseLogKey);
+   var logs=<Map<String,dynamic>>[];
+   if(raw!=null&&raw.isNotEmpty){
+    try{final decoded=jsonDecode(raw);if(decoded is List)logs=decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();}catch(_){}
+   }
    logs.insert(0,{'action':action,'medicine':data['medicine']??'','dose':data['dose']??'','time':data['time']??'','at':DateTime.now().toIso8601String()});
    if(logs.length>100)logs.removeRange(100,logs.length);
    await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
