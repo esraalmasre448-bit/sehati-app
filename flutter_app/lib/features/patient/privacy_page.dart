@@ -1,10 +1,83 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/api/api_client.dart';
+import '../../core/notifications/medication_reminder_service.dart';
 
 /// Privacy information for the centralized API version of Tareeq Sehati.
 /// This page intentionally avoids promising storage, deletion or sharing behavior
 /// that has not been verified in the deployed service.
-class PrivacyPage extends StatelessWidget {
-  const PrivacyPage({super.key});
+class PrivacyPage extends StatefulWidget {
+  const PrivacyPage({super.key, required this.userId});
+  final String userId;
+
+  @override
+  State<PrivacyPage> createState() => _PrivacyPageState();
+}
+
+class _PrivacyPageState extends State<PrivacyPage> {
+  final ApiClient _api = ApiClient();
+  static const FlutterSecureStorage _localStorage = FlutterSecureStorage();
+  bool _exporting = false;
+
+  @override
+  void dispose() { _api.close(); super.dispose(); }
+
+  Future<void> _exportData() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final data = await _api.get('/api/v1/patients/me/export');
+      MedicationReminderService.configureUser(widget.userId);
+      data['deviceLocalMedicationPlans'] = await MedicationReminderService.getPlans();
+      data['deviceLocalMedicationDoseHistory'] = await MedicationReminderService.getDoseLog();
+      // These drafts are stored locally and are deliberately scoped to the
+      // authenticated account ID before being added to its export.
+      const summaryFields = ['symptoms', 'duration', 'medicines', 'allergies', 'questions', 'notes'];
+      const preparationTasks = ['old_reports', 'medicines', 'allergies', 'questions', 'documents', 'time'];
+      final visitDraft = <String, String>{};
+      final preparation = <String, bool>{};
+      if (widget.userId.isNotEmpty) {
+        for (final field in summaryFields) {
+          visitDraft[field] = await _localStorage.read(
+                key: 'visit_summary_${widget.userId}_$field',
+              ) ?? '';
+        }
+        for (final task in preparationTasks) {
+          preparation[task] = await _localStorage.read(
+                key: 'visit_${widget.userId}_$task',
+              ) == 'true';
+        }
+      }
+      data['deviceLocalVisitSummaryDraft'] = visitDraft;
+      data['deviceLocalVisitPreparationChecklist'] = preparation;
+      final bytes = Uint8List.fromList(
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
+      );
+      final savedPath = await FilePicker.platform.saveFile(
+        dialogTitle: 'حفظ نسخة بياناتك الصحية',
+        fileName: 'my-health-journey-data.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(savedPath == null
+            ? 'تم إلغاء حفظ النسخة.'
+            : 'تم حفظ نسخة بياناتك الصحية. احفظها في مكان آمن.'),
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر تصدير البيانات: $error'),
+      ));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   static const sections = <(String, String)>[
     ('البيانات التي قد تعالجها الخدمة',
@@ -42,6 +115,25 @@ class PrivacyPage extends StatelessWidget {
         const SizedBox(height: 8),
         const Text('ملخص واضح لكيفية تعامل طريق صحتي مع المعلومات. هذه صفحة توضيحية داخل التطبيق وليست بديلاً عن سياسة قانونية معتمدة.',
           textAlign: TextAlign.center),
+        const SizedBox(height: 18),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 6),
+              const Text('صدّر بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. تتضمن خطط الأدوية وسجل الجرعات والمسودات وقائمة الاستعداد للزيارة المحفوظة لهذا الحساب على الجهاز. لا تتضمن محتوى الملفات الطبية الثنائية.'),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _exporting ? null : _exportData,
+                icon: _exporting
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.download_outlined),
+                label: Text(_exporting ? 'جارٍ تجهيز النسخة...' : 'تصدير بياناتي وحفظ ملف JSON'),
+              ),
+            ]),
+          ),
+        ),
         const SizedBox(height: 18),
         for (final section in sections)
           Card(

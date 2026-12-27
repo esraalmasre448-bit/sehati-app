@@ -67,6 +67,21 @@ class _NotificationsPageState extends State<NotificationsPage>{
   }
  }
  void reload()=>setState(()=>future=_load());
+ Future<void> _markRead(String id) async {
+  try {
+   await SehatiData.markNotificationRead(id);
+   if(!mounted)return;
+   setState(() {
+    final index=_liveEvents.indexWhere((event)=>(event['id']??'').toString()==id);
+    if(index>=0)_liveEvents[index]={..._liveEvents[index],'readAt':DateTime.now().toIso8601String()};
+    future=_load();
+   });
+  } catch (_) {
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content:Text('تعذر تحديث حالة الإشعار. حاول مجدداً.')),
+   );
+  }
+ }
  @override void dispose(){_events?.cancel();super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإشعارات'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){
   if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
@@ -74,7 +89,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
   final liveIds=_liveEvents.map((e)=>(e['id']??'').toString()).toSet();
   final rows=[..._liveEvents,...s.data!.where((e)=>!liveIds.contains((e['id']??'').toString()))];
   if(rows.isEmpty)return ListView(children:[const UnifiedPushSettingsCard(),const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد إشعارات.')))]);
-  return ListView(children:[const UnifiedPushSettingsCard(),...rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()async{await SehatiData.markNotificationRead(id);reload();});}).toList()]);
+  return ListView(children:[const UnifiedPushSettingsCard(),...rows.map((n){final id=(n['id']??'').toString(),read=n['readAt']!=null;return ListTile(leading:Icon(read?Icons.notifications_none:Icons.notifications_active),title:Text((n['title']??'').toString(),style:TextStyle(fontWeight:read?FontWeight.normal:FontWeight.bold)),subtitle:Text((n['body']??'').toString()),onTap:read?null:()=>_markRead(id));}).toList()]);
  }));
 }
 

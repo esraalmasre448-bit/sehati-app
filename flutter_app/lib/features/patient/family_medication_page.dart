@@ -5,7 +5,8 @@ import '../../core/notifications/medication_reminder_service.dart';
 import 'family_health_profile_page.dart';
 
 class FamilyAndMedicationPage extends StatefulWidget {
-  const FamilyAndMedicationPage({super.key});
+  const FamilyAndMedicationPage({super.key, required this.userId});
+  final String userId;
   @override
   State<FamilyAndMedicationPage> createState() => _FamilyAndMedicationPageState();
 }
@@ -28,6 +29,7 @@ class _FamilyAndMedicationPageState extends State<FamilyAndMedicationPage>
   @override
   void initState() {
     super.initState();
+    MedicationReminderService.configureUser(widget.userId);
     WidgetsBinding.instance.addObserver(this);
     _loadFamily();
     _syncReminders();

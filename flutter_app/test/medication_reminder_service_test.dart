@@ -5,6 +5,17 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:sehati_app/core/notifications/medication_reminder_service.dart';
 
 void main() {
+  test('keeps offline medication plans and dose logs isolated per patient account', () {
+    expect(
+      MedicationReminderService.plansStorageKeyForUser('patient-a'),
+      isNot(MedicationReminderService.plansStorageKeyForUser('patient-b')),
+    );
+    expect(
+      MedicationReminderService.doseLogStorageKeyForUser('patient-a'),
+      isNot(MedicationReminderService.doseLogStorageKeyForUser('patient-b')),
+    );
+  });
+
   test('Android medication reminders use alarm-grade full-screen notification settings', () {
     final android = MedicationReminderService.alarmNotificationDetails.android!;
     expect(MedicationReminderService.alarmScheduleMode, AndroidScheduleMode.exactAllowWhileIdle);

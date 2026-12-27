@@ -754,8 +754,9 @@ class _PatientPrescriptionsPageState extends State<PatientPrescriptionsPage> {
 }
 
 class PatientProfilePage extends StatefulWidget {
- const PatientProfilePage({super.key, required this.onAccountDeleted});
+ const PatientProfilePage({super.key, required this.onAccountDeleted, required this.userId});
  final Future<void> Function() onAccountDeleted;
+ final String userId;
  @override State<PatientProfilePage> createState()=>_PatientProfilePageState();
 }
 class _PatientProfilePageState extends State<PatientProfilePage>{
@@ -772,7 +773,7 @@ class _PatientProfilePageState extends State<PatientProfilePage>{
   const UnifiedPushSettingsCard(),
   Card(child: ListTile(leading: const Icon(Icons.network_check), title: const Text('تشخيص اتصال الخادم'), subtitle: const Text('عرض عنوان API وفحص /healthz'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiDiagnosticsPage())))),
   AccountDeletionSection(onDeleted: widget.onAccountDeleted),
-  Card(child: ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('سياسة الخصوصية'), subtitle: const Text('البيانات واستخدامها وحقوقك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPage())))),
+  Card(child: ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('سياسة الخصوصية'), subtitle: const Text('البيانات واستخدامها وحقوقك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PrivacyPage(userId: widget.userId))))),
   field(birth,'تاريخ الميلاد (YYYY-MM-DD)'),
   DropdownButtonFormField<String>(initialValue:const ['male','female'].contains(gender)?gender:null,decoration:const InputDecoration(labelText:'الجنس'),items:const[DropdownMenuItem(value:'male',child:Text('ذكر')),DropdownMenuItem(value:'female',child:Text('أنثى'))],onChanged:(v)=>setState(()=>gender=v??'')),
   const SizedBox(height:10),field(city,'المدينة'),field(address,'العنوان'),field(emergency,'رقم للطوارئ'),

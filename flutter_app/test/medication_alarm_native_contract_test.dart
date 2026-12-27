@@ -24,6 +24,10 @@ void main() {
     expect(source, contains('medication_dose_log'));
     expect(source, contains('legacyThreeFieldPlan'));
     expect(source, contains('migrateLegacyDoseLog'));
+    expect(source, contains('put("ownerUserId", ownerUserId)'));
+    expect(source, contains('fun doseLog(context: Context, ownerUserId: String)'));
+    expect(source, contains('it["ownerUserId"] == ownerUserId'));
+    expect(source, contains('val actionKey = if (action == ACTION_TAKEN) "taken" else "snooze"'));
     expect(source, isNot(contains('zonedSchedule')));
     expect(source, isNot(contains('FirebaseFirestore')));
     expect(source, isNot(contains('http.get')));

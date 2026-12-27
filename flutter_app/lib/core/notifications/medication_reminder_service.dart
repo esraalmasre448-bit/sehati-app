@@ -19,9 +19,13 @@ class MedicationReminderService {
  static Future<void>? _initializing;
  static const FlutterSecureStorage _storage=FlutterSecureStorage();
  static const MethodChannel _nativeAlarmChannel=MethodChannel('com.sehati.app/medication_alarms');
- static const String _plansKey='sehati_local_medication_plans';
  static const AndroidScheduleMode alarmScheduleMode=AndroidScheduleMode.exactAllowWhileIdle;
- static const String _doseLogKey='sehati_medication_dose_log';
+ static String _activeUserId='';
+ static void configureUser(String userId) { _activeUserId=userId.trim(); }
+ static String plansStorageKeyForUser(String userId) => 'sehati_local_medication_plans_${userId.trim()}';
+ static String doseLogStorageKeyForUser(String userId) => 'sehati_medication_dose_log_${userId.trim()}';
+ static String get _plansKey => plansStorageKeyForUser(_activeUserId);
+ static String get _doseLogKey => doseLogStorageKeyForUser(_activeUserId);
  // Android notification channels are immutable after creation; v2 applies alarm settings.
 
  static Future<void> initialize() {
@@ -117,19 +121,22 @@ class MedicationReminderService {
   return expired;
  }
  static Future<List<Map<String,dynamic>>> getPlans() async {
+  if(_activeUserId.isEmpty)return <Map<String,dynamic>>[];
   final raw=await _storage.read(key:_plansKey);
   if(raw==null||raw.isEmpty)return <Map<String,dynamic>>[];
   try {
    final decoded=jsonDecode(raw);
    if(decoded is! List)return <Map<String,dynamic>>[];
-   return decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+   return decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).where((e)=>e['ownerUserId']==_activeUserId).toList();
   } catch (_) { return <Map<String,dynamic>>[]; }
  }
  static Future<void> savePlan(Map<String,dynamic> plan) async {
+  if(_activeUserId.isEmpty)throw StateError('Medication storage requires an authenticated user.');
   final plans=await getPlans();
-  final id=plan['id'].toString();
+  final ownedPlan={...plan,'ownerUserId':_activeUserId};
+  final id=ownedPlan['id'].toString();
   final index=plans.indexWhere((item)=>item['id'].toString()==id);
-  if(index<0){plans.add(plan);}else{plans[index]={...plans[index],...plan};}
+  if(index<0){plans.add(ownedPlan);}else{plans[index]={...plans[index],...ownedPlan};}
   await _storage.write(key:_plansKey,value:jsonEncode(plans));
  }
  static Future<void> removePlan(String id) async {
@@ -143,6 +150,7 @@ class MedicationReminderService {
   required String id, required String medicine, required String time,
   String dose='', List<String>? times, String? endDate,
  })async{
+  if(_activeUserId.isEmpty)throw StateError('Medication scheduling requires an authenticated user.');
   await initialize();
   final parsed=parseTimes(times??time);
   if(id.isEmpty||medicine.trim().isEmpty||parsed.isEmpty)throw const FormatException('أدخل وقتاً صحيحاً بصيغة HH:mm.');
@@ -151,6 +159,7 @@ class MedicationReminderService {
   if(Platform.isAndroid){
    await _nativeAlarmChannel.invokeMethod<void>('schedule',{
     'id':id,
+    'ownerUserId':_activeUserId,
     'medicine':medicine,
     'dose':dose,
     'times':parsed,
@@ -165,7 +174,7 @@ class MedicationReminderService {
    var next=tz.TZDateTime(tz.local,now.year,now.month,now.day,hour,minute);
    if(!next.isAfter(now))next=next.add(const Duration(days:1));
    final key='$id|$value';
-   final payload=jsonEncode({'id':id,'medicine':medicine,'dose':dose,'time':value,'endDate':endDate??''});
+   final payload=jsonEncode({'id':id,'ownerUserId':_activeUserId,'medicine':medicine,'dose':dose,'time':value,'endDate':endDate??''});
    await _plugin.zonedSchedule(
     _stableId(key),'حان موعد جرعتك 💊',dose.trim().isEmpty?medicine:'$medicine — $dose',next,
     alarmNotificationDetails,
@@ -200,6 +209,7 @@ class MedicationReminderService {
  );
 
  static Future<List<Map<String,dynamic>>> getDoseLog() async {
+  if(_activeUserId.isEmpty)return <Map<String,dynamic>>[];
   final raw=await _storage.read(key:_doseLogKey);
   List<Map<String,dynamic>> logs=<Map<String,dynamic>>[];
   if(raw!=null&&raw.isNotEmpty){
@@ -207,7 +217,7 @@ class MedicationReminderService {
   }
   if(Platform.isAndroid){
    try{
-    final native=await _nativeAlarmChannel.invokeListMethod<dynamic>('getDoseLog')??<dynamic>[];
+    final native=await _nativeAlarmChannel.invokeListMethod<dynamic>('getDoseLog',{'userId':_activeUserId})??<dynamic>[];
     logs.addAll(native.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
    }catch(_){}
   }
@@ -215,10 +225,22 @@ class MedicationReminderService {
   return logs.take(100).toList();
  }
  static Future<void> _recordDose(Map<String,dynamic> data,String action) async {
-  final logs=await getDoseLog();
-  logs.insert(0,{'action':action,'medicine':data['medicine']??'','dose':data['dose']??'','time':data['time']??'','at':DateTime.now().toIso8601String()});
-  if(logs.length>100)logs.removeRange(100,logs.length);
-  await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
+  final ownerUserId=(data['ownerUserId']??'').toString();
+  if(ownerUserId.isEmpty)return;
+  final previousUser=_activeUserId;
+  _activeUserId=ownerUserId;
+  try {
+   final raw=await _storage.read(key:_doseLogKey);
+   var logs=<Map<String,dynamic>>[];
+   if(raw!=null&&raw.isNotEmpty){
+    try{final decoded=jsonDecode(raw);if(decoded is List)logs=decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();}catch(_){}
+   }
+   logs.insert(0,{'action':action,'medicine':data['medicine']??'','dose':data['dose']??'','time':data['time']??'','at':DateTime.now().toIso8601String()});
+   if(logs.length>100)logs.removeRange(100,logs.length);
+   await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
+  } finally {
+   _activeUserId=previousUser;
+  }
  }
  static Future<void> handleNotificationResponse(NotificationResponse response) async {
   final action=response.actionId ?? '';
@@ -228,7 +250,10 @@ class MedicationReminderService {
   Map<String,dynamic> data;
   try{data=Map<String,dynamic>.from(jsonDecode(raw) as Map);}catch(_){return;}
   if(isExpired(data['endDate']?.toString())){
-   await cancel(data['id']?.toString()??'');
+   final previousUser=_activeUserId;
+   _activeUserId=(data['ownerUserId']??'').toString();
+   try { await cancel(data['id']?.toString()??''); }
+   finally { _activeUserId=previousUser; }
    return;
   }
   await _recordDose(data,action);

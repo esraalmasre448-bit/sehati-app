@@ -67,11 +67,11 @@ object MedicationAlarmScheduler {
                 legacy.edit().remove(id).apply()
                 return@forEach
             }
-            val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
+            val plan = JSONObject().put("id", id).put("ownerUserId", "").put("medicine", medicine).put("dose", dose)
                 .put("times", JSONArray(times)).put("endDate", endDate).put("active", true)
             current.edit().putString(id, plan.toString()).apply()
             val scheduled = times.all { time ->
-                runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, null) }.isSuccess
+                runCatching { scheduleOne(context, id, medicine, dose, time, endDate, false, null, "") }.isSuccess
             }
             if (scheduled) legacy.edit().remove(id).apply()
             else cancel(context, id)
@@ -95,7 +95,7 @@ object MedicationAlarmScheduler {
         aliases.forEach { cancel(context, it) }
     }
 
-    fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, endDate: String) {
+    fun schedule(context: Context, id: String, ownerUserId: String, medicine: String, dose: String, times: List<String>, endDate: String) {
         require(id.isNotBlank() && medicine.isNotBlank()) { "Missing medication identity" }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -113,7 +113,7 @@ object MedicationAlarmScheduler {
         migrateLegacyDoseLog(context)
         cancelLegacyAliases(context, id)
         cancel(context, id)
-        val plan = JSONObject().put("id", id).put("medicine", medicine).put("dose", dose)
+        val plan = JSONObject().put("id", id).put("ownerUserId", ownerUserId).put("medicine", medicine).put("dose", dose)
             .put("times", JSONArray(valid)).put("endDate", endDate).put("active", true)
         preferences(context).edit().putString(id, plan.toString()).apply()
         if (isExpired(endDate)) {
@@ -121,7 +121,7 @@ object MedicationAlarmScheduler {
             return
         }
         try {
-            valid.forEach { scheduleOne(context, id, medicine, dose, it, endDate, false, null) }
+            valid.forEach { scheduleOne(context, id, medicine, dose, it, endDate, false, null, ownerUserId) }
         } catch (error: Exception) {
             cancel(context, id)
             throw error
@@ -161,7 +161,7 @@ object MedicationAlarmScheduler {
             for (index in 0 until times.length()) {
                 val time = times.optString(index)
                 cancelPending(context, "$id${SEP}$time")
-                scheduleOne(context, id, plan.optString("medicine"), plan.optString("dose"), time, endDate, false, null)
+                scheduleOne(context, id, plan.optString("medicine"), plan.optString("dose"), time, endDate, false, null, plan.optString("ownerUserId"))
             }
         }
     }
@@ -183,12 +183,12 @@ object MedicationAlarmScheduler {
         pending.cancel()
     }
 
-    private fun scheduleOne(context: Context, id: String, medicine: String, dose: String, time: String, endDate: String, snooze: Boolean, triggerAt: Long?) {
+    private fun scheduleOne(context: Context, id: String, medicine: String, dose: String, time: String, endDate: String, snooze: Boolean, triggerAt: Long?, ownerUserId: String) {
         val key = if (snooze) "$id${SEP}snooze" else "$id${SEP}$time"
         val intent = Intent(context, MedicationAlarmReceiver::class.java).apply {
             action = if (snooze) ACTION_SNOOZE_ALARM else ACTION_MEDICATION_ALARM
             putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose)
-            putExtra("time", time); putExtra("endDate", endDate); putExtra("snooze", snooze)
+            putExtra("time", time); putExtra("endDate", endDate); putExtra("snooze", snooze); putExtra("ownerUserId", ownerUserId)
         }
         val pending = pendingIntent(context, key, intent, 0)
         val whenMillis = triggerAt ?: Calendar.getInstance().apply {
@@ -212,12 +212,14 @@ object MedicationAlarmScheduler {
         val dose = intent.getStringExtra("dose").orEmpty()
         val time = intent.getStringExtra("time").orEmpty()
         val endDate = intent.getStringExtra("endDate").orEmpty()
+        val ownerUserId = intent.getStringExtra("ownerUserId").orEmpty()
         val snooze = intent.getBooleanExtra("snooze", false)
         if (id.isBlank() || medicine.isBlank()) return
         val plan = runCatching { preferences(context).getString(id, null)?.let(::JSONObject) }.getOrNull() ?: return
         val currentEndDate = plan.optString("endDate")
         val currentMedicine = plan.optString("medicine", medicine)
         val currentDose = plan.optString("dose", dose)
+        if (plan.optString("ownerUserId") != ownerUserId) return
         if (!plan.optBoolean("active") || isExpired(currentEndDate) ||
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)) {
@@ -231,13 +233,13 @@ object MedicationAlarmScheduler {
                 set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
             }.timeInMillis
-            runCatching { scheduleOne(context, id, currentMedicine, currentDose, time, currentEndDate, false, tomorrow) }
+            runCatching { scheduleOne(context, id, currentMedicine, currentDose, time, currentEndDate, false, tomorrow, ownerUserId) }
         }
-        startAlarmAudio(context, id, currentMedicine, currentDose, time)
-        showAlarm(context, id, currentMedicine, currentDose, time)
+        startAlarmAudio(context, id, currentMedicine, currentDose, time, ownerUserId)
+        showAlarm(context, id, currentMedicine, currentDose, time, ownerUserId)
     }
 
-    internal fun buildAlarmNotification(context: Context, id: String, medicine: String, dose: String, time: String): Notification {
+    internal fun buildAlarmNotification(context: Context, id: String, medicine: String, dose: String, time: String, ownerUserId: String): Notification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
             val channel = NotificationChannel(CHANNEL, "منبّه الأدوية", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -256,7 +258,7 @@ object MedicationAlarmScheduler {
         fun action(action: String): PendingIntent {
             val actionIntent = Intent(context, MedicationAlarmReceiver::class.java).apply {
                 this.action = action; putExtra("planId", id); putExtra("medicine", medicine)
-                putExtra("dose", dose); putExtra("time", time)
+                putExtra("dose", dose); putExtra("time", time); putExtra("ownerUserId", ownerUserId)
             }
             return PendingIntent.getBroadcast(context, (id + action).hashCode(), actionIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -265,7 +267,7 @@ object MedicationAlarmScheduler {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
             else Notification.Builder(context)
         val alarmScreen = Intent(context, MedicationAlarmActivity::class.java).apply {
-            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time)
+            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time); putExtra("ownerUserId", ownerUserId)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val fullScreen = PendingIntent.getActivity(context, (id + time + "fullscreen").hashCode(), alarmScreen,
@@ -281,16 +283,16 @@ object MedicationAlarmScheduler {
         return builder.build()
     }
 
-    private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String) {
+    private fun showAlarm(context: Context, id: String, medicine: String, dose: String, time: String, ownerUserId: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify("$id${SEP}$time".hashCode(), buildAlarmNotification(context, id, medicine, dose, time))
+        manager.notify("$id${SEP}$time".hashCode(), buildAlarmNotification(context, id, medicine, dose, time, ownerUserId))
     }
 
-    private fun startAlarmAudio(context: Context, id: String, medicine: String, dose: String, time: String) {
+    private fun startAlarmAudio(context: Context, id: String, medicine: String, dose: String, time: String, ownerUserId: String) {
         val intent = Intent(context, MedicationAlarmAudioService::class.java).apply {
-            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time)
+            putExtra("planId", id); putExtra("medicine", medicine); putExtra("dose", dose); putExtra("time", time); putExtra("ownerUserId", ownerUserId)
         }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
@@ -298,19 +300,21 @@ object MedicationAlarmScheduler {
         }
     }
 
-    fun doseLog(context: Context): List<Map<String, String>> {
+    fun doseLog(context: Context, ownerUserId: String): List<Map<String, String>> {
+        if (ownerUserId.isBlank()) return emptyList()
         migrateLegacyDoseLog(context)
         val prefs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
-        return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(100).mapNotNull { entry ->
+        return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.mapNotNull { entry ->
             val parts = (entry.value as? String)?.split("|") ?: return@mapNotNull null
             mapOf(
                 "at" to (entry.key.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: ""),
                 "action" to parts.getOrElse(0) { "" },
                 "medicine" to parts.getOrElse(1) { "" },
                 "dose" to parts.getOrElse(2) { "" },
-                "time" to parts.getOrElse(3) { "" }
-            )
-        }
+                "time" to parts.getOrElse(3) { "" },
+                "ownerUserId" to parts.getOrElse(4) { "" }
+            ).takeIf { it["ownerUserId"] == ownerUserId }
+        }.take(100)
     }
 
     fun handleAction(context: Context, intent: Intent) {
@@ -320,16 +324,18 @@ object MedicationAlarmScheduler {
         val medicine = intent.getStringExtra("medicine").orEmpty()
         val dose = intent.getStringExtra("dose").orEmpty()
         val time = intent.getStringExtra("time").orEmpty()
+        val ownerUserId = intent.getStringExtra("ownerUserId").orEmpty()
         if (action == ACTION_TAKEN || action == ACTION_SNOOZE) {
-            val label = if (action == ACTION_TAKEN) "تم تناول الجرعة" else "تم تأجيل الجرعة"
+            val raw = preferences(context).getString(id, null)
+            val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
+            if (plan?.optString("ownerUserId") != ownerUserId) return
+            val actionKey = if (action == ACTION_TAKEN) "taken" else "snooze"
             val logs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
-            logs.edit().putString(System.currentTimeMillis().toString(), "$label|$medicine|$dose|$time").apply()
+            logs.edit().putString(System.currentTimeMillis().toString(), "$actionKey|$medicine|$dose|$time|$ownerUserId").apply()
             if (action == ACTION_SNOOZE) {
-                val raw = preferences(context).getString(id, null)
-                val plan = runCatching { raw?.let(::JSONObject) }.getOrNull()
-                val endDate = plan?.optString("endDate").orEmpty()
-                if (plan?.optBoolean("active") == true && !isExpired(endDate)) {
-                    scheduleOne(context, id, medicine, dose, time, endDate, true, System.currentTimeMillis() + 10 * 60 * 1000L)
+                val endDate = plan.optString("endDate")
+                if (plan.optBoolean("active") && !isExpired(endDate)) {
+                    scheduleOne(context, id, medicine, dose, time, endDate, true, System.currentTimeMillis() + 10 * 60 * 1000L, ownerUserId)
                 }
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -376,6 +382,7 @@ class MedicationAlarmActivity : Activity() {
     private var medicine: String = ""
     private var dose: String = ""
     private var time: String = ""
+    private var ownerUserId: String = ""
     private var detailsView: TextView? = null
     private val dismissReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -442,13 +449,14 @@ class MedicationAlarmActivity : Activity() {
         medicine = intent?.getStringExtra("medicine").orEmpty()
         dose = intent?.getStringExtra("dose").orEmpty()
         time = intent?.getStringExtra("time").orEmpty()
+        ownerUserId = intent?.getStringExtra("ownerUserId").orEmpty()
     }
 
     private fun finishAlarm(action: String) {
         sendBroadcast(Intent(this, MedicationAlarmReceiver::class.java).apply {
             this.action = action
             putExtra("planId", planId); putExtra("medicine", medicine)
-            putExtra("dose", dose); putExtra("time", time)
+            putExtra("dose", dose); putExtra("time", time); putExtra("ownerUserId", ownerUserId)
         })
         finish()
     }
@@ -477,18 +485,20 @@ class MedicationAlarmAudioService : Service() {
                 .putString("medicine", intent.getStringExtra("medicine").orEmpty())
                 .putString("dose", intent.getStringExtra("dose").orEmpty())
                 .putString("time", intent.getStringExtra("time").orEmpty())
+                .putString("ownerUserId", intent.getStringExtra("ownerUserId").orEmpty())
                 .apply()
         }
         val id = intent?.getStringExtra("planId") ?: state.getString("planId", "").orEmpty()
         val medicine = intent?.getStringExtra("medicine") ?: state.getString("medicine", "").orEmpty()
         val dose = intent?.getStringExtra("dose") ?: state.getString("dose", "").orEmpty()
         val time = intent?.getStringExtra("time") ?: state.getString("time", "").orEmpty()
+        val ownerUserId = intent?.getStringExtra("ownerUserId") ?: state.getString("ownerUserId", "").orEmpty()
         if (id.isBlank() || medicine.isBlank()) {
             stopSelf()
             return START_NOT_STICKY
         }
         return try {
-            val notification = MedicationAlarmScheduler.buildAlarmNotification(this, id, medicine, dose, time)
+            val notification = MedicationAlarmScheduler.buildAlarmNotification(this, id, medicine, dose, time, ownerUserId)
             val notificationId = "$id|$time".hashCode()
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)

@@ -447,6 +447,7 @@ jobs:
                                       MedicationAlarmScheduler.schedule(
                                           this,
                                           args["id"] as? String ?: "",
+                                          args["ownerUserId"] as? String ?: "",
                                           args["medicine"] as? String ?: "",
                                           args["dose"] as? String ?: "",
                                           (args["times"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
@@ -463,7 +464,10 @@ jobs:
                                       MedicationAlarmScheduler.restore(this)
                                       result.success(true)
                                   }
-                                  "getDoseLog" -> result.success(MedicationAlarmScheduler.doseLog(this))
+                                  "getDoseLog" -> {
+                                      val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                                      result.success(MedicationAlarmScheduler.doseLog(this, args["userId"] as? String ?: ""))
+                                  }
                                   else -> result.notImplemented()
                               }
                           } catch (error: SecurityException) {
