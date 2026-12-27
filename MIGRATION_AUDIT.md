@@ -971,3 +971,12 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Added CI manifest/native-contract assertions and Android Java/Kotlin compilation. The latest run is pending; do not claim compilation until it completes successfully. No physical-device geofence, reboot, OEM battery, permission-revocation or upgrade-install test is claimed.
 
 - The first Android compile exposed a generated-runner integration omission: the workflow had not copied `WorkplaceGeofenceAuthStore.kt` and had not declared Play Services Location as an app dependency. Both are now included in the workflow; the corrected CI run remains pending, so the geofence bridge is not yet marked build-verified.
+
+
+## Patient data export batch — 2026-12-27
+
+- Added an authenticated patient-only JSON export endpoint using a read-only repeatable-read PostgreSQL transaction. The export covers account and patient profile data, health profiles, family members, medication plans, appointments, prescriptions, favorites, medical-file metadata, consent/share records, conversations and message contents.
+- The export is scoped to the authenticated patient, excludes storage object keys and credentials, returns private/no-store content, and explicitly identifies that medical-file binary contents must be downloaded separately.
+- Added a patient privacy-page action to request the export and copy the JSON to the device clipboard, with progress and error feedback.
+- Added API integration assertions for export contents and denial of doctor access, plus a Flutter widget assertion for the export entry point.
+- CI verification is pending on the feature branch. This batch does not configure S3, publish a legal retention policy, or claim physical-device validation.
