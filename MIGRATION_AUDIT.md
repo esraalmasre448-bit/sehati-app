@@ -976,7 +976,7 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 ## Patient data export batch — 2026-12-27
 
 - Added an authenticated patient-only JSON export endpoint using a read-only repeatable-read PostgreSQL transaction. The export covers account and patient profile data, health profiles, family members, medication plans, appointments, prescriptions, favorites, medical-file metadata, consent/share records, conversations and message contents, visit summaries and notification history.
-- The export is scoped to the authenticated patient, excludes storage object keys and credentials, returns private/no-store content, and explicitly identifies that medical-file binary contents must be downloaded separately.
+- The export is scoped to the authenticated patient, excludes storage object keys and credentials, returns private/no-store content, and explicitly identifies that medical-file binary contents must be downloaded separately. The Flutter export saves a JSON file through the platform file picker and adds the device-local medication dose history before saving.
 - Added a patient privacy-page action to request the export and copy the JSON to the device clipboard, with progress and error feedback.
 - Added API integration assertions for export contents and denial of doctor access, plus a Flutter widget assertion for the export entry point.
 - CI verification is pending on the feature branch. This batch does not configure S3, publish a legal retention policy, or claim physical-device validation.
