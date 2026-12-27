@@ -99,3 +99,9 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Failure: Cloudflare Workers Builds invoked `npx wrangler preview`, but `cloudflare-push/wrangler.toml` had no `previews` configuration; Wrangler exited before building a preview.
 - Fix: declare the top-level TOML setting `previews = {}` so the preview command has an explicit preview configuration. Keep the production deployment workflow (`wrangler deploy`) distinct from the Cloudflare preview build command.
 - Verification: require the Cloudflare build check to rerun on the updated branch and confirm the preview command advances beyond configuration validation; this configuration edit alone is not evidence of a successful deployment.
+
+
+## Cloudflare Worker identity mismatch — 2026-12-27
+- The Cloudflare Workers Builds integration reports the connected service as `sehati-backend-api`, while `cloudflare-push/wrangler.toml` declared `name = "sehati-chat-push"`. Cloudflare requires the Worker name in the dashboard to match the Wrangler `name` in the configured root directory; otherwise the connected build cannot target the intended Worker.
+- Fix: align the Wrangler `name` with the connected service (`sehati-backend-api`) while retaining the required top-level `previews = {}` block for `npx wrangler preview`.
+- Verification boundary: this is a configuration correction, not proof of a successful preview or production deployment. Confirm the next Cloudflare build result before treating the integration as healthy.
