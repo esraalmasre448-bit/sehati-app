@@ -273,27 +273,25 @@ router.get('/patients/me/export', requireRole('patient'), async(req,res,next)=>{
     const user = await client.query(`SELECT id,full_name AS name,email,phone,created_at AS "createdAt"
       FROM sehati.users WHERE id=$1 AND is_active=true`,[req.user.id]);
     if(!user.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'ACCOUNT_NOT_FOUND',message:'الحساب غير موجود.'});}
-    const [profile,healthProfiles,familyMembers,medicationPlans,appointments,prescriptions,favorites,medicalFiles,fileShares,healthShares,conversations,visitSummaries,notifications] = await Promise.all([
-      client.query('SELECT birth_date AS "birthDate",gender,blood_type AS "bloodType",city,address,emergency_phone AS "emergencyPhone",extra FROM sehati.patient_profiles WHERE user_id=$1',[req.user.id]),
-      client.query('SELECT family_member_id AS "familyMemberId",blood_type AS "bloodType",allergies,chronic_conditions AS conditions,medical_history AS "medicalHistory",surgeries,notes,data,updated_at AS "updatedAt" FROM sehati.health_profiles WHERE owner_user_id=$1 ORDER BY updated_at DESC',[req.user.id]),
-      client.query('SELECT id,full_name AS name,relation,birth_date AS "birthDate",gender,created_at AS "createdAt" FROM sehati.family_members WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]),
-      client.query('SELECT id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,end_date AS "endDate",active,archived,created_at AS "createdAt",updated_at AS "updatedAt" FROM sehati.medication_plans WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]),
-      client.query('SELECT id,doctor_id AS "doctorId",appointment_date AS date,appointment_time AS time,queue_number AS "queueNumber",status,note,visit_type AS "visitType",created_at AS "createdAt" FROM sehati.appointments WHERE patient_id=$1 ORDER BY appointment_date,appointment_time',[req.user.id]),
-      client.query(`SELECT p.id,p.kind,p.document_text AS "documentText",p.appointment_id AS "appointmentId",p.diagnosis,p.instructions,p.issued_at AS "issuedAt",p.status,
-        COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
-        FROM sehati.prescriptions p LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
-        WHERE p.patient_id=$1 GROUP BY p.id ORDER BY p.issued_at`,[req.user.id]),
-      client.query('SELECT doctor_id AS "doctorId",created_at AS "savedAt" FROM sehati.patient_favorites WHERE patient_id=$1 ORDER BY created_at',[req.user.id]),
-      client.query('SELECT id,family_member_id AS "familyMemberId",original_name AS "fileName",mime_type AS "mimeType",size_bytes AS "sizeBytes",category,created_at AS "createdAt" FROM sehati.medical_files WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]),
-      client.query('SELECT file_id AS "fileId",doctor_id AS "doctorId",granted_at AS "grantedAt",expires_at AS "expiresAt",revoked_at AS "revokedAt" FROM sehati.medical_file_shares WHERE patient_id=$1 ORDER BY granted_at',[req.user.id]),
-      client.query('SELECT doctor_id AS "doctorId",granted_at AS "grantedAt",expires_at AS "expiresAt",revoked_at AS "revokedAt" FROM sehati.health_profile_shares WHERE patient_id=$1 ORDER BY granted_at',[req.user.id]),
-      client.query(`SELECT c.id,c.doctor_id AS "doctorId",c.appointment_id AS "appointmentId",c.created_at AS "createdAt",
-        COALESCE((SELECT json_agg(json_build_object('id',m.id,'senderId',m.sender_id,'body',m.body,'messageType',m.message_type,'createdAt',m.created_at,'readAt',m.read_at) ORDER BY m.created_at)
-          FROM sehati.messages m WHERE m.conversation_id=c.id),'[]') AS messages
-        FROM sehati.conversations c WHERE c.patient_id=$1 ORDER BY c.created_at`,[req.user.id]),
-      client.query('SELECT id,appointment_id AS "appointmentId",summary,diagnosis,recommendations,created_at AS "createdAt" FROM sehati.visit_summaries WHERE patient_id=$1 ORDER BY created_at',[req.user.id]),
-      client.query('SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt" FROM sehati.notifications WHERE user_id=$1 ORDER BY created_at',[req.user.id])
-    ]);
+    const profile = await client.query('SELECT birth_date AS "birthDate",gender,blood_type AS "bloodType",city,address,emergency_phone AS "emergencyPhone",extra FROM sehati.patient_profiles WHERE user_id=$1',[req.user.id]);
+    const healthProfiles = await client.query('SELECT family_member_id AS "familyMemberId",blood_type AS "bloodType",allergies,chronic_conditions AS conditions,medical_history AS "medicalHistory",surgeries,notes,data,updated_at AS "updatedAt" FROM sehati.health_profiles WHERE owner_user_id=$1 ORDER BY updated_at DESC',[req.user.id]);
+    const familyMembers = await client.query('SELECT id,full_name AS name,relation,birth_date AS "birthDate",gender,created_at AS "createdAt" FROM sehati.family_members WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]);
+    const medicationPlans = await client.query('SELECT id,family_member_id AS "familyMemberId",medicine,dose,time_label AS time,end_date AS "endDate",active,archived,created_at AS "createdAt",updated_at AS "updatedAt" FROM sehati.medication_plans WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]);
+    const appointments = await client.query('SELECT id,doctor_id AS "doctorId",appointment_date AS date,appointment_time AS time,queue_number AS "queueNumber",status,note,visit_type AS "visitType",created_at AS "createdAt" FROM sehati.appointments WHERE patient_id=$1 ORDER BY appointment_date,appointment_time',[req.user.id]);
+    const prescriptions = await client.query(`SELECT p.id,p.kind,p.document_text AS "documentText",p.appointment_id AS "appointmentId",p.diagnosis,p.instructions,p.issued_at AS "issuedAt",p.status,
+      COALESCE(json_agg(json_build_object('medicine',i.medicine,'dose',i.dose,'frequency',i.frequency,'duration',i.duration,'instructions',i.instructions) ORDER BY i.sort_order) FILTER(WHERE i.id IS NOT NULL),'[]') AS items
+      FROM sehati.prescriptions p LEFT JOIN sehati.prescription_items i ON i.prescription_id=p.id
+      WHERE p.patient_id=$1 GROUP BY p.id ORDER BY p.issued_at`,[req.user.id]);
+    const favorites = await client.query('SELECT doctor_id AS "doctorId",created_at AS "savedAt" FROM sehati.patient_favorites WHERE patient_id=$1 ORDER BY created_at',[req.user.id]);
+    const medicalFiles = await client.query('SELECT id,family_member_id AS "familyMemberId",original_name AS "fileName",mime_type AS "mimeType",size_bytes AS "sizeBytes",category,created_at AS "createdAt" FROM sehati.medical_files WHERE owner_user_id=$1 ORDER BY created_at',[req.user.id]);
+    const fileShares = await client.query('SELECT file_id AS "fileId",doctor_id AS "doctorId",granted_at AS "grantedAt",expires_at AS "expiresAt",revoked_at AS "revokedAt" FROM sehati.medical_file_shares WHERE patient_id=$1 ORDER BY granted_at',[req.user.id]);
+    const healthShares = await client.query('SELECT doctor_id AS "doctorId",granted_at AS "grantedAt",expires_at AS "expiresAt",revoked_at AS "revokedAt" FROM sehati.health_profile_shares WHERE patient_id=$1 ORDER BY granted_at',[req.user.id]);
+    const conversations = await client.query(`SELECT c.id,c.doctor_id AS "doctorId",c.appointment_id AS "appointmentId",c.created_at AS "createdAt",
+      COALESCE((SELECT json_agg(json_build_object('id',m.id,'senderId',m.sender_id,'body',m.body,'messageType',m.message_type,'createdAt',m.created_at,'readAt',m.read_at) ORDER BY m.created_at)
+        FROM sehati.messages m WHERE m.conversation_id=c.id),'[]') AS messages
+      FROM sehati.conversations c WHERE c.patient_id=$1 ORDER BY c.created_at`,[req.user.id]);
+    const visitSummaries = await client.query('SELECT id,appointment_id AS "appointmentId",summary,diagnosis,recommendations,created_at AS "createdAt" FROM sehati.visit_summaries WHERE patient_id=$1 ORDER BY created_at',[req.user.id]);
+    const notifications = await client.query('SELECT id,title,body,data,read_at AS "readAt",created_at AS "createdAt" FROM sehati.notifications WHERE user_id=$1 ORDER BY created_at',[req.user.id]);
     const payload={schemaVersion:1,generatedAt:new Date().toISOString(),account:user.rows[0],patientProfile:profile.rows[0]||null,
       healthProfiles:healthProfiles.rows,familyMembers:familyMembers.rows,medicationPlans:medicationPlans.rows,
       appointments:appointments.rows,prescriptions:prescriptions.rows,favorites:favorites.rows,medicalFiles:medicalFiles.rows,
