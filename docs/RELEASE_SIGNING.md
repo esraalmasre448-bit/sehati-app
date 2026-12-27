@@ -13,7 +13,7 @@
 
 - `KS_PASS`
 - `KEYSTORE_B64`
-- `SEHATI_SIGNING_CERT_SHA256`: must match the approved production certificate fingerprint `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af`.
+- `SEHATI_SIGNING_CERT_SHA256`: يجب أن تطابق بصمة شهادة الإنتاج المعتمدة `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af`.
 
 يُثبّت workflow هذه البصمة داخل ملفه ويتحقق من أن قيمة الإعداد والـAPK الجديد ونسخة APK السابقة تطابقها. أي اختلاف يوقف الإصدار؛ لا تستبدل المفتاح.
 - `SEHATI_API_BASE_URL`
