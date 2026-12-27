@@ -229,11 +229,14 @@ class MedicationReminderService {
   if(ownerUserId.isEmpty)return;
   final previousUser=_activeUserId;
   _activeUserId=ownerUserId;
-  final logs=await getDoseLog();
-  logs.insert(0,{'action':action,'medicine':data['medicine']??'','dose':data['dose']??'','time':data['time']??'','at':DateTime.now().toIso8601String()});
-  if(logs.length>100)logs.removeRange(100,logs.length);
-  await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
-  _activeUserId=previousUser;
+  try {
+   final logs=await getDoseLog();
+   logs.insert(0,{'action':action,'medicine':data['medicine']??'','dose':data['dose']??'','time':data['time']??'','at':DateTime.now().toIso8601String()});
+   if(logs.length>100)logs.removeRange(100,logs.length);
+   await _storage.write(key:_doseLogKey,value:jsonEncode(logs));
+  } finally {
+   _activeUserId=previousUser;
+  }
  }
  static Future<void> handleNotificationResponse(NotificationResponse response) async {
   final action=response.actionId ?? '';
