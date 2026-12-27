@@ -82,7 +82,7 @@ router.post('/request-email-verification',async(req,res,next)=>{
 });
 router.post('/verify-email',async(req,res,next)=>{
  const email=String(req.body?.email||'').trim().toLowerCase(),code=String(req.body?.code||'').trim();
- if(!emailPattern.test(email)||!/^\\d{6}$/.test(code))return res.status(400).json({error:'VALIDATION_ERROR',message:'أدخل البريد ورمز التحقق المكوّن من 6 أرقام.'});
+ if(!emailPattern.test(email)||!/^[0-9]{6}$/.test(code))return res.status(400).json({error:'VALIDATION_ERROR',message:'أدخل البريد ورمز التحقق المكوّن من 6 أرقام.'});
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
