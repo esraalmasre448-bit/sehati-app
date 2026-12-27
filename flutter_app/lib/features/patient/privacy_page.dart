@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/api/api_client.dart';
+import '../../core/notifications/medication_reminder_service.dart';
 
 /// Privacy information for the centralized API version of Tareeq Sehati.
 /// This page intentionally avoids promising storage, deletion or sharing behavior
@@ -29,6 +30,9 @@ class _PrivacyPageState extends State<PrivacyPage> {
     setState(() => _exporting = true);
     try {
       final data = await _api.get('/api/v1/patients/me/export');
+      MedicationReminderService.configureUser(widget.userId);
+      data['deviceLocalMedicationPlans'] = await MedicationReminderService.getPlans();
+      data['deviceLocalMedicationDoseHistory'] = await MedicationReminderService.getDoseLog();
       // These drafts are stored locally and are deliberately scoped to the
       // authenticated account ID before being added to its export.
       const summaryFields = ['symptoms', 'duration', 'medicines', 'allergies', 'questions', 'notes'];
@@ -118,7 +122,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 6),
-              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. تتضمن المسودات وقائمة الاستعداد للزيارة المحفوظة لهذا الحساب على الجهاز، ولا تتضمن محتوى الملفات الطبية الثنائية أو سجل الجرعات المحلي.'),
+              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. تتضمن خطط الأدوية وسجل الجرعات والمسودات وقائمة الاستعداد للزيارة المحفوظة لهذا الحساب على الجهاز. لا تتضمن محتوى الملفات الطبية الثنائية.'),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _exporting ? null : _exportData,
