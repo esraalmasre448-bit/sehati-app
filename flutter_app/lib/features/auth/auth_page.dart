@@ -226,141 +226,158 @@ class _AuthPageState extends State<AuthPage> {
       data: media.copyWith(textScaler: TextScaler.linear(textScale)),
       child: Scaffold(
         appBar: AppBar(title: const Text('حساب طريق صحتي')),
-        body: Center(child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Form(key: form, child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('وضع كبار السن'),
-                  value: seniorMode,
-                  onChanged: busy ? null : (value) => setState(() => seniorMode = value),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Form(
+                key: form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('وضع كبار السن'),
+                      value: seniorMode,
+                      onChanged: busy ? null : (value) => setState(() => seniorMode = value),
+                    ),
+                    const Icon(Icons.health_and_safety, size: 58, color: Color(0xff087f8c)),
+                    Text(
+                      signup ? 'إنشاء حساب' : 'تسجيل الدخول',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    if (signup) ...[
+                      TextFormField(
+                        controller: name,
+                        decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+                        validator: (value) => value == null || value.trim().isEmpty ? 'مطلوب' : null,
+                      ),
+                      TextFormField(
+                        controller: phone,
+                        decoration: const InputDecoration(labelText: 'رقم الهاتف (اختياري)'),
+                        keyboardType: TextInputType.phone,
+                        validator: (value) {
+                          final number = (value ?? '').trim();
+                          if (number.isNotEmpty &&
+                              !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(number)) {
+                            return 'اكتب رقم الهاتف بالصيغة الدولية أو اتركه فارغاً';
+                          }
+                          return null;
+                        },
+                      ),
+                      DropdownButtonFormField<String>(
+                        value: role,
+                        decoration: const InputDecoration(labelText: 'نوع الحساب'),
+                        items: const [
+                          DropdownMenuItem(value: 'patient', child: Text('مريض')),
+                          DropdownMenuItem(value: 'doctor', child: Text('طبيب')),
+                          DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
+                        ],
+                        onChanged: busy
+                            ? null
+                            : (value) => setState(() {
+                                  role = value ?? 'patient';
+                                  specialtyId = '';
+                                }),
+                      ),
+                      if (role != 'patient')
+                        DropdownButtonFormField<String>(
+                          value: specialties.any((item) => item['id'].toString() == specialtyId)
+                              ? specialtyId
+                              : null,
+                          decoration: const InputDecoration(labelText: 'التخصص الطبي'),
+                          items: specialties
+                              .map((item) => DropdownMenuItem<String>(
+                                    value: item['id'].toString(),
+                                    child: Text((item['name'] ?? '').toString()),
+                                  ))
+                              .toList(),
+                          onChanged: busy || specialtiesLoading
+                              ? null
+                              : (value) => setState(() => specialtyId = value ?? ''),
+                          validator: (value) =>
+                              value == null || value.isEmpty ? 'اختر تخصصك الطبي' : null,
+                          hint: Text(specialtiesLoading ? 'جارٍ تحميل التخصصات...' : 'اختر تخصصك'),
+                        ),
+                    ],
+                    TextFormField(
+                      controller: email,
+                      decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) => value == null ||
+                              !value.contains('@') ||
+                              !value.contains('.')
+                          ? 'أدخل بريداً صحيحاً'
+                          : null,
+                    ),
+                    TextFormField(
+                      controller: pass,
+                      obscureText: !visible,
+                      decoration: InputDecoration(
+                        labelText: 'كلمة السر',
+                        suffixIcon: IconButton(
+                          onPressed: busy ? null : () => setState(() => visible = !visible),
+                          icon: Icon(visible ? Icons.visibility_off : Icons.visibility),
+                        ),
+                      ),
+                      validator: (value) =>
+                          value == null || value.length < 10 ? '10 أحرف على الأقل' : null,
+                    ),
+                    if (signup)
+                      TextFormField(
+                        controller: confirmPass,
+                        obscureText: true,
+                        decoration: const InputDecoration(labelText: 'تأكيد كلمة السر'),
+                        validator: (value) =>
+                            value != pass.text ? 'كلمتا السر غير متطابقتين.' : null,
+                      ),
+                    if (message.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Theme.of(context).colorScheme.error),
+                        ),
+                      ),
+                    FilledButton(
+                      onPressed: busy ? null : submit,
+                      child: busy
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(signup ? 'إنشاء الحساب' : 'دخول'),
+                    ),
+                    if (verificationPending)
+                      TextButton(
+                        onPressed: busy ? null : _verifyEmail,
+                        child: const Text('تأكيد البريد الإلكتروني / إعادة إرسال الرمز'),
+                      ),
+                    if (!signup)
+                      TextButton(
+                        onPressed: busy ? null : reset,
+                        child: const Text('نسيت كلمة السر؟'),
+                      ),
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() {
+                                signup = !signup;
+                                message = '';
+                              }),
+                      child: Text(signup ? 'لديك حساب؟ سجّل الدخول' : 'إنشاء حساب جديد'),
+                    ),
+                  ],
                 ),
-                const Icon(Icons.health_and_safety, size: 58, color: Color(0xff087f8c)),
-            Text(signup ? 'إنشاء حساب' : 'تسجيل الدخول',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall),
-            if (signup) ...[
-              TextFormField(controller: name,
-                decoration: const InputDecoration(labelText: 'الاسم الكامل'),
-                validator: (v) => v == null || v.trim().isEmpty ? 'مطلوب' : null),
-              TextFormField(controller: phone,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف (اختياري)'),
-                keyboardType: TextInputType.phone,
-                validator: (value) {
-                  final number = (value ?? '').trim();
-                  if (number.isNotEmpty &&
-                      !RegExp(r'^\+[1-9][0-9]{7,14}
-              DropdownButtonFormField<String>(
-                value: role,
-                decoration: const InputDecoration(labelText: 'نوع الحساب'),
-                items: const [
-                  DropdownMenuItem(value: 'patient', child: Text('مريض')),
-                  DropdownMenuItem(value: 'doctor', child: Text('طبيب')),
-                  DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
-                ],
-                onChanged: busy ? null : (v) => setState(() { role = v ?? 'patient'; specialtyId = ''; })),
-              if (role != 'patient') DropdownButtonFormField<String>(
-                value: specialties.any((s) => s['id'].toString() == specialtyId) ? specialtyId : null,
-                decoration: const InputDecoration(labelText: 'التخصص الطبي'),
-                items: specialties.map((s) => DropdownMenuItem<String>(value: s['id'].toString(), child: Text((s['name'] ?? '').toString()))).toList(),
-                onChanged: busy || specialtiesLoading ? null : (v) => setState(() => specialtyId = v ?? ''),
-                validator: (v) => v == null || v.isEmpty ? 'اختر تخصصك الطبي' : null,
-                hint: Text(specialtiesLoading ? 'جارٍ تحميل التخصصات...' : 'اختر تخصصك'),
               ),
-            ],
-            TextFormField(controller: email,
-              decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
-              keyboardType: TextInputType.emailAddress,
-              validator: (v) => v == null || !v.contains('@') || !v.contains('.') ? 'أدخل بريداً صحيحاً' : null),
-            TextFormField(controller: pass, obscureText: !visible,
-              decoration: InputDecoration(labelText: 'كلمة السر',
-                suffixIcon: IconButton(
-                  onPressed: busy ? null : () => setState(() => visible = !visible),
-                  icon: Icon(visible ? Icons.visibility_off : Icons.visibility))),
-              validator: (v) => v == null || v.length < 10 ? '10 أحرف على الأقل' : null),
-            if (signup) TextFormField(
-              controller: confirmPass,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'تأكيد كلمة السر'),
-              validator: (value) => value != pass.text
-                  ? 'كلمتا السر غير متطابقتين.'
-                  : null,
             ),
-            if (message.isNotEmpty) Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(message, textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error))),
-            FilledButton(onPressed: busy ? null : submit,
-              child: busy ? const SizedBox(height: 20, width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(signup ? 'إنشاء الحساب' : 'دخول')),
-            if (verificationPending) TextButton(onPressed: busy ? null : _verifyEmail, child: const Text('تأكيد البريد الإلكتروني / إعادة إرسال الرمز')),
-            if (!signup) TextButton(onPressed: busy ? null : reset,
-              child: const Text('نسيت كلمة السر؟')),
-            TextButton(onPressed: busy ? null : () => setState(() {
-              signup = !signup; message = '';
-            }), child: Text(signup ? 'لديك حساب؟ سجّل الدخول' : 'إنشاء حساب جديد')),
-          ],
-        )),
-      ),
-    )),
-  );
-}
-).hasMatch(number)) {
-                    return 'اكتب رقم الهاتف بالصيغة الدولية أو اتركه فارغاً';
-                  }
-                  return null;
-                }),
-              DropdownButtonFormField<String>(
-                value: role,
-                decoration: const InputDecoration(labelText: 'نوع الحساب'),
-                items: const [
-                  DropdownMenuItem(value: 'patient', child: Text('مريض')),
-                  DropdownMenuItem(value: 'doctor', child: Text('طبيب')),
-                  DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
-                ],
-                onChanged: busy ? null : (v) => setState(() { role = v ?? 'patient'; specialtyId = ''; })),
-              if (role != 'patient') DropdownButtonFormField<String>(
-                value: specialties.any((s) => s['id'].toString() == specialtyId) ? specialtyId : null,
-                decoration: const InputDecoration(labelText: 'التخصص الطبي'),
-                items: specialties.map((s) => DropdownMenuItem<String>(value: s['id'].toString(), child: Text((s['name'] ?? '').toString()))).toList(),
-                onChanged: busy || specialtiesLoading ? null : (v) => setState(() => specialtyId = v ?? ''),
-                validator: (v) => v == null || v.isEmpty ? 'اختر تخصصك الطبي' : null,
-                hint: Text(specialtiesLoading ? 'جارٍ تحميل التخصصات...' : 'اختر تخصصك'),
-              ),
-            ],
-            TextFormField(controller: email,
-              decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
-              keyboardType: TextInputType.emailAddress,
-              validator: (v) => v == null || !v.contains('@') || !v.contains('.') ? 'أدخل بريداً صحيحاً' : null),
-            TextFormField(controller: pass, obscureText: !visible,
-              decoration: InputDecoration(labelText: 'كلمة السر',
-                suffixIcon: IconButton(
-                  onPressed: busy ? null : () => setState(() => visible = !visible),
-                  icon: Icon(visible ? Icons.visibility_off : Icons.visibility))),
-              validator: (v) => v == null || v.length < 10 ? '10 أحرف على الأقل' : null),
-            if (message.isNotEmpty) Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(message, textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error))),
-            FilledButton(onPressed: busy ? null : submit,
-              child: busy ? const SizedBox(height: 20, width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(signup ? 'إنشاء الحساب' : 'دخول')),
-            if (verificationPending) TextButton(onPressed: busy ? null : _verifyEmail, child: const Text('تأكيد البريد الإلكتروني / إعادة إرسال الرمز')),
-            if (!signup) TextButton(onPressed: busy ? null : reset,
-              child: const Text('نسيت كلمة السر؟')),
-            TextButton(onPressed: busy ? null : () => setState(() {
-              signup = !signup; message = '';
-            }), child: Text(signup ? 'لديك حساب؟ سجّل الدخول' : 'إنشاء حساب جديد')),
-          ],
-        )),
-      ),
-    )),
+          ),
+        ),
       ),
     );
   }
+}
