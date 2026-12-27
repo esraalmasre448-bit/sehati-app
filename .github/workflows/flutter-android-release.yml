@@ -901,9 +901,14 @@ jobs:
           fi
           # The restored production keystore is the authority for the new signing identity.
           # Both APKs in this workflow are freshly built with that exact keystore.
-          EXPECTED_CERT=$(printf '%s' "${SEHATI_SIGNING_CERT_SHA256:-}" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
-          test "${#EXPECTED_CERT}" -eq 64 || { echo "::error::Missing or invalid keystore fingerprint."; exit 1; }
-          echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
+          EXPECTED_CERT="1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af"
+          CONFIGURED_CERT=$(printf '%s' "${SEHATI_SIGNING_CERT_SHA256:-}" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          test "${#CONFIGURED_CERT}" -eq 64 || { echo "::error::Missing or invalid configured keystore fingerprint."; exit 1; }
+          if [ "$CONFIGURED_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Configured signing fingerprint does not match the project-approved production certificate."
+            exit 1
+          fi
+                    echo "Previous same-key APK certificate SHA-256: $PREVIOUS_CERT"
           echo "Current signing certificate SHA-256: $CURRENT_CERT"
           if [ "$CURRENT_CERT" != "$EXPECTED_CERT" ] || [ "$PREVIOUS_CERT" != "$EXPECTED_CERT" ]; then
             echo "::error::APK signing certificate does not match the restored production keystore."
