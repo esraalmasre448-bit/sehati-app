@@ -104,7 +104,7 @@ jobs:
           curl -fsS http://localhost:8080/api/v1/specialties/popular -H "Authorization: Bearer $TOKEN"
           curl -fsS -X PUT http://localhost:8080/api/v1/doctor/profile -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"specialtyId\":\"$SPECIALTY_ID\",\"licenseNumber\":\"CI-LICENSE-001\",\"yearsExperience\":5,\"city\":\"Daraa\",\"address\":\"Clinic Street\",\"clinicName\":\"CI Clinic\",\"consultationFee\":10000,\"startHour\":9,\"endHour\":17,\"slotMinutes\":30,\"dailyCapacity\":30,\"workDays\":[1,2,3,4,5,6,7]}"
           ADMIN_HASH=$(node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('AdminPassword123!', 12))")
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin')"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role,email_verified_at) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin',now())"
           ADMIN_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"ci-admin@example.test","password":"AdminPassword123!"}')
           ADMIN_TOKEN=$(printf '%s' "$ADMIN_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           curl -fsS -X PATCH "http://localhost:8080/api/v1/admin/doctors/$DOCTOR_ID/approval" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"status":"approved"}'
