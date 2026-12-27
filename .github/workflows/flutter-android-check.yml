@@ -539,7 +539,16 @@ jobs:
           fi
       - name: Extract original specialty artwork
         run: |
-          git fetch --depth=1 origin main
+          for attempt in 1 2 3; do
+            if git -c http.version=HTTP/1.1 fetch --depth=1 origin main; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Unable to fetch main for specialty artwork after 3 attempts."
+              exit 1
+            fi
+            sleep "$((attempt * 2))"
+          done
           mkdir -p assets/specialties
           git show FETCH_HEAD:app/src/main/res/drawable-nodpi/sehati_specialties_hero.jpg > assets/specialties/sehati_specialties_hero.jpg
           test -s assets/specialties/sehati_specialties_hero.jpg
