@@ -563,7 +563,7 @@ jobs:
             (.patientProfile.city == null or (.patientProfile | type == "object")) and
             any(.healthProfiles[]; .allergies == "Patient CI allergy") and
             any(.familyMembers[]; .id == $family and .name == "CI Family Member Updated") and
-            any(.appointments[]; .id == $appointment and .doctorId == $doctor) and
+            any(.appointments[]; .id == $appointment and .doctorId == $doctor and .doctorNameAtBooking == "CI Doctor Updated") and
             any(.medicalFiles[]; .fileName == "CI Patient File") and
             (.medicalFileShares | type == "array") and (.conversations | type == "array") and (.visitSummaries | type == "array") and (.notifications | type == "array")
           ' >/dev/null
