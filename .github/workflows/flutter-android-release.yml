@@ -76,8 +76,6 @@ jobs:
             exit 1
           fi
           echo "Verified Android API 36 at $SDK_ROOT/platforms/android-36/android.jar"
-      - name: Generate Android runner with production package ID\\n'
-              r'.*?^          python3 - <<\x27PY\x27\\n(.*?)^          PY        run: |
           flutter create --platforms=android --org com.sehati --project-name app .
           python3 - <<'PY'
           from pathlib import Path
