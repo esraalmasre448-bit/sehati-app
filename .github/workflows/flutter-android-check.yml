@@ -49,6 +49,33 @@ jobs:
               print(f"YAML_OK {path}")
           print(f"Validated {len(files)} GitHub Actions workflow files with yaml.safe_load.")
           PY
+      - name: Static-check signed release Android runner Python
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check pyflakes
+          awk '
+            /^      - name: Generate Android runner with production package ID$/ { in_step=1 }
+            in_step && /^          python3 - <<'\''PY'\''$/ { capture=1; next }
+            capture && /^          PY$/ { exit }
+            capture { sub(/^          /, ""); print }
+          ' .github/workflows/flutter-android-release.yml > /tmp/android-runner.py
+          if grep -nE 'receivers[[:space:]]*\+=' /tmp/android-runner.py; then
+            echo '::error::Obsolete receivers += remains in signed release Android runner.'
+            exit 1
+          fi
+          if grep -nE '\bpath\.' /tmp/android-runner.py; then
+            echo '::error::Undefined path. reference remains in signed release Android runner.'
+            exit 1
+          fi
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          ast.parse(Path('/tmp/android-runner.py').read_text(), filename='android-runner.py')
+          print('ANDROID_RUNNER_AST_OK')
+          PY
+          python3 -m pyflakes /tmp/android-runner.py
+          echo 'ANDROID_RUNNER_PYFLAKES_OK'
       - name: Set up Java 17 for Android Gradle
         uses: actions/setup-java@v4
         with:
