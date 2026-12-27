@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - migration/ios-flutter-bootstrap
+      - migration/email-verification-flow
   pull_request:
     branches:
       - main
