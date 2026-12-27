@@ -83,7 +83,7 @@ class _AuthPageState extends State<AuthPage> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() { message = e.message; if (e.code == 'EMAIL_NOT_VERIFIED' || e.code == 'EMAIL_PROVIDER_NOT_CONFIGURED') verificationPending = true; });
+      setState(() { message = e.message; if (e.code == 'EMAIL_NOT_VERIFIED' || e.code == 'EMAIL_PROVIDER_NOT_CONFIGURED' || e.code == 'EMAIL_DELIVERY_FAILED') verificationPending = true; });
     } on ApiConfigurationException catch (e) {
       if (!mounted) return;
       setState(() => message = e.message);
@@ -111,6 +111,7 @@ class _AuthPageState extends State<AuthPage> {
               maxLength: 6, decoration: const InputDecoration(labelText: 'رمز التحقق')),
           ]),
           actions: [
+            TextButton(onPressed: dialogBusy ? null : () => Navigator.pop(dialogContext), child: const Text('لاحقاً')),
             TextButton(
               onPressed: dialogBusy ? null : () async {
                 setDialogState(() => dialogBusy = true);
