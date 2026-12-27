@@ -54,6 +54,38 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Verify signed-release native feature and signing contract
+        working-directory: .
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          release = Path('.github/workflows/flutter-android-release.yml').read_text(encoding='utf-8')
+          manager = Path('flutter_app/tool/android_native/WorkplaceGeofenceManager.kt')
+          auth_store = Path('flutter_app/tool/android_native/WorkplaceGeofenceAuthStore.kt')
+          required = {
+              'native workplace manager source': 'tool/android_native/WorkplaceGeofenceManager.kt',
+              'encrypted credential store source': 'tool/android_native/WorkplaceGeofenceAuthStore.kt',
+              'workplace method channel': 'com.sehati.app/workplace_geofences',
+              'sync handler': 'WorkplaceGeofenceManager.sync',
+              'credential refresh handler': 'WorkplaceGeofenceManager.updateCredentials',
+              'clear handler': 'WorkplaceGeofenceManager.clear',
+              'Play Services Location dependency': 'play-services-location:21.3.0',
+              'background location permission': 'android.permission.ACCESS_BACKGROUND_LOCATION',
+              'geofence receiver': 'com.sehati.app.WorkplaceGeofenceReceiver',
+              'geofence boot receiver': 'com.sehati.app.WorkplaceGeofenceBootReceiver',
+              'approved signing certificate pin': '1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af',
+          }
+          missing = [name for name, marker in required.items() if marker not in release]
+          if not manager.is_file() or not auth_store.is_file():
+              missing.append('native geofence source files exist in repository')
+          auth = auth_store.read_text(encoding='utf-8') if auth_store.is_file() else ''
+          if 'AndroidKeyStore' not in auth or 'AES/GCM/NoPadding' not in auth:
+              missing.append('Android Keystore AES-GCM credential encryption')
+          if missing:
+              raise SystemExit('Signed-release contract is incomplete: ' + ', '.join(missing))
+          print('Signed-release native geofence and signing contract verified.')
+          PY
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -507,7 +539,16 @@ jobs:
           fi
       - name: Extract original specialty artwork
         run: |
-          git fetch --depth=1 origin main
+          for attempt in 1 2 3; do
+            if git -c http.version=HTTP/1.1 fetch --depth=1 origin main; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Unable to fetch main for specialty artwork after 3 attempts."
+              exit 1
+            fi
+            sleep "$((attempt * 2))"
+          done
           mkdir -p assets/specialties
           git show FETCH_HEAD:app/src/main/res/drawable-nodpi/sehati_specialties_hero.jpg > assets/specialties/sehati_specialties_hero.jpg
           test -s assets/specialties/sehati_specialties_hero.jpg

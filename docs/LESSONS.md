@@ -73,8 +73,35 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - When replacing geofence registrations or restoring after reboot, reset the locally tracked active set and send OFFSITE before registering the initial ENTER trigger. Otherwise a stale AT_WORK state can survive a reboot or a changed workplace configuration.
 - A user may decline the OS permission after accepting the app explanation. Preserve the app-level choice so granting Always later can activate geofences on the next resume; only an explicit in-app decline/logout should revoke that choice.
 
+## Android production signing identity pin — 2026-12-27
+- The approved Android signing certificate SHA-256 is `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af`. The signed-release workflow compares the restored APK and prior release APK against this fixed project identity; the configured fingerprint secret is a consistency check, not authority to change the production key.
+- Any proposed release workflow with a different expected fingerprint is a release blocker. Never generate, replace, or silently accept another keystore.
+
+## Android release runner geofencing parity gap — 2026-12-27
+- The Android check workflow generated the native workplace geofence manager, Android Keystore credential store, and Flutter method channel, but the signed-release workflow generated only the manifest receiver declarations. The production release runner therefore lacked the native classes/channel and Play Services Location dependency even though the check workflow compiled them.
+- Keep the Android check and signed-release runner-generation paths in parity for every native feature. Validate native source copies, method-channel handlers, required manifest components/permissions, and Gradle dependencies in the release workflow itself.
+- Geofencing remains device-unverified until Always-location permission, reboot restoration, overlapping workplaces, token refresh, and OEM background behavior are exercised on a physical Android device.
+
 ## Android release manifest generation incident — 2026-12-27
 - Failure: `Sehati signed Android release`, step `Generate Android runner with production package ID`, run [52033281674](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52033281674).
 - Root cause: manifest insertion was guarded only by the presence of `ScheduledNotificationReceiver`. When Flutter/plugin-generated manifest already contained that one receiver, the workflow skipped the entire receiver block, leaving app medication receivers/audio service and related manifest declarations absent; the required-entry validation then stopped the release.
 - Fix: add each required permission and Android component independently by its fully-qualified `android:name`, preserving existing declarations while adding only missing ones. Include the background-location permission required by the Always-location workflow.
 - Preventive rule: never use one component as a proxy for a group of manifest declarations. Make manifest generation idempotent per permission/component and validate every required entry after insertion; keep the release manifest contract aligned with the Android check workflow.
+
+## Clinic branch directions
+- Treat clinic `mapUrl` / `map_url` as untrusted input: allow only HTTP(S) URLs with a dotted host, reject executable/unsupported schemes, then fall back to valid latitude/longitude, then address plus city. Reject zero/invalid/out-of-range coordinates rather than directing to an arbitrary location.
+- Catch external map-app launch exceptions and surface the same user-facing failure state as a `false` launch result. Unit-test precedence and each fallback.
+
+## GitHub Actions artwork fetch reliability
+- A transient GitHub HTTP/2 framing-layer error can interrupt `git fetch --depth=1 origin main` in the artwork-restore step. Force HTTP/1.1 and use a small bounded retry loop for this cross-branch fetch; do not skip the artwork validation or continue with incomplete assets.
+
+## Cloudflare Worker preview configuration — 2026-12-27
+- Failure: Cloudflare Workers Builds invoked `npx wrangler preview`, but `cloudflare-push/wrangler.toml` had no `previews` configuration; Wrangler exited before building a preview.
+- Fix: declare the top-level TOML setting `previews = {}` so the preview command has an explicit preview configuration. Keep the production deployment workflow (`wrangler deploy`) distinct from the Cloudflare preview build command.
+- Verification: require the Cloudflare build check to rerun on the updated branch and confirm the preview command advances beyond configuration validation; this configuration edit alone is not evidence of a successful deployment.
+
+
+## Cloudflare Worker identity mismatch — 2026-12-27
+- The Cloudflare Workers Builds integration reports the connected service as `sehati-backend-api`, while `cloudflare-push/wrangler.toml` declared `name = "sehati-chat-push"`. Cloudflare requires the Worker name in the dashboard to match the Wrangler `name` in the configured root directory; otherwise the connected build cannot target the intended Worker.
+- Fix: align the Wrangler `name` with the connected service (`sehati-backend-api`) while retaining the required top-level `previews = {}` block for `npx wrangler preview`.
+- Verification boundary: this is a configuration correction, not proof of a successful preview or production deployment. Confirm the next Cloudflare build result before treating the integration as healthy.
