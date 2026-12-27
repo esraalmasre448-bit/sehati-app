@@ -33,8 +33,7 @@ class AuthRepository {
       'accountType': accountType,
       if (specialtyId != null) 'specialtyId': specialtyId,
     });
-    await _persistToken(result);
-    return _userFrom(result);
+    return result;
   }
 
   Future<void> requestEmailVerification({required String email}) async {
