@@ -98,3 +98,5 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Generate exports from a read-only repeatable-read transaction so related health, appointment and message data comes from one consistent snapshot.
 - Exclude storage object keys and credentials from exports. Include medical-file metadata only and state clearly that binary files are downloaded separately.
 - Mark export responses private and non-cacheable. Treat copied exports as sensitive health data and warn the user to store them securely.
+
+- Patient exports must be saved as a user-selected JSON file, not only copied to the clipboard. Merge device-local medication dose history into the client-side export because dose actions intentionally remain local/offline.
