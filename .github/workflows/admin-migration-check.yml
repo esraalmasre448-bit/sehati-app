@@ -128,6 +128,9 @@ jobs:
             local code
             code="$(echo "$RESPONSE" | jq -r '.testCode')"
             test -n "$code" && test "$code" != "null"
+            request POST /api/v1/auth/login "" "{\"email\":\"$email\",\"password\":\"$password\"}"
+            expect 403 "block unverified login $email"
+            echo "$RESPONSE" | jq -e '.error == "EMAIL_NOT_VERIFIED"' >/dev/null
             request POST /api/v1/auth/verify-email "" "{\"email\":\"$email\",\"code\":\"$code\"}"
             expect 200 "verify registration $email"
           }
