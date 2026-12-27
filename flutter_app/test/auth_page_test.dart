@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sehati_app/features/auth/auth_page.dart';
+import 'package:sehati_app/features/auth/auth_page.dart' as auth;
 
 void main() {
   Future<void> openPatientRegistration(WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: AuthPage(onAuthenticated: () {}),
+      home: auth.AuthPage(onAuthenticated: () {}),
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إنشاء حساب جديد'));
