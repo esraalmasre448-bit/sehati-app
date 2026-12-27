@@ -76,20 +76,7 @@ jobs:
             exit 1
           fi
           echo "Verified Android API 36 at $SDK_ROOT/platforms/android-36/android.jar"
-      - name: Static-check Android runner Python before execution
-        working-directory: .
-        run: |
-          set -euo pipefail
-          python3 -m pip install --disable-pip-version-check pyflakes
-          python3 - <<'PY'
-          from pathlib import Path
-          import ast
-          import re
-          import textwrap
-
-          workflow = Path(".github/workflows/flutter-android-release.yml").read_text()
-          match = re.search(
-              r'(?ms)^      - name: Generate Android runner with production package ID\\n'
+      - name: Generate Android runner with production package ID\\n'
               r'.*?^          python3 - <<\x27PY\x27\\n(.*?)^          PY        run: |
           flutter create --platforms=android --org com.sehati --project-name app .
           python3 - <<'PY'
@@ -911,6 +898,35 @@ jobs:
           fi
           python3 -m pyflakes /tmp/android-runner.py
           echo "ANDROID_RUNNER_PYFLAKES_OK"
+      - name: Static-check Android runner Python before execution
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check pyflakes
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast
+          import textwrap
+
+          lines = Path('.github/workflows/flutter-android-release.yml').read_text().splitlines()
+          step = lines.index('      - name: Generate Android runner with production package ID')
+          heredoc = next(i for i in range(step, len(lines)) if lines[i].strip() == "python3 - <<'PY'")
+          end = next(i for i in range(heredoc + 1, len(lines)) if lines[i] == '          PY')
+          script = textwrap.dedent('\n'.join(lines[heredoc + 1:end]) + '\n')
+          if 'receivers +=' in script:
+              raise SystemExit('Obsolete receivers += remains in Android runner script.')
+          if 'path.' in script:
+              raise SystemExit('Undefined path. reference remains in Android runner script.')
+          ast.parse(script, filename='android-runner.py')
+          Path('/tmp/android-runner.py').write_text(script)
+          print('ANDROID_RUNNER_AST_OK')
+          PY
+          if grep -nE 'receivers[[:space:]]*\+=' .github/workflows/flutter-android-release.yml; then
+            echo '::error::Obsolete receivers += remains in release workflow.'
+            exit 1
+          fi
+          python3 -m pyflakes /tmp/android-runner.py
+          echo 'ANDROID_RUNNER_PYFLAKES_OK'
       - name: Generate Android runner with production package ID
         run: |
           flutter create --platforms=android --org com.sehati --project-name app .
