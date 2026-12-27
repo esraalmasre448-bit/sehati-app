@@ -73,6 +73,11 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - When replacing geofence registrations or restoring after reboot, reset the locally tracked active set and send OFFSITE before registering the initial ENTER trigger. Otherwise a stale AT_WORK state can survive a reboot or a changed workplace configuration.
 - A user may decline the OS permission after accepting the app explanation. Preserve the app-level choice so granting Always later can activate geofences on the next resume; only an explicit in-app decline/logout should revoke that choice.
 
+## Android release runner geofencing parity gap — 2026-12-27
+- The Android check workflow generated the native workplace geofence manager, Android Keystore credential store, and Flutter method channel, but the signed-release workflow generated only the manifest receiver declarations. The production release runner therefore lacked the native classes/channel and Play Services Location dependency even though the check workflow compiled them.
+- Keep the Android check and signed-release runner-generation paths in parity for every native feature. Validate native source copies, method-channel handlers, required manifest components/permissions, and Gradle dependencies in the release workflow itself.
+- Geofencing remains device-unverified until Always-location permission, reboot restoration, overlapping workplaces, token refresh, and OEM background behavior are exercised on a physical Android device.
+
 ## Android release manifest generation incident — 2026-12-27
 - Failure: `Sehati signed Android release`, step `Generate Android runner with production package ID`, run [52033281674](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52033281674).
 - Root cause: manifest insertion was guarded only by the presence of `ScheduledNotificationReceiver`. When Flutter/plugin-generated manifest already contained that one receiver, the workflow skipped the entire receiver block, leaving app medication receivers/audio service and related manifest declarations absent; the required-entry validation then stopped the release.
