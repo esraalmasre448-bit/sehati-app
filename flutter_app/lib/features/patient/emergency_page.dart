@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/sehati_data.dart';
 import 'doctor_avatar.dart';
@@ -27,6 +28,53 @@ class _EmergencyPageState extends State<EmergencyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذر فتح الخرائط على هذا الجهاز.')),
       );
+    }
+  }
+
+  Future<void> _openNearestHospital() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('فعّل خدمة الموقع للبحث عن أقرب مستشفى.')),
+          );
+        }
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('يلزم السماح بالموقع للعثور على أقرب مستشفى.')),
+          );
+        }
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      final uri = Uri.parse(
+        'https://www.google.com/maps/search/${Uri.encodeComponent('مستشفى طوارئ')}/@'
+        '${position.latitude},${position.longitude},14z',
+      );
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر فتح الخرائط على هذا الجهاز.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد موقعك. حاول مجدداً أو افتح الخرائط يدوياً.')),
+        );
+      }
     }
   }
 
@@ -76,9 +124,9 @@ class _EmergencyPageState extends State<EmergencyPage> {
                 backgroundColor: danger,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () => _openMap('مستشفى طوارئ'),
+              onPressed: _openNearestHospital,
               icon: const Icon(Icons.local_hospital_outlined),
-              label: const Text('أقرب مستشفى على خرائط Google'),
+              label: const Text('العثور على أقرب مستشفى طوارئ'),
             ),
           ),
           const SizedBox(height: 22),
