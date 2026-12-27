@@ -205,22 +205,28 @@ jobs:
           manifest = root / "app/src/main/AndroidManifest.xml"
           text = manifest.read_text()
           text = re.sub(r'android:label="[^"]+"', 'android:label="My Health Journey"', text, count=1)
-          permissions = """
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n              <uses-permission android:name="android.permission.VIBRATE" />
-              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
-          """
-          if "android.permission.POST_NOTIFICATIONS" not in text:
-              text = text.replace("<application", permissions + "\n    <application", 1)
+          required_permissions = (
+              "android.permission.RECORD_AUDIO",
+              "android.permission.CAMERA",
+              "android.permission.USE_BIOMETRIC",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.VIBRATE",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_BACKGROUND_LOCATION",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
+          )
+          for permission in required_permissions:
+              if f'android:name="{permission}"' not in text:
+                  text = text.replace(
+                      "<application",
+                      f'<uses-permission android:name="{permission}" />\\n    <application',
+                      1,
+                  )
           text = re.sub(r'android:allowBackup="[^"]+"', '', text)
           text = re.sub(r'android:usesCleartextTraffic="[^"]+"', '', text)
           text = text.replace(
@@ -233,9 +239,17 @@ jobs:
               '<application android:allowBackup="false" android:usesCleartextTraffic="false"',
               1,
           )
-          receivers = """
+          # Add each manifest component independently. Flutter/plugin templates may
+          # already contain one notification receiver; that must never suppress the
+          # remaining receivers, activity, or service required by this app.
+          manifest_components = (
+              ("com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver", """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+              """),
+              ("com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver", """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
+              """),
+              ("com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver", """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
                       <intent-filter>
                           <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -244,17 +258,63 @@ jobs:
                           <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                       </intent-filter>
                   </receiver>
-                            <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver">
+              """),
+              ("com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver", """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.MedicationAlarmTimeChangeReceiver">
                       <intent-filter>
                           <action android:name="android.intent.action.TIME_SET" />
                           <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                           <action android:name="android.intent.action.DATE_CHANGED" />
                       </intent-filter>
                   </receiver>
-          
-          """
-          if "ScheduledNotificationReceiver" not in text:
-              text = text.replace("</application>", receivers + "\n    </application>", 1)
+              """),
+              ("com.sehati.app.WorkplaceGeofenceReceiver", """
+                  <receiver android:exported="false" android:name="com.sehati.app.WorkplaceGeofenceReceiver" />
+              """),
+              ("com.sehati.app.WorkplaceGeofenceBootReceiver", """
+                  <receiver android:exported="false" android:name="com.sehati.app.WorkplaceGeofenceBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
+              """),
+              ("com.sehati.app.MedicationAlarmReceiver", """
+                  <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmReceiver" />
+              """),
+              ("com.sehati.app.MedicationAlarmBootReceiver", """
+                  <receiver android:exported="false" android:name="com.sehati.app.MedicationAlarmBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.TIME_SET" />
+                          <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                          <action android:name="android.intent.action.TIMEZONE_OFFSET_CHANGED" />
+                          <action android:name="android.intent.action.DATE_CHANGED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      </intent-filter>
+                  </receiver>
+              """),
+              ("com.sehati.app.MedicationAlarmActivity", """
+                  <activity
+                      android:name="com.sehati.app.MedicationAlarmActivity"
+                      android:exported="false"
+                      android:excludeFromRecents="true"
+                      android:launchMode="singleTop"
+                      android:showWhenLocked="true"
+                      android:turnScreenOn="true" />
+              """),
+              ("com.sehati.app.MedicationAlarmAudioService", """
+                  <service
+                      android:name="com.sehati.app.MedicationAlarmAudioService"
+                      android:exported="false"
+                      android:foregroundServiceType="systemExempted" />
+              """),
+          )
+          for component_name, component_xml in manifest_components:
+              if f'android:name="{component_name}"' not in text:
+                  text = text.replace("</application>", component_xml + "\\n    </application>", 1)
           required_manifest_entries = (
               'android.permission.CAMERA',
               'android.permission.USE_FULL_SCREEN_INTENT',
