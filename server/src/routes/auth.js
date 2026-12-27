@@ -120,7 +120,7 @@ router.post('/refresh',async(req,res,next)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
-  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active,dp.provider_type
+  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active,u.email_verified_at,dp.provider_type
    FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
   const row=found.rows[0];
