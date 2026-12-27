@@ -1,4 +1,4 @@
-name = "sehati-chat-push"
+name = "sehati-backend-api"
 main = "worker.js"
 compatibility_date = "2026-11-07"
 workers_dev = true
