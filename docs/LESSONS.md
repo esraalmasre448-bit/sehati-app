@@ -94,3 +94,8 @@ This file records verified project-specific safeguards. It is preventive guidanc
 
 ## GitHub Actions artwork fetch reliability
 - A transient GitHub HTTP/2 framing-layer error can interrupt `git fetch --depth=1 origin main` in the artwork-restore step. Force HTTP/1.1 and use a small bounded retry loop for this cross-branch fetch; do not skip the artwork validation or continue with incomplete assets.
+
+## Cloudflare Worker preview configuration — 2026-12-27
+- Failure: Cloudflare Workers Builds invoked `npx wrangler preview`, but `cloudflare-push/wrangler.toml` had no `previews` configuration; Wrangler exited before building a preview.
+- Fix: declare the top-level TOML setting `previews = {}` so the preview command has an explicit preview configuration. Keep the production deployment workflow (`wrangler deploy`) distinct from the Cloudflare preview build command.
+- Verification: require the Cloudflare build check to rerun on the updated branch and confirm the preview command advances beyond configuration validation; this configuration edit alone is not evidence of a successful deployment.
