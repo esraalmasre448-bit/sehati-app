@@ -208,6 +208,32 @@ class MedicationReminderService {
   ),
  );
 
+ static Future<void> clearUserData(String userId) async {
+  final owner=userId.trim();
+  if(owner.isEmpty)return;
+  final previousUser=_activeUserId;
+  _activeUserId=owner;
+  try {
+   if(Platform.isAndroid){
+    await _nativeAlarmChannel.invokeMethod<void>('clearUserData',{'userId':owner});
+   }else if(_initializing!=null){
+    await _initializing;
+    final pending=await _plugin.pendingNotificationRequests();
+    for(final request in pending){
+     final raw=request.payload;
+     if(raw==null||raw.isEmpty)continue;
+     try{
+      final data=Map<String,dynamic>.from(jsonDecode(raw) as Map);
+      if(data['ownerUserId']==owner)await _plugin.cancel(request.id);
+     }catch(_){}
+    }
+   }
+   await _storage.delete(key:plansStorageKeyForUser(owner));
+   await _storage.delete(key:doseLogStorageKeyForUser(owner));
+  } finally {
+   _activeUserId=previousUser;
+  }
+ }
  static Future<List<Map<String,dynamic>>> getDoseLog() async {
   if(_activeUserId.isEmpty)return <Map<String,dynamic>>[];
   final raw=await _storage.read(key:_doseLogKey);
