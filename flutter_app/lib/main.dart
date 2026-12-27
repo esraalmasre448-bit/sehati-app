@@ -271,7 +271,7 @@ class _SehatiHomePageState extends State<SehatiHomePage> {
       DoctorsPage(initialNearby: true, onLogout: widget.onLogout),
       _Dashboard(user: widget.user, onSelect: (v) => setState(() => index = v), elderlyMode: _elderlyMode, onElderlyModeChanged: _setElderlyMode, onLogout: widget.onLogout),
       const PatientAppointmentsPage(),
-      PatientProfilePage(onAccountDeleted: widget.onLogout),
+      PatientProfilePage(onAccountDeleted: widget.onLogout, userId: (widget.user['id'] ?? '').toString()),
     ];
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(
@@ -436,7 +436,7 @@ class _Dashboard extends StatelessWidget {
         title: const Text('العائلة والأدوية', style: TextStyle(fontWeight: FontWeight.bold)),
         subtitle: const Text('إدارة أفراد العائلة وخطط الأدوية'), trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyAndMedicationPage())))),
-      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.person_outline, color: Color(0xff42d8ff))), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PatientProfilePage(onAccountDeleted: onLogout))))),
+      Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.person_outline, color: Color(0xff42d8ff))), title: const Text('بياناتي الشخصية'), subtitle: const Text('تعديل بيانات التواصل والعنوان'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PatientProfilePage(onAccountDeleted: onLogout, userId: (user['id'] ?? '').toString()))))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.folder_copy_outlined, color: Color(0xff42d8ff))), title: const Text('ملفاتي الطبية'), subtitle: const Text('حفظ التقارير والتحاليل والوصفات'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicalFilesPage())))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.chat_bubble_outline, color: Color(0xffb56bff))), title: const Text('المحادثات الطبية'), subtitle: const Text('تواصل مع الأطباء'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConversationListPage(userId: (user['id'] ?? '').toString()))))),
       Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xff20265b), child: Icon(Icons.favorite_border, color: Color(0xffb56bff))), title: const Text('أطبائي المفضلون'), subtitle: const Text('قائمة الأطباء المحفوظين'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesPage())))),
