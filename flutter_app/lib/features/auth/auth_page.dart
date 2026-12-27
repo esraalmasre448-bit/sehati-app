@@ -18,7 +18,7 @@ class _AuthPageState extends State<AuthPage> {
   final pass = TextEditingController();
   late final ApiClient api;
   late final AuthRepository auth;
-  bool signup = false, busy = false, visible = false;
+  bool signup = false, busy = false, visible = false, verificationPending = false;
   String role = 'patient', message = '', specialtyId = '';
   List<Map<String,dynamic>> specialties = [];
   bool specialtiesLoading = false;
@@ -74,7 +74,8 @@ class _AuthPageState extends State<AuthPage> {
           specialtyId: role == 'patient' ? null : specialtyId,
         );
         if (!mounted) return;
-        widget.onAuthenticated();
+        setState(() => verificationPending = true);
+        await _verifyEmail();
       } else {
         await auth.login(email: email.text, password: pass.text);
         if (!mounted) return;
@@ -82,7 +83,7 @@ class _AuthPageState extends State<AuthPage> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => message = e.message);
+      setState(() { message = e.message; if (e.code == 'EMAIL_NOT_VERIFIED' || e.code == 'EMAIL_PROVIDER_NOT_CONFIGURED' || e.code == 'EMAIL_DELIVERY_FAILED') verificationPending = true; });
     } on ApiConfigurationException catch (e) {
       if (!mounted) return;
       setState(() => message = e.message);
@@ -92,6 +93,90 @@ class _AuthPageState extends State<AuthPage> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<void> _verifyEmail() async {
+    final code = TextEditingController();
+    var dialogBusy = false;
+    var dialogMessage = '';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('تأكيد البريد الإلكتروني'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('أدخل رمز التحقق المكوّن من 6 أرقام الذي أرسلناه إلى ' + email.text.trim() + '.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: code,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(labelText: 'رمز التحقق'),
+            ),
+            if (dialogMessage.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  dialogMessage,
+                  style: TextStyle(color: Theme.of(dialogContext).colorScheme.error),
+                ),
+              ),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: dialogBusy ? null : () => Navigator.pop(dialogContext),
+              child: const Text('لاحقاً'),
+            ),
+            TextButton(
+              onPressed: dialogBusy ? null : () async {
+                setDialogState(() => dialogBusy = true);
+                try {
+                  await auth.requestEmailVerification(email: email.text);
+                  if (dialogContext.mounted) {
+                    setDialogState(() => dialogMessage = 'إذا كان الحساب بحاجة إلى التحقق، فسيصلك رمز جديد.');
+                  }
+                } on ApiException catch (e) {
+                  if (dialogContext.mounted) setDialogState(() => dialogMessage = e.message);
+                } catch (_) {
+                  if (dialogContext.mounted) setDialogState(() => dialogMessage = 'تعذر إعادة إرسال الرمز. حاول لاحقاً.');
+                } finally {
+                  if (dialogContext.mounted) setDialogState(() => dialogBusy = false);
+                }
+              },
+              child: const Text('إعادة إرسال الرمز'),
+            ),
+            FilledButton(
+              onPressed: dialogBusy ? null : () async {
+                if (!RegExp(r'^[0-9]{6}$').hasMatch(code.text.trim())) {
+                  setDialogState(() => dialogMessage = 'أدخل رمزاً صحيحاً من 6 أرقام.');
+                  return;
+                }
+                setDialogState(() => dialogBusy = true);
+                try {
+                  await auth.verifyEmail(email: email.text, code: code.text);
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (!mounted) return;
+                  setState(() {
+                    verificationPending = false;
+                    message = '';
+                  });
+                  widget.onAuthenticated();
+                } on ApiException catch (e) {
+                  if (dialogContext.mounted) setDialogState(() => dialogMessage = e.message);
+                } catch (_) {
+                  if (dialogContext.mounted) setDialogState(() => dialogMessage = 'تعذر التحقق من البريد. حاول مرة أخرى.');
+                } finally {
+                  if (dialogContext.mounted) setDialogState(() => dialogBusy = false);
+                }
+              },
+              child: const Text('تأكيد البريد'),
+            ),
+          ],
+        ),
+      ),
+    );
+    code.dispose();
   }
 
   Future<void> reset() async {
@@ -187,6 +272,7 @@ class _AuthPageState extends State<AuthPage> {
               child: busy ? const SizedBox(height: 20, width: 20,
                 child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(signup ? 'إنشاء الحساب' : 'دخول')),
+            if (verificationPending) TextButton(onPressed: busy ? null : _verifyEmail, child: const Text('تأكيد البريد الإلكتروني / إعادة إرسال الرمز')),
             if (!signup) TextButton(onPressed: busy ? null : reset,
               child: const Text('نسيت كلمة السر؟')),
             TextButton(onPressed: busy ? null : () => setState(() {

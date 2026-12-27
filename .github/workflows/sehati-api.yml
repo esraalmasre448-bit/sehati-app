@@ -34,6 +34,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sehati
       JWT_ACCESS_SECRET: test-only-secret-with-at-least-thirty-two-bytes
       CORS_ORIGINS: http://localhost:3000
+      NODE_ENV: test
       PORT: 8080
     steps:
       - uses: actions/checkout@v4
@@ -56,12 +57,23 @@ jobs:
             sleep 2
           done
           curl -fsS http://localhost:8080/healthz
-          RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          REGISTER_STATUS=$(curl -sS -o /tmp/register-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d '{"name":"CI Patient","email":"ci-patient@example.test","phone":"0000000000","password":"TestPassword123!","accountType":"patient"}')
+          test "$REGISTER_STATUS" = "202" || { cat /tmp/register-response.json; exit 1; }
+          RESPONSE=$(cat /tmp/register-response.json)
+          CODE=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).testCode")
+          UNVERIFIED_STATUS=$(curl -sS -o /tmp/unverified-login.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"ci-patient@example.test","password":"TestPassword123!"}')
+          test "$UNVERIFIED_STATUS" = "403"
+          grep -q 'EMAIL_NOT_VERIFIED' /tmp/unverified-login.json
+          VERIFY_STATUS=$(curl -sS -o /tmp/verify-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/verify-email -H 'Content-Type: application/json' -d "{\"email\":\"ci-patient@example.test\",\"code\":\"$CODE\"}")
+          test "$VERIFY_STATUS" = "200" || { cat /tmp/verify-response.json; exit 1; }
+          RESPONSE=$(cat /tmp/verify-response.json)
           PATIENT_ID=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           TOKEN=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           REFRESH=$(printf '%s' "$RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           test -n "$TOKEN"
-          ROTATED=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          REFRESH_STATUS=$(curl -sS -o /tmp/refresh-response.json -w '%{http_code}' -X POST http://localhost:8080/api/v1/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+          test "$REFRESH_STATUS" = "200" || { cat /tmp/refresh-response.json; exit 1; }
+          ROTATED=$(cat /tmp/refresh-response.json)
           TOKEN=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           REFRESH=$(printf '%s' "$ROTATED" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).refreshToken")
           curl -fsS http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
@@ -79,6 +91,8 @@ jobs:
           test -n "$SPECIALTY_ID"
           curl -fsS http://localhost:8080/api/v1/specialties | jq -e --arg id "$SPECIALTY_ID" '.items | any(.id == $id)' >/dev/null
           DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' -d "{\"name\":\"CI Doctor\",\"email\":\"ci-doctor@example.test\",\"phone\":\"0000000001\",\"password\":\"TestPassword123!\",\"accountType\":\"doctor\",\"specialtyId\":\"$SPECIALTY_ID\"}")
+          DOCTOR_CODE=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).testCode")
+          DOCTOR_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/verify-email -H 'Content-Type: application/json' -d "{\"email\":\"ci-doctor@example.test\",\"code\":\"$DOCTOR_CODE\"}")
           DOCTOR_ID=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).user.id")
           DOCTOR_TOKEN=$(printf '%s' "$DOCTOR_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           BRANCH_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/doctor/branches -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI Branch","city":"Daraa","address":"Test Street","isPrimary":true}')
@@ -90,7 +104,7 @@ jobs:
           curl -fsS http://localhost:8080/api/v1/specialties/popular -H "Authorization: Bearer $TOKEN"
           curl -fsS -X PUT http://localhost:8080/api/v1/doctor/profile -H "Authorization: Bearer $DOCTOR_TOKEN" -H 'Content-Type: application/json' -d "{\"specialtyId\":\"$SPECIALTY_ID\",\"licenseNumber\":\"CI-LICENSE-001\",\"yearsExperience\":5,\"city\":\"Daraa\",\"address\":\"Clinic Street\",\"clinicName\":\"CI Clinic\",\"consultationFee\":10000,\"startHour\":9,\"endHour\":17,\"slotMinutes\":30,\"dailyCapacity\":30,\"workDays\":[1,2,3,4,5,6,7]}"
           ADMIN_HASH=$(node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('AdminPassword123!', 12))")
-          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin')"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d sehati -v ON_ERROR_STOP=1 -c "INSERT INTO sehati.users(email,password_hash,full_name,role,email_verified_at) VALUES('ci-admin@example.test','$ADMIN_HASH','CI Admin','admin',now())"
           ADMIN_RESPONSE=$(curl -fsS -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"ci-admin@example.test","password":"AdminPassword123!"}')
           ADMIN_TOKEN=$(printf '%s' "$ADMIN_RESPONSE" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).accessToken")
           curl -fsS -X PATCH "http://localhost:8080/api/v1/admin/doctors/$DOCTOR_ID/approval" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"status":"approved"}'

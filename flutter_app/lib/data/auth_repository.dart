@@ -33,6 +33,15 @@ class AuthRepository {
       'accountType': accountType,
       if (specialtyId != null) 'specialtyId': specialtyId,
     });
+    return result;
+  }
+
+  Future<void> requestEmailVerification({required String email}) async {
+    await _api.post('/api/v1/auth/request-email-verification', auth: false, body: {'email': email.trim()});
+  }
+
+  Future<Map<String,dynamic>> verifyEmail({required String email, required String code}) async {
+    final result=await _api.post('/api/v1/auth/verify-email',auth:false,body:{'email':email.trim(),'code':code.trim()});
     await _persistToken(result);
     return _userFrom(result);
   }

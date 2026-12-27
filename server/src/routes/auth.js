@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { pool, query } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
-import { sendPasswordResetCode } from '../services/email.js';
+import { sendPasswordResetCode, sendEmailVerificationCode } from '../services/email.js';
 import { storageReady, deleteStoredObject } from '../services/storage.js';
 
 const router=Router();
@@ -17,6 +17,19 @@ async function createSession(user){
  const refreshToken=randomBytes(48).toString('base64url'),familyId=randomUUID(),expiresAt=refreshExpiry();
  await query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[user.id,sha256(refreshToken),familyId,expiresAt]);
  return{accessToken:issueAccessToken(user),refreshToken,refreshExpiresAt:expiresAt.toISOString(),user:publicUser(user)};
+}
+async function issueEmailVerification(userId,email){
+ const recent=await query("SELECT count(*)::int AS total, max(created_at) AS latest FROM sehati.email_verification_codes WHERE user_id=$1 AND created_at>now()-interval '24 hours'",[userId]);
+ const total=Number(recent.rows[0]?.total||0),latest=recent.rows[0]?.latest;
+ if(latest&&Date.now()-new Date(latest).getTime()<60000)throw Object.assign(new Error('EMAIL_CODE_COOLDOWN'),{code:'EMAIL_CODE_COOLDOWN'});
+ if(total>=5)throw Object.assign(new Error('EMAIL_CODE_RATE_LIMIT'),{code:'EMAIL_CODE_RATE_LIMIT'});
+ const code=String(randomInt(100000,1000000));
+ const inserted=await query("INSERT INTO sehati.email_verification_codes(user_id,code_hash,expires_at) VALUES($1,$2,now()+interval '15 minutes') RETURNING id",[userId,sha256(code)]);
+ if(process.env.NODE_ENV!=='test'){
+  try{await sendEmailVerificationCode(email,code);}
+  catch(error){await query('DELETE FROM sehati.email_verification_codes WHERE id=$1',[inserted.rows[0].id]);if(error.message!=='EMAIL_PROVIDER_NOT_CONFIGURED')throw Object.assign(new Error('EMAIL_DELIVERY_FAILED'),{cause:error});throw error;}
+ }
+ return code;
 }
 router.post('/register',async(req,res,next)=>{
  const client=await pool.connect();
@@ -38,15 +51,66 @@ router.post('/register',async(req,res,next)=>{
     SELECT id,'مستخدم جديد','تم تسجيل حساب جديد: '||$1,jsonb_build_object('type','new_user','userId',$2::text,'role',$3::text,'accountType',$4::text)
     FROM sehati.users WHERE role='admin'`,[name,user.id,role,requested]);
   await client.query('COMMIT');
-  return res.status(201).json(await createSession(user));
+  try{
+   const verificationCode=await issueEmailVerification(user.id,email);
+   return res.status(202).json({verificationRequired:true,email,message:'أرسلنا رمز التحقق إلى بريدك الإلكتروني.',...(process.env.NODE_ENV==='test'?{testCode:verificationCode}:{})});
+  }catch(error){
+   if(error.code==='EMAIL_CODE_COOLDOWN')return res.status(429).json({error:error.code,message:'انتظر دقيقة قبل طلب رمز جديد.'});
+   if(error.code==='EMAIL_CODE_RATE_LIMIT')return res.status(429).json({error:error.code,message:'وصلت إلى الحد اليومي لإرسال رموز التحقق.'});
+   if(error.message==='EMAIL_PROVIDER_NOT_CONFIGURED')return res.status(503).json({error:'EMAIL_PROVIDER_NOT_CONFIGURED',message:'الحساب أُنشئ، لكن خدمة البريد غير مهيأة. يمكنك طلب الرمز لاحقاً.'});
+   if(error.message==='EMAIL_DELIVERY_FAILED')return res.status(503).json({error:'EMAIL_DELIVERY_FAILED',message:'الحساب أُنشئ لكن تعذر إرسال رسالة التحقق. أعد المحاولة بعد قليل.'});
+   throw error;
+  }
  }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return res.status(409).json({error:'ACCOUNT_EXISTS',message:'البريد أو رقم الهاتف مستخدم مسبقاً.'});next(e);}
+ finally{client.release();}
+});
+router.post('/request-email-verification',async(req,res,next)=>{
+ try{
+  const email=String(req.body?.email||'').trim().toLowerCase();
+  if(!emailPattern.test(email))return res.status(400).json({error:'INVALID_EMAIL',message:'أدخل بريداً إلكترونياً صحيحاً.'});
+  const found=await query('SELECT id,email_verified_at FROM sehati.users WHERE email=$1 AND is_active=true',[email]);
+  if(!found.rowCount||found.rows[0].email_verified_at)return res.json({success:true,message:'إذا كان الحساب بحاجة إلى التحقق، فسيصلك رمز على البريد.'});
+  await issueEmailVerification(found.rows[0].id,email);
+  return res.json({success:true,message:'أرسلنا رمز التحقق إلى بريدك الإلكتروني.'});
+ }catch(e){
+  if(e.code==='EMAIL_CODE_COOLDOWN')return res.status(429).json({error:e.code,message:'انتظر دقيقة قبل طلب رمز جديد.'});
+  if(e.code==='EMAIL_CODE_RATE_LIMIT')return res.status(429).json({error:e.code,message:'وصلت إلى الحد اليومي لإرسال رموز التحقق.'});
+  if(e.message==='EMAIL_PROVIDER_NOT_CONFIGURED')return res.status(503).json({error:e.message,message:'خدمة البريد غير مهيأة على السيرفر حالياً.'});
+  if(e.message==='EMAIL_DELIVERY_FAILED')return res.status(503).json({error:e.message,message:'تعذر إرسال رسالة التحقق. أعد المحاولة بعد قليل.'});
+  next(e);
+ }
+});
+router.post('/verify-email',async(req,res,next)=>{
+ const email=String(req.body?.email||'').trim().toLowerCase(),code=String(req.body?.code||'').trim();
+ if(!emailPattern.test(email)||!/^[0-9]{6}$/.test(code))return res.status(400).json({error:'VALIDATION_ERROR',message:'أدخل البريد ورمز التحقق المكوّن من 6 أرقام.'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query(`SELECT c.id,c.user_id,c.code_hash,c.expires_at,c.attempts,u.full_name,u.email,u.phone,u.role,u.is_active,u.email_verified_at,dp.provider_type
+   FROM sehati.email_verification_codes c JOIN sehati.users u ON u.id=c.user_id
+   LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id
+   WHERE u.email=$1 AND u.is_active=true AND u.email_verified_at IS NULL AND c.expires_at>now() AND c.attempts<5
+   ORDER BY c.created_at DESC LIMIT 1 FOR UPDATE OF c`,[email]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(400).json({error:'INVALID_OR_EXPIRED_CODE',message:'رمز التحقق غير صحيح أو منتهي الصلاحية.'});}
+  const row=found.rows[0],expected=Buffer.from(sha256(code)),actual=Buffer.from(row.code_hash);
+  if(actual.length!==expected.length||!timingSafeEqual(actual,expected)){
+   await client.query('UPDATE sehati.email_verification_codes SET attempts=attempts+1 WHERE id=$1',[row.id]);
+   await client.query('COMMIT');
+   return res.status(400).json({error:'INVALID_OR_EXPIRED_CODE',message:'رمز التحقق غير صحيح أو منتهي الصلاحية.'});
+  }
+  await client.query('UPDATE sehati.users SET email_verified_at=now(),updated_at=now() WHERE id=$1',[row.user_id]);
+  await client.query('DELETE FROM sehati.email_verification_codes WHERE user_id=$1',[row.user_id]);
+  await client.query('COMMIT');
+  return res.json(await createSession({...row,id:row.user_id}));
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e);}
  finally{client.release();}
 });
 router.post('/login',async(req,res,next)=>{
  try{
   const email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'');
-  const r=await query('SELECT u.id,u.full_name,u.email,u.phone,u.role,u.password_hash,u.is_active,dp.provider_type FROM sehati.users u LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.email=$1',[email]),user=r.rows[0];
+  const r=await query('SELECT u.id,u.full_name,u.email,u.phone,u.role,u.password_hash,u.is_active,u.email_verified_at,dp.provider_type FROM sehati.users u LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE u.email=$1',[email]),user=r.rows[0];
   if(!user||!user.is_active||!(await bcrypt.compare(password,user.password_hash)))return res.status(401).json({error:'INVALID_CREDENTIALS',message:'البريد الإلكتروني أو كلمة المرور غير صحيحة.'});
+  if(!user.email_verified_at)return res.status(403).json({error:'EMAIL_NOT_VERIFIED',message:'تحقق من بريدك الإلكتروني قبل تسجيل الدخول.'});
   await query('UPDATE sehati.users SET last_login_at=now() WHERE id=$1',[user.id]);
   return res.json(await createSession(user));
  }catch(e){next(e);}
@@ -56,12 +120,12 @@ router.post('/refresh',async(req,res,next)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
-  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active,dp.provider_type
+  const found=await client.query(`SELECT rt.id AS refresh_id,rt.user_id,rt.family_id,rt.expires_at,rt.revoked_at,u.full_name,u.email,u.phone,u.role,u.is_active,u.email_verified_at,dp.provider_type
    FROM sehati.refresh_tokens rt JOIN sehati.users u ON u.id=rt.user_id LEFT JOIN sehati.doctor_profiles dp ON dp.user_id=u.id WHERE rt.token_hash=$1 FOR UPDATE OF rt`,[sha256(token)]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(401).json({error:'INVALID_REFRESH_TOKEN',message:'الجلسة غير صالحة.'});}
   const row=found.rows[0];
   if(row.revoked_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=COALESCE(revoked_at,now()) WHERE family_id=$1',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_REUSE_DETECTED',message:'تم إنهاء الجلسة لأسباب أمنية. سجّل الدخول مجدداً.'});}
-  if(new Date(row.expires_at)<=new Date()||!row.is_active){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
+  if(new Date(row.expires_at)<=new Date()||!row.is_active||!row.email_verified_at){await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE family_id=$1 AND revoked_at IS NULL',[row.family_id]);await client.query('COMMIT');return res.status(401).json({error:'REFRESH_EXPIRED',message:'انتهت الجلسة. سجّل الدخول مجدداً.'});}
   await client.query('UPDATE sehati.refresh_tokens SET revoked_at=now() WHERE id=$1',[row.refresh_id]);
   const refreshToken=randomBytes(48).toString('base64url'),expiresAt=refreshExpiry();
   await client.query('INSERT INTO sehati.refresh_tokens(user_id,token_hash,family_id,expires_at) VALUES($1,$2,$3,$4)',[row.user_id,sha256(refreshToken),row.family_id,expiresAt]);
