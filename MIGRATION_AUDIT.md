@@ -989,3 +989,9 @@ Scope: complete the Kotlin prescription and lab-request workflow in Flutter, inc
 - Ported the pending clinic-directions improvement onto the current main baseline: prefer a valid HTTP(S) `mapUrl` / `map_url`, otherwise use bounded non-zero coordinates, otherwise combine address and city. Unsupported schemes, malformed URLs, out-of-range coordinates and empty destinations fail closed.
 - The branch screen now catches external map-launch exceptions and displays the existing Arabic failure message. Added focused tests for map URL precedence, HTTPS normalization, unsupported schemes, snake_case data, coordinate validation, address/city fallback, and missing locations.
 - Flutter analyze and widget tests are pending on the current PR head; no physical map-app/device test is claimed.
+
+## CI artwork-fetch transport recovery (2026-12-27)
+
+- The Flutter Android check failed before tests because `git fetch --depth=1 origin main` returned `Error in the HTTP2 framing layer`; the failure occurred during specialty-artwork restoration, not Dart/Kotlin compilation.
+- Both Android check and signed-release workflows now fetch `main` using HTTP/1.1 with three bounded attempts and fail closed if all attempts fail. Artwork count and file validation remain required.
+- The failed run did not provide analyzer, widget-test, or native compile evidence; a fresh CI run is required.
