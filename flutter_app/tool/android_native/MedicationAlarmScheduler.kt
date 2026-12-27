@@ -219,7 +219,8 @@ object MedicationAlarmScheduler {
         val currentEndDate = plan.optString("endDate")
         val currentMedicine = plan.optString("medicine", medicine)
         val currentDose = plan.optString("dose", dose)
-        if (plan.optString("ownerUserId") != ownerUserId || !plan.optBoolean("active") || isExpired(currentEndDate) ||
+        if (plan.optString("ownerUserId") != ownerUserId) return
+        if (!plan.optBoolean("active") || isExpired(currentEndDate) ||
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)) {
             cancel(context, id)
@@ -303,7 +304,7 @@ object MedicationAlarmScheduler {
         if (ownerUserId.isBlank()) return emptyList()
         migrateLegacyDoseLog(context)
         val prefs = context.getSharedPreferences("sehati_medication_dose_log_native", Context.MODE_PRIVATE)
-        return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(100).mapNotNull { entry ->
+        return prefs.all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.mapNotNull { entry ->
             val parts = (entry.value as? String)?.split("|") ?: return@mapNotNull null
             mapOf(
                 "at" to (entry.key.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: ""),
@@ -313,7 +314,7 @@ object MedicationAlarmScheduler {
                 "time" to parts.getOrElse(3) { "" },
                 "ownerUserId" to parts.getOrElse(4) { "" }
             ).takeIf { it["ownerUserId"] == ownerUserId }
-        }
+        }.take(100)
     }
 
     fun handleAction(context: Context, intent: Intent) {
