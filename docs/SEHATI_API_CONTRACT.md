@@ -17,6 +17,7 @@ Dates are ISO-8601 UTC. Server-side authorization is authoritative.
 
 ## Patient
 - GET/PUT /patients/me/profile
+- GET /patients/me/export — patient-only JSON snapshot of server-held profile, health, family, medication, appointment, prescription, favorite, medical-file metadata, consent, conversation, visit-summary and notification data; private/no-store. Binary file contents and device-local dose history are excluded.
 - GET/POST /family-members
 - GET/PUT/DELETE /family-members/{id}
 - GET/POST /health-profiles
