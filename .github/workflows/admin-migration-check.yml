@@ -365,6 +365,15 @@ jobs:
           request GET /api/v1/emergency/doctors "$PATIENT_TOKEN" ""
           expect 200 "patient lists approved emergency doctors"
           echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | any(.uid == $id and .phone == "+963900000002")' >/dev/null
+          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
+          UPDATE sehati.subscriptions SET status='cancelled',updated_at=now() WHERE doctor_id=:'doctor_id' AND status='active';
+          SQL
+          request GET /api/v1/emergency/doctors "$PATIENT_TOKEN" ""
+          expect 200 "patient emergency directory remains available without active doctor subscription"
+          echo "$RESPONSE" | jq -e --arg id "$DOCTOR_ID" '.items | all(.uid != $id)' >/dev/null
+          psql "$DATABASE_URL" -v doctor_id="$DOCTOR_ID" <<'SQL'
+          UPDATE sehati.subscriptions SET status='active',updated_at=now() WHERE doctor_id=:'doctor_id' AND status='cancelled';
+          SQL
           request POST /api/v1/medication-plans "$PATIENT_TOKEN" '{"medicine":"CI medication","dose":"1 tablet","time":"08:00, 14:30, 20:00","endDate":"2099-12-31"}'
           expect 201 "save multi-time medication reminder plan"
           MEDICATION_PLAN_ID="$(echo "$RESPONSE" | jq -r '.item.id')"
