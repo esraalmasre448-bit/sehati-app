@@ -128,7 +128,136 @@ class _AuthPageState extends State<AuthPage> {
             ),
             FilledButton(
               onPressed: dialogBusy ? null : () async {
-                if (!RegExp('^[0-9]{6}$').hasMatch(code.text.trim())) return;
+                if (!RegExp(r'^[0-9]{6}.hasMatch(code.text.trim())) return;
+                setDialogState(() => dialogBusy = true);
+                try {
+                  await auth.verifyEmail(email: email.text, code: code.text);
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (!mounted) return;
+                  setState(() { verificationPending = false; message = ''; });
+                  widget.onAuthenticated();
+                } on ApiException catch (e) {
+                  if (mounted) setState(() => message = e.message);
+                } catch (_) {
+                  if (mounted) setState(() => message = 'تعذر التحقق من البريد.');
+                } finally {
+                  if (dialogContext.mounted) setDialogState(() => dialogBusy = false);
+                }
+              },
+              child: const Text('تأكيد البريد'),
+            ),
+          ],
+        ),
+      ),
+    );
+    code.dispose();
+  }
+
+  Future<void> reset() async {
+    final address=email.text.trim();
+    if(address.isEmpty||!address.contains('@')){setState(()=>message='اكتب بريدك الإلكتروني الصحيح أولاً.');return;}
+    if(!ApiConfig.isConfigured){setState(()=>message='خادم طريق صحتي غير مربوط حالياً.');return;}
+    setState(()=>busy=true);
+    try{
+      await auth.forgotPassword(email:address);
+      if(!mounted)return;
+      setState(()=>busy=false);
+      final code=TextEditingController(),password=TextEditingController();
+      await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+        title:const Text('استعادة كلمة السر'),
+        content:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Text('إذا كان البريد مسجلاً، أدخل رمز التحقق الذي وصلك ثم كلمة السر الجديدة.'),
+          const SizedBox(height:12),
+          TextField(controller:code,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:'رمز التحقق')),
+          TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'كلمة السر الجديدة')),
+        ]),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),
+          FilledButton(onPressed:busy?null:()async{
+            if(code.text.trim().length!=6||password.text.length<10)return;
+            setState(()=>busy=true);
+            try{await auth.resetPassword(email:address,code:code.text,newPassword:password.text);if(dialogContext.mounted)Navigator.pop(dialogContext);if(mounted)setState(()=>message='تم تغيير كلمة السر. سجّل الدخول من جديد.');}
+            on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
+            catch(_){if(mounted)setState(()=>message='تعذر تغيير كلمة السر.');}
+            finally{if(mounted)setState(()=>busy=false);}
+          },child:const Text('تغيير كلمة السر')),
+        ],
+      ));
+      code.dispose();password.dispose();
+    }on ApiException catch(e){if(mounted)setState(()=>message=e.message);}
+    catch(_){if(mounted)setState(()=>message='تعذر طلب استعادة كلمة السر.');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('حساب طريق صحتي')),
+    body: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(22),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Form(key: form, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.health_and_safety, size: 58, color: Color(0xff087f8c)),
+            Text(signup ? 'إنشاء حساب' : 'تسجيل الدخول',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall),
+            if (signup) ...[
+              TextFormField(controller: name,
+                decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+                validator: (v) => v == null || v.trim().isEmpty ? 'مطلوب' : null),
+              TextFormField(controller: phone,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+                keyboardType: TextInputType.phone),
+              DropdownButtonFormField<String>(
+                value: role,
+                decoration: const InputDecoration(labelText: 'نوع الحساب'),
+                items: const [
+                  DropdownMenuItem(value: 'patient', child: Text('مريض')),
+                  DropdownMenuItem(value: 'doctor', child: Text('طبيب')),
+                  DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
+                ],
+                onChanged: busy ? null : (v) => setState(() { role = v ?? 'patient'; specialtyId = ''; })),
+              if (role != 'patient') DropdownButtonFormField<String>(
+                value: specialties.any((s) => s['id'].toString() == specialtyId) ? specialtyId : null,
+                decoration: const InputDecoration(labelText: 'التخصص الطبي'),
+                items: specialties.map((s) => DropdownMenuItem<String>(value: s['id'].toString(), child: Text((s['name'] ?? '').toString()))).toList(),
+                onChanged: busy || specialtiesLoading ? null : (v) => setState(() => specialtyId = v ?? ''),
+                validator: (v) => v == null || v.isEmpty ? 'اختر تخصصك الطبي' : null,
+                hint: Text(specialtiesLoading ? 'جارٍ تحميل التخصصات...' : 'اختر تخصصك'),
+              ),
+            ],
+            TextFormField(controller: email,
+              decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+              keyboardType: TextInputType.emailAddress,
+              validator: (v) => v == null || !v.contains('@') || !v.contains('.') ? 'أدخل بريداً صحيحاً' : null),
+            TextFormField(controller: pass, obscureText: !visible,
+              decoration: InputDecoration(labelText: 'كلمة السر',
+                suffixIcon: IconButton(
+                  onPressed: busy ? null : () => setState(() => visible = !visible),
+                  icon: Icon(visible ? Icons.visibility_off : Icons.visibility))),
+              validator: (v) => v == null || v.length < 10 ? '10 أحرف على الأقل' : null),
+            if (message.isNotEmpty) Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(message, textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            FilledButton(onPressed: busy ? null : submit,
+              child: busy ? const SizedBox(height: 20, width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(signup ? 'إنشاء الحساب' : 'دخول')),
+            if (verificationPending) TextButton(onPressed: busy ? null : _verifyEmail, child: const Text('تأكيد البريد الإلكتروني / إعادة إرسال الرمز')),
+            if (!signup) TextButton(onPressed: busy ? null : reset,
+              child: const Text('نسيت كلمة السر؟')),
+            TextButton(onPressed: busy ? null : () => setState(() {
+              signup = !signup; message = '';
+            }), child: Text(signup ? 'لديك حساب؟ سجّل الدخول' : 'إنشاء حساب جديد')),
+          ],
+        )),
+      ),
+    )),
+  );
+}).hasMatch(code.text.trim())) return;
                 setDialogState(() => dialogBusy = true);
                 try {
                   await auth.verifyEmail(email: email.text, code: code.text);
