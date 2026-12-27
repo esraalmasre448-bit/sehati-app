@@ -468,11 +468,6 @@ jobs:
                                       val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
                                       result.success(MedicationAlarmScheduler.doseLog(this, args["userId"] as? String ?: ""))
                                   }
-                                  "clearUserData" -> {
-                                      val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
-                                      MedicationAlarmScheduler.clearUserData(this, args["userId"] as? String ?: "")
-                                      result.success(true)
-                                  }
                                   else -> result.notImplemented()
                               }
                           } catch (error: SecurityException) {
