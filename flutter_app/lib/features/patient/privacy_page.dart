@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../core/api/api_client.dart';
+import '../../core/notifications/medication_reminder_service.dart';
 
 /// Privacy information for the centralized API version of Tareeq Sehati.
 /// This page intentionally avoids promising storage, deletion or sharing behavior
@@ -25,10 +27,25 @@ class _PrivacyPageState extends State<PrivacyPage> {
     setState(() => _exporting = true);
     try {
       final data = await _api.get('/api/v1/patients/me/export');
-      await Clipboard.setData(ClipboardData(text: const JsonEncoder.withIndent('  ').convert(data)));
+      // Include the device-local medication history; these dose actions are
+      // intentionally not synchronized to the server.
+      data['deviceLocalMedicationDoseHistory'] =
+          await MedicationReminderService.getDoseLog();
+      final bytes = Uint8List.fromList(
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
+      );
+      final savedPath = await FilePicker.platform.saveFile(
+        dialogTitle: 'حفظ نسخة بياناتك الصحية',
+        fileName: 'my-health-journey-data.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        bytes: bytes,
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تم نسخ نسخة بياناتك إلى الحافظة. احفظها في مكان آمن.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(savedPath == null
+            ? 'تم إلغاء حفظ النسخة.'
+            : 'تم حفظ نسخة بياناتك الصحية. احفظها في مكان آمن.'),
       ));
     } catch (error) {
       if (!mounted) return;
@@ -83,14 +100,14 @@ class _PrivacyPageState extends State<PrivacyPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 6),
-              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الثنائية أو سجل الجرعات المحفوظ محلياً على الجهاز.'),
+              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الطبية الثنائية، وتشمل سجل الجرعات المحفوظ محلياً على هذا الجهاز.'),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _exporting ? null : _exportData,
                 icon: _exporting
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.download_outlined),
-                label: Text(_exporting ? 'جارٍ تجهيز النسخة...' : 'تصدير بياناتي ونسخها'),
+                label: Text(_exporting ? 'جارٍ تجهيز النسخة...' : 'تصدير بياناتي وحفظ ملف JSON'),
               ),
             ]),
           ),
