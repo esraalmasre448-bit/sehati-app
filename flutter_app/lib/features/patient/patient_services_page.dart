@@ -35,7 +35,7 @@ class PatientServicesPage extends StatelessWidget {
         _ServiceItem('الوصفات الطبية', 'راجع وصفاتك المسجلة', Icons.receipt_long,
             () => _open(context, const PatientPrescriptionsPage())),
         _ServiceItem('العائلة والأدوية', 'أفراد العائلة وخطط الأدوية', Icons.family_restroom,
-            () => _open(context, const FamilyAndMedicationPage())),
+            () => _open(context, FamilyAndMedicationPage(userId: userId))),
         _ServiceItem('ملفاتي الطبية', 'التقارير والتحاليل والملفات', Icons.folder_copy,
             () => _open(context, const MedicalFilesPage())),
         _ServiceItem('الاستعداد للزيارة', 'قائمة التجهيز قبل الموعد', Icons.checklist,
