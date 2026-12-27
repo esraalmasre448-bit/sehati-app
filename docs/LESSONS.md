@@ -73,6 +73,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - When replacing geofence registrations or restoring after reboot, reset the locally tracked active set and send OFFSITE before registering the initial ENTER trigger. Otherwise a stale AT_WORK state can survive a reboot or a changed workplace configuration.
 - A user may decline the OS permission after accepting the app explanation. Preserve the app-level choice so granting Always later can activate geofences on the next resume; only an explicit in-app decline/logout should revoke that choice.
 
+## Android production signing identity pin — 2026-12-27
+- The approved Android signing certificate SHA-256 is `1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af`. The signed-release workflow compares the restored APK and prior release APK against this fixed project identity; the configured fingerprint secret is a consistency check, not authority to change the production key.
+- Any proposed release workflow with a different expected fingerprint is a release blocker. Never generate, replace, or silently accept another keystore.
+
 ## Android release runner geofencing parity gap — 2026-12-27
 - The Android check workflow generated the native workplace geofence manager, Android Keystore credential store, and Flutter method channel, but the signed-release workflow generated only the manifest receiver declarations. The production release runner therefore lacked the native classes/channel and Play Services Location dependency even though the check workflow compiled them.
 - Keep the Android check and signed-release runner-generation paths in parity for every native feature. Validate native source copies, method-channel handlers, required manifest components/permissions, and Gradle dependencies in the release workflow itself.
