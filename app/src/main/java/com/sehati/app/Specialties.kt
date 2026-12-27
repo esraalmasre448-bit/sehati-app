@@ -391,7 +391,7 @@ private fun SpecialtyNavItem(
 fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier
-            .height(91.dp)
+            .height(72.dp)
             .shadow(3.dp, RoundedCornerShape(19.dp))
             .background(Color.White, RoundedCornerShape(19.dp))
             .border(1.dp, Color(0xFFECE9F1), RoundedCornerShape(19.dp))
@@ -400,14 +400,14 @@ fun SpecTile(s: Spec, modifier: Modifier = Modifier, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        SpecImage(s, 32.dp)
+        SpecImage(s, 46.dp)
         Spacer(Modifier.width(2.dp))
         Text(
             s.name,
             modifier = Modifier.weight(1f),
             color = Color(0xFF332E3B),
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.End,
             maxLines = 2
