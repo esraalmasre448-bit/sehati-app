@@ -83,7 +83,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('نسخة من بياناتك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 6),
-              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الثنائية.'),
+              const Text('انسخ بيانات حسابك وملفك الصحي وأفراد العائلة والأدوية والمواعيد والوصفات وملخصات الزيارات والإشعارات والمحادثات ومعلومات الملفات والموافقات. لا تتضمن النسخة محتوى الملفات الثنائية أو سجل الجرعات المحفوظ محلياً على الجهاز.'),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _exporting ? null : _exportData,
