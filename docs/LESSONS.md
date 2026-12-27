@@ -72,3 +72,9 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Android Play Services geofencing requires precise fine-location access in addition to the Always/background grant; coarse-only permission must fail closed rather than silently claim background detection is active.
 - When replacing geofence registrations or restoring after reboot, reset the locally tracked active set and send OFFSITE before registering the initial ENTER trigger. Otherwise a stale AT_WORK state can survive a reboot or a changed workplace configuration.
 - A user may decline the OS permission after accepting the app explanation. Preserve the app-level choice so granting Always later can activate geofences on the next resume; only an explicit in-app decline/logout should revoke that choice.
+
+## Android release manifest generation incident — 2026-12-27
+- Failure: `Sehati signed Android release`, step `Generate Android runner with production package ID`, run [52033281674](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52033281674).
+- Root cause: manifest insertion was guarded only by the presence of `ScheduledNotificationReceiver`. When Flutter/plugin-generated manifest already contained that one receiver, the workflow skipped the entire receiver block, leaving app medication receivers/audio service and related manifest declarations absent; the required-entry validation then stopped the release.
+- Fix: add each required permission and Android component independently by its fully-qualified `android:name`, preserving existing declarations while adding only missing ones. Include the background-location permission required by the Always-location workflow.
+- Preventive rule: never use one component as a proxy for a group of manifest declarations. Make manifest generation idempotent per permission/component and validate every required entry after insertion; keep the release manifest contract aligned with the Android check workflow.
