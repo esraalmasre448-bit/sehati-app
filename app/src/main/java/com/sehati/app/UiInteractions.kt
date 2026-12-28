@@ -101,3 +101,14 @@ fun rememberSehatiClick(onClick: () -> Unit): () -> Unit {
         { performUiFeedback(context, view); latestClick() }
     }
 }
+
+/** Adds the same preference-aware feedback to discrete toggle controls. */
+@Composable
+fun rememberSehatiToggle(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val latestChange by rememberUpdatedState(onChange)
+    return remember(context, view) {
+        { checked: Boolean -> performUiFeedback(context, view); latestChange(checked) }
+    }
+}
