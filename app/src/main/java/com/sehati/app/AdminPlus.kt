@@ -262,7 +262,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         }
 
         OutlinedButton(
-            onClick = { onPage("dev") },
+            onClick = rememberSehatiClick { onPage("dev") },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) { Text("إعدادات المطوّر (الاسم والصورة)", color = BText) }
