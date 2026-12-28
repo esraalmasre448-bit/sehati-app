@@ -216,7 +216,7 @@ private fun DoctorHomeContent(
                 Switch(
                     checked = isOn,
                     enabled = hasProfile == true && subscriptionLoaded && subscriptionActive,
-                    onCheckedChange = { v ->
+                    onCheckedChange = rememberSehatiToggle { v ->
                         toggleMsg = ""
                         val ref = bDb.collection("doctors").document(uid)
                         ref.get().addOnSuccessListener { cur ->
