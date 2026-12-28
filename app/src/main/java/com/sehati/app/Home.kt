@@ -188,14 +188,14 @@ fun ProfileTab(name: String, email: String, typeLabel: String, onLogout: () -> U
         InteractionSettings()
         AppLockSection()
         if (isAdmin) {
-            OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            OutlinedButton(onClick = rememberSehatiClick(onAdmin), modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text("لوحة المطوّر والإدارة", color = BText)
             }
         }
-        OutlinedButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        OutlinedButton(onClick = rememberSehatiClick(onPrivacy), modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text("سياسة الخصوصية", color = BText)
         }
-        RedButton(stringResource(R.string.logout), onClick = onLogout)
+        RedButton(stringResource(R.string.logout), onClick = rememberSehatiClick(onLogout))
         Spacer(Modifier.height(8.dp))
         DeleteAccountSection(onDeleted = onLogout)
     }
