@@ -173,7 +173,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(DBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
         Text("ملف الطبيب / العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DoctorAvatar(photo, name, 110.dp)
@@ -429,7 +429,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
 
     Column(Modifier.fillMaxSize().background(DBg).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
             Text("ابحث عن طبيب أو عيادة", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
             TextButton(onClick = rememberSehatiClick { showFilter = !showFilter }) { Text(if (showFilter) "إخفاء الفلتر" else "فلتر", color = DRed) }
         }
@@ -532,7 +532,7 @@ fun DoctorDetailScreen(d: Map<String, Any?>, onBack: () -> Unit) {
         Modifier.fillMaxSize().background(DBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
         SehatiHero(
             eyebrow = "الملف الطبي المهني",
             title = "${d["name"] ?: "الطبيب"}",
