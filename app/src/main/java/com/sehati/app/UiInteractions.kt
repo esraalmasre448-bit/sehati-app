@@ -79,14 +79,14 @@ fun InteractionSettings() {
                 Text("أصوات اللمس", color = BText, fontWeight = FontWeight.Medium)
                 Text("صوت النقر القصير الخاص بالنظام", color = BMuted, fontSize = 11.sp)
             }
-            Switch(checked = sounds, onCheckedChange = { sounds = it; prefs.edit().putBoolean(SOUND_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
+            Switch(checked = sounds, onCheckedChange = rememberSehatiToggle { sounds = it; prefs.edit().putBoolean(SOUND_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("الاهتزاز اللمسي", color = BText, fontWeight = FontWeight.Medium)
                 Text("استجابة خفيفة عند لمس عناصر التنقل", color = BMuted, fontSize = 11.sp)
             }
-            Switch(checked = haptics, onCheckedChange = { haptics = it; prefs.edit().putBoolean(HAPTIC_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
+            Switch(checked = haptics, onCheckedChange = rememberSehatiToggle { haptics = it; prefs.edit().putBoolean(HAPTIC_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
         }
     }
 }
