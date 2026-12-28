@@ -109,3 +109,9 @@ Android generated-runner source check:
 - Repair branch: `fix/android-specialty-hero-resource-crash`. Header art now uses the bundled vector resource `app/src/main/res/drawable/specialties_hero.xml`; `Specialties.kt` references `R.drawable.specialties_hero`. Original `sehati_specialties_hero.jpg` and specialty tile artwork remain unchanged.
 - Before release: run Android compilation and signed APK build with the existing owner-approved keystore only; verify certificate SHA-256 against the approved fingerprint; inspect APK resources; install over the existing app; tap “عرض كل التخصصات” on a physical device and inspect logcat for any remaining crash.
 - Do not call this issue resolved until the Android build is green and the physical-device navigation test passes. Do not create or substitute a signing key.
+
+
+## Android release Lint runtime (2026-12-28)
+- The signed release workflow uses Temurin JDK 21 for the generated Flutter Android Gradle build and Android Lint. The previous JDK 17 runtime caused `:image_picker_android:lintVitalAnalyzeRelease` to crash when the Lint Java parser called `java.util.List.removeLast()`.
+- Keep Lint enabled. Verify the runtime with the workflow's `Verify Android build runtime` step, then confirm the signed APK's certificate fingerprint matches the owner-approved key before publishing.
+- A green Flutter source compile is not a substitute for a successful signed release build; confirm the release workflow reaches APK artifact upload.
