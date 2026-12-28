@@ -41,7 +41,7 @@ fun FirstRunGuide(accountType: String, onDismiss: () -> Unit) {
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("تخطي") }
+            TextButton(onClick = rememberSehatiClick(onDismiss)) { Text("تخطي") }
         }
     )
 }
