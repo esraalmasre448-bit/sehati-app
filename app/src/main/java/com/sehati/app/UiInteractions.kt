@@ -37,7 +37,7 @@ private fun interactionPrefs(context: Context) = context.applicationContext.getS
  * Shared tactile card interaction: restrained press scale, native ripple,
  * and the user's persisted sound/haptic preferences.
  */
-fun Modifier.sehatiInteractive(onClick: () -> Unit): Modifier = composed {
+fun Modifier.sehatiInteractive(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val context = LocalContext.current
     val view = LocalView.current
     val source = remember { MutableInteractionSource() }
@@ -50,6 +50,7 @@ fun Modifier.sehatiInteractive(onClick: () -> Unit): Modifier = composed {
     this
         .scale(scale.value)
         .clickable(
+            enabled = enabled,
             interactionSource = source,
             indication = LocalIndication.current
         ) {
