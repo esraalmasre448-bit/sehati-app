@@ -446,7 +446,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     val timeOk = Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(followUpTime)
                     if (!dateOk || !timeOk) {
                         followUpMsg = "تحقق من التاريخ والوقت بصيغتهما الصحيحة."
-                        return@TextButton
+                        return@rememberSehatiClick
                     }
                     followUpBusy = true
                     val appointmentId = followUp["id"]?.toString().orEmpty()
@@ -498,7 +498,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 TextButton(enabled = !paymentBusy, onClick = rememberSehatiClick { val amount = paymentAmount.replace(",", ".").toDoubleOrNull()
                     if (amount == null || amount <= 0.0 || amount > 100000000000.0) {
                         paymentMsg = "أدخل مبلغاً صحيحاً أكبر من صفر."
-                        return@TextButton
+                        return@rememberSehatiClick
                     }
                     paymentBusy = true
                     val appointmentId = payment["id"]?.toString().orEmpty()
@@ -540,7 +540,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 }
             },
             confirmButton = {
-                TextButton(enabled = !noteBusy, onClick = rememberSehatiClick { if (noteText.isBlank()) { noteMsg = "اكتب النص أولاً"; return@TextButton }
+                TextButton(enabled = !noteBusy, onClick = rememberSehatiClick { if (noteText.isBlank()) { noteMsg = "اكتب النص أولاً"; return@rememberSehatiClick }
                     noteBusy = true; noteMsg = ""
                     bDb.collection("prescriptions").add(
                         mapOf(
