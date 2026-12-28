@@ -648,12 +648,18 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            when (tab) {
-                0 -> HomeTab(name, type, unread, onGo, onOpen, onTab = { tab = it })
-                1 -> if (type == "doctor" || type == "clinic") DoctorDashboardContent(onOpenHealthRecord = { onGo("healthrecord:$it") })
-                else MyAppointmentsContent(onFind = { onGo("search") })
-                4 -> NotifTab(ns.items, fresh)
-                else -> ProfileTab(name, email, typeLabel, onLogout, onPrivacy = { onGo("privacy") }, isAdmin = isAdmin, onAdmin = { onGo("admin") })
+            androidx.compose.animation.Crossfade(
+                targetState = tab,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                label = "main-tab-transition"
+            ) { activeTab ->
+                when (activeTab) {
+                    0 -> HomeTab(name, type, unread, onGo, onOpen, onTab = { tab = it })
+                    1 -> if (type == "doctor" || type == "clinic") DoctorDashboardContent(onOpenHealthRecord = { onGo("healthrecord:$it") })
+                    else MyAppointmentsContent(onFind = { onGo("search") })
+                    4 -> NotifTab(ns.items, fresh)
+                    else -> ProfileTab(name, email, typeLabel, onLogout, onPrivacy = { onGo("privacy") }, isAdmin = isAdmin, onAdmin = { onGo("admin") })
+                }
             }
             if (showFirstGuide && type.isNotBlank()) {
                 FirstRunGuide(type) {
