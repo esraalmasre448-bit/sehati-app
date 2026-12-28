@@ -98,3 +98,10 @@ This file records verified project-specific safeguards. It is preventive guidanc
 - Defensive fix on branch `fix/android-specialty-hero-resource-crash`: switch the specialty header artwork to a bundled Android vector drawable (`R.drawable.specialties_hero`) so Compose does not need to decode a bitmap or cast a drawable to `BitmapDrawable` on this screen. The existing JPEG is retained and specialty tile artwork/layout are untouched.
 - Preventive rule: for critical Compose header artwork, prefer a bundled vector drawable when bitmap-resource decoding can crash screen composition; verify the exact packaged resource and reproduce the screen on a device before closing a crash report.
 - Verification boundary: source edits alone do not prove the crash is fixed. Require Android compile/build, inspection of the built APK resource table, and a real-device tap-through of “عرض كل التخصصات”.
+
+
+## Android signed release Lint runtime incompatibility — 2026-12-28
+- Failure: signed release run [52193036677](https://github.com/esraalmasre448-bit/sehati-app/actions/runs/52193036677) passed keystore restore/password/fingerprint validation, then failed at `:image_picker_android:lintVitalAnalyzeRelease`.
+- Root cause indicated by the captured detector crash: Android Lint's Java parser invoked `java.util.List.removeLast()`, which is unavailable on Java 17. The failure is a Lint/runtime JDK API mismatch, not an application source diagnostic or signing-key failure.
+- Corrective change: run the generated Android release build and Lint under Temurin JDK 21; retain Lint and all release/signature checks enabled.
+- Verification boundary: require the PR CI checks, then a signed release run to pass `lintVitalAnalyzeRelease`, APK signing-certificate verification and artifact upload before calling the release fixed. Do not claim a signed APK until that run completes.
