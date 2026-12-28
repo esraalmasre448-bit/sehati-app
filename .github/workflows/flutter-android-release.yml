@@ -659,7 +659,7 @@ jobs:
           FP=$(keytool -list -v -keystore "$OUT" -storetype PKCS12 -storepass "$KS_PASS" -alias sehati 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           echo "Signing certificate SHA-256: $FP"
           [[ "$FP" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not read the keystore SHA-256 fingerprint."; exit 1; }
-          EXPECTED_FP="1cbc8c2975a022b86cd31bd55d959182e65bea93c55388195066dfe3667053af"
+          EXPECTED_FP="dde9560fba15f0c458c63acc677671da4aa1aced4821b2f7ee5a5e6faa5601ef"
           if [ "$FP" != "$EXPECTED_FP" ]; then
             echo "::error::Production signing certificate does not match the approved upgrade key; refusing to build an incompatible APK."
             exit 1
