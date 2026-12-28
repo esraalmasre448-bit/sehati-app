@@ -674,3 +674,6 @@ jobs:
       - name: Compile Android Java and Kotlin sources without packaging an APK
         working-directory: flutter_app/android
         run: ./gradlew --no-daemon :app:compileDebugJavaWithJavac :app:compileDebugKotlin
+      - name: Verify Android release Lint runtime
+        working-directory: flutter_app/android
+        run: ./gradlew --no-daemon :image_picker_android:lintVitalAnalyzeRelease
