@@ -231,7 +231,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("متاح لحالات الطوارئ", color = BText, fontSize = 16.sp)
-            Switch(checked = emergency, onCheckedChange = { emergency = it })
+            Switch(checked = emergency, onCheckedChange = rememberSehatiToggle { emergency = it })
         }
         if (emergency) {
             Field(emergencyPhone, { emergencyPhone = it }, "رقم الطوارئ (غير رقمك المعتاد)", keyboard = KeyboardType.Phone)
