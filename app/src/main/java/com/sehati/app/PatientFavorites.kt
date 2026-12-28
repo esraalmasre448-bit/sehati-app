@@ -157,7 +157,7 @@ fun PatientFavoritesScreen(
                         Modifier.fillMaxWidth()
                             .background(BCard, RoundedCornerShape(15.dp))
                             .border(1.dp, BLine, RoundedCornerShape(15.dp))
-                            .clickable { onOpen(doctor) }
+                            .sehatiInteractive { onOpen(doctor) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
