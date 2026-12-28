@@ -77,7 +77,7 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Icon(Icons.Filled.HealthAndSafety, null, tint = Color(0xFFE5171F))
             Spacer(Modifier.width(8.dp))
             Text("ملفي الصحي", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -120,8 +120,7 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                     minLines = 3, enabled = !busy
                 )
                 Button(
-                    onClick = {
-                        busy = true
+                    onClick = rememberSehatiClick { busy = true
                         error = ""
                         info = ""
                         bDb.collection("healthProfiles").document(uid).set(
@@ -165,8 +164,7 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
             )
             Button(
                 enabled = doctorUid.matches(Regex("^[A-Za-z0-9_-]{6,128}$")),
-                onClick = {
-                    val did = doctorUid
+                onClick = rememberSehatiClick { val did = doctorUid
                     bDb.collection("healthAccessGrants").document(uid).collection("doctors").document(did)
                         .set(mapOf(
                             "patientUid" to uid,
@@ -191,8 +189,7 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                         Text(did, color = BText, fontSize = 12.sp)
                         Text("تنتهي: $expiry", color = Color(0xFFB6C6DA), fontSize = 10.sp)
                     }
-                    TextButton(onClick = {
-                        bDb.collection("healthAccessGrants").document(uid).collection("doctors").document(did)
+                    TextButton(onClick = rememberSehatiClick { bDb.collection("healthAccessGrants").document(uid).collection("doctors").document(did)
                             .delete().addOnSuccessListener { info = "تم سحب صلاحية الطبيب." }
                             .addOnFailureListener { error = "تعذر سحب الصلاحية." }
                     }) { Text("سحب", color = Color(0xFFFF6674)) }
