@@ -90,3 +90,14 @@ fun InteractionSettings() {
         }
     }
 }
+
+/** Wraps Material control callbacks with the persisted system sound and haptic preferences. */
+@Composable
+fun rememberSehatiClick(onClick: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val latestClick by rememberUpdatedState(onClick)
+    return remember(context, view) {
+        { performUiFeedback(context, view); latestClick() }
+    }
+}
