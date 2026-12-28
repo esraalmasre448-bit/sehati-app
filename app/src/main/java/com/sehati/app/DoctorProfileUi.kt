@@ -78,7 +78,7 @@ private fun SxProfTab(label: String, selected: Boolean, modifier: Modifier, onCl
         modifier
             .background(if (selected) BRed else BCard, RoundedCornerShape(12.dp))
             .border(1.dp, if (selected) BRed else BLine, RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) { Text(label, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
