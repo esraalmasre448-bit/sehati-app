@@ -185,6 +185,7 @@ fun ProfileTab(name: String, email: String, typeLabel: String, onLogout: () -> U
         Text(typeLabel, color = BRed)
         Spacer(Modifier.height(24.dp))
         AppearanceSetting()
+        InteractionSettings()
         AppLockSection()
         if (isAdmin) {
             OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
