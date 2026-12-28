@@ -47,7 +47,7 @@ private fun SxApptTab(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .background(if (selected) BRed else BCard, RoundedCornerShape(20.dp))
             .border(1.dp, if (selected) BRed else BLine, RoundedCornerShape(20.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) { Text(label, color = BText, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
