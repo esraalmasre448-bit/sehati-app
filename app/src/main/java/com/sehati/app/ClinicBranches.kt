@@ -118,7 +118,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
                 Text(listOf(branch.address, branch.city).filter { it.isNotBlank() }.joinToString("، "), color = BMuted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (branch.active) "مفعّل" else "متوقف", color = if (branch.active) BGreen else BMuted, modifier = Modifier.weight(1f))
-                    Switch(checked = branch.active, onCheckedChange = { active ->
+                    Switch(checked = branch.active, onCheckedChange = rememberSehatiToggle { active ->
                         bDb.collection("doctorBranches").document(uid).collection("items").document(branch.id)
                             .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
                             .addOnFailureListener { message = "تعذر تحديث حالة الفرع." }
