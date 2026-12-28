@@ -317,7 +317,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 ) {
                     if (!plan.archived) Switch(
                         checked = plan.active,
-                        onCheckedChange = { active ->
+                        onCheckedChange = rememberSehatiToggle { active ->
                             bDb.collection("medicationReminders").document(uid).collection("items")
                                 .document(plan.id)
                                 .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
