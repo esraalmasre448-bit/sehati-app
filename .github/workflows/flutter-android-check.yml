@@ -77,11 +77,11 @@ jobs:
           PY
           python3 -m pyflakes /tmp/android-runner.py
           echo 'ANDROID_RUNNER_PYFLAKES_OK'
-      - name: Set up Java 17 for Android Gradle
+      - name: Set up Java 21 for Android Gradle
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "21"
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
