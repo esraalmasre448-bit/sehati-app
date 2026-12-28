@@ -38,7 +38,7 @@ fun FavoriteDoctorButton(
         onClick = rememberSehatiClick { val uid = bAuth.currentUser?.uid.orEmpty()
             if (uid.isBlank()) {
                 Toast.makeText(context, "سجّل الدخول أولاً", Toast.LENGTH_SHORT).show()
-                return@IconButton
+                return@rememberSehatiClick
             }
             busy = true
             val ref = bDb.collection("favorites").document(uid)
