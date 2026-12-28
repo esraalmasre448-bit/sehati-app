@@ -315,7 +315,7 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                 Box(
                     Modifier.weight(1f).height(42.dp)
                         .background(if (tab == index) BRed else Color.Transparent, RoundedCornerShape(11.dp))
-                        .clickable { tab = index },
+                        .sehatiInteractive { tab = index },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
                     Text(label, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
