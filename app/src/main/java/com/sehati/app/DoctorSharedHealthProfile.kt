@@ -46,7 +46,7 @@ fun DoctorSharedHealthProfileScreen(patientUid: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = Color.White) }
             Icon(Icons.Filled.HealthAndSafety, null, tint = BRed)
             Spacer(Modifier.width(8.dp))
             Text("السجل الصحي بموافقة المريض", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
