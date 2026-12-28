@@ -190,7 +190,7 @@ private fun DoctorRow(
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = onToggleApproval,
+                onClick = rememberSehatiClick(onToggleApproval),
                 enabled = profileExists,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -203,13 +203,13 @@ private fun DoctorRow(
                 fontSize = 12.sp
             ) }
             Button(
-                onClick = onGrant,
+                onClick = rememberSehatiClick(onGrant),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = ARed, contentColor = AOnAccent),
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (st == "ACTIVE") "تجديد" else "اشتراك", fontSize = 13.sp) }
             OutlinedButton(
-                onClick = onCancel,
+                onClick = rememberSehatiClick(onCancel),
                 enabled = st == "ACTIVE",
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                 modifier = Modifier.fillMaxWidth()
