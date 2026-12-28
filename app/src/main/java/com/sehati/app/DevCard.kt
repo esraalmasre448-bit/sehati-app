@@ -100,7 +100,7 @@ fun DevCard() {
                     .size(34.dp)
                     .background(BRed, CircleShape)
                     .border(2.dp, BBg, CircleShape)
-                    .clickable(enabled = !busy) { picker.launch("image/*") },
+                    .sehatiInteractive(enabled = !busy) { picker.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.Edit, "تغيير الصورة", tint = BOnAccent, modifier = Modifier.size(16.dp))
