@@ -17,7 +17,7 @@ fun DeleteAccountSection(onDeleted: () -> Unit) {
     var msg by remember { mutableStateOf("") }
 
     OutlinedButton(
-        onClick = { open = true; msg = ""; pass = "" },
+        onClick = rememberSehatiClick { open = true; msg = ""; pass = "" },
         modifier = Modifier.fillMaxWidth().height(52.dp)
     ) { Text("حذف حسابي", color = BDanger) }
 
@@ -33,8 +33,7 @@ fun DeleteAccountSection(onDeleted: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    val user = bAuth.currentUser
+                TextButton(enabled = !busy, onClick = rememberSehatiClick { val user = bAuth.currentUser
                     val email = user?.email
                     if (user == null || email == null) {
                         msg = "تعذر تحديد الحساب"
@@ -173,7 +172,7 @@ fun DeleteAccountSection(onDeleted: () -> Unit) {
                 }) { Text("حذف نهائي", color = BDanger) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { open = false }) { Text("إلغاء") }
+                TextButton(enabled = !busy, onClick = rememberSehatiClick { open = false }) { Text("إلغاء") }
             }
         )
     }
