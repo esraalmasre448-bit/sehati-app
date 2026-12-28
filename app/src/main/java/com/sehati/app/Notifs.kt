@@ -317,8 +317,7 @@ fun NotifTab(items: List<Notif>, fresh: Set<String>) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("نغمة الإشعار: $label", color = BMuted)
                 OutlinedButton(
-                    onClick = {
-                        val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    onClick = rememberSehatiClick { val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                         i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
                         i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
                         i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
