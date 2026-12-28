@@ -94,7 +94,7 @@ fun RenewalScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("تجديد الاشتراك والتواصل", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         if (error.isNotEmpty()) Text(error, color = BDanger)
         if (loaded && error.isEmpty() && name.isBlank() && phone.isBlank() && sham.isBlank() && bmp == null) {
@@ -110,8 +110,7 @@ fun RenewalScreen(onBack: () -> Unit) {
             Text("رقم التواصل: $phone", color = BText, fontSize = 16.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = {
-                        try {
+                    onClick = rememberSehatiClick { try {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             )
@@ -120,8 +119,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = BOnAccent)
                 ) { Text("اتصال") }
                 OutlinedButton(
-                    onClick = {
-                        try {
+                    onClick = rememberSehatiClick { try {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + waNumber(phone)))
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -142,8 +140,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                 if (sham.isNotBlank()) {
                     Text(sham, color = BRed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     OutlinedButton(
-                        onClick = {
-                            try {
+                        onClick = rememberSehatiClick { try {
                                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText("sham", sham))
                                 msg = "تم نسخ الكود"
@@ -164,13 +161,13 @@ fun RenewalScreen(onBack: () -> Unit) {
             listOf(1 to "شهر واحد", 3 to "3 أشهر", 6 to "6 أشهر", 12 to "12 شهرًا").forEach { (m, label) ->
                 val price = prices[m].orEmpty()
                 Card(
-                    onClick = { selectedMonths = m },
+                    onClick = rememberSehatiClick { selectedMonths = m },
                     colors = CardDefaults.cardColors(containerColor = if (selectedMonths == m) BRed.copy(alpha = 0.18f) else BCard),
                     border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedMonths == m) BRed else BLine),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = selectedMonths == m, onClick = { selectedMonths = m })
+                        RadioButton(selected = selectedMonths == m, onClick = rememberSehatiClick { selectedMonths = m })
                         Text(label + if (price.isNotBlank()) " — $price" else "", color = BText)
                     }
                 }
@@ -179,8 +176,7 @@ fun RenewalScreen(onBack: () -> Unit) {
             Text("حوّل المبلغ عبر شام كاش باستخدام الكود أو QR أعلاه، ثم أرسل إثبات الدفع عبر واتساب. لا يتفعّل الاشتراك إلا بعد مراجعة الإدارة.", color = BMuted)
             OutlinedButton(
                 enabled = !requestBusy,
-                onClick = {
-                    val label = when (selectedMonths) { 3 -> "3 أشهر"; 6 -> "6 أشهر"; 12 -> "12 شهرًا"; else -> "شهر واحد" }
+                onClick = rememberSehatiClick { val label = when (selectedMonths) { 3 -> "3 أشهر"; 6 -> "6 أشهر"; 12 -> "12 شهرًا"; else -> "شهر واحد" }
                     val amount = prices[selectedMonths].orEmpty()
                     requestBusy = true
                     bDb.collection("renewalRequests").add(mapOf(
@@ -202,8 +198,7 @@ fun RenewalScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (requestBusy) "جارٍ إرسال الطلب..." else "إرسال طلب مراجعة الدفع", color = BText) }
             OutlinedButton(
-                onClick = {
-                    val label = when (selectedMonths) { 3 -> "3 أشهر"; 6 -> "6 أشهر"; 12 -> "12 شهرًا"; else -> "شهر واحد" }
+                onClick = rememberSehatiClick { val label = when (selectedMonths) { 3 -> "3 أشهر"; 6 -> "6 أشهر"; 12 -> "12 شهرًا"; else -> "شهر واحد" }
                     val price = prices[selectedMonths].orEmpty()
                     val text = "مرحبًا، أنا $myName، أرسلت طلب تجديد اشتراكي لمدة $label" +
                         (if (price.isNotBlank()) " (المبلغ: $price)" else "") +
