@@ -71,7 +71,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             Modifier.fillMaxWidth().height(52.dp)
                 .background(BCard, RoundedCornerShape(14.dp))
                 .border(1.dp, BLine, RoundedCornerShape(14.dp))
-                .clickable { onGo("search") }
+                .sehatiInteractive { onGo("search") }
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -134,7 +134,7 @@ fun QuickBtn(icon: ImageVector, text: String, tint: Color, modifier: Modifier, o
 @Composable
 fun SpecCircle(sp: Spec, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clickable { onClick() }.padding(vertical = 4.dp),
+        modifier.sehatiInteractive { onClick() }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
