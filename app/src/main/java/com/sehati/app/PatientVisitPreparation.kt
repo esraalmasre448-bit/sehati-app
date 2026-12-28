@@ -62,7 +62,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Spacer(Modifier.width(8.dp))
             Text("الاستعداد للزيارة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
@@ -110,8 +110,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
             }
         }
         OutlinedButton(
-            onClick = {
-                VisitPreparationStore.clear(context)
+            onClick = rememberSehatiClick { VisitPreparationStore.clear(context)
                 checked = visitTasks.associate { it.id to false }
             },
             modifier = Modifier.fillMaxWidth()
