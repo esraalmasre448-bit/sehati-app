@@ -165,7 +165,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 110.dp)
             Spacer(Modifier.height(8.dp))
@@ -176,7 +176,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
         }
 
         // الحجز هو الإجراء الأساسي، لذلك يظهر مباشرة بعد هوية الطبيب.
-        RedButton("احجز موعد", onClick = onBook)
+        RedButton("احجز موعد", onClick = rememberSehatiClick(onBook))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SxProfTab("معلومات عامة", tab == 0, Modifier.weight(1f)) { tab = 0 }
