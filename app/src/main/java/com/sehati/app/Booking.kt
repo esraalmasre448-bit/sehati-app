@@ -227,7 +227,7 @@ fun DayChips(days: List<Calendar>, idx: Int, onSelect: (Int) -> Unit) {
     ) {
         days.forEachIndexed { i, c ->
             FilterChip(
-                selected = idx == i, onClick = { onSelect(i) },
+                selected = idx == i, onClick = rememberSehatiClick { onSelect(i) },
                 label = { Text(if (dateKey(c) == todayKey()) "اليوم" else fmt.format(c.time)) }
             )
         }
@@ -345,13 +345,12 @@ fun DoctorDetailFullOld(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> 
                 BInfo("رقم التواصل", privatePhone)
                 if (msg.isNotEmpty()) Text(msg, color = BDanger, fontSize = 12.sp)
                 OutlinedButton(
-                    onClick = { msg = openRoute(ctx, d) ?: "" },
+                    onClick = rememberSehatiClick { msg = openRoute(ctx, d) ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) { Text("الطريق إلى العيادة", color = BText) }
                 if (privatePhone.isNotBlank()) {
                     OutlinedButton(
-                        onClick = {
-                            try {
+                        onClick = rememberSehatiClick { try {
                                 ctx.startActivity(
                                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:$privatePhone"))
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -424,7 +423,7 @@ fun BookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> Unit) 
                     row.forEach { s ->
                         FilterChip(
                             selected = selected == s,
-                            onClick = { selected = s },
+                            onClick = rememberSehatiClick { selected = s },
                             enabled = s !in taken && !(date == todayKey() && s <= nowMin),
                             label = { Text(slotLabel(s)) }
                         )
