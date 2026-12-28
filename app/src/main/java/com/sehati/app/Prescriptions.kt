@@ -151,7 +151,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                 title = { Text("اعتماد الوصفة قبل الإرسال") },
                 text = { Text("راجع اسم المريض ونص الوصفة والجرعات بنفسك. سيُرسل النص كما كتبته دون تخمين أو تعديل آلي.") },
                 confirmButton = {
-                    TextButton(onClick = rememberSehatiClick { val appointment = selected ?: return@TextButton
+                    TextButton(onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
                         confirmSend = false
                         saving = true
                 status = ""
