@@ -277,7 +277,7 @@ fun AuthFlow(onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("وضع كبار السن", color = BText, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Switch(checked = seniorMode, onCheckedChange = { seniorMode = it })
+            Switch(checked = seniorMode, onCheckedChange = rememberSehatiToggle { seniorMode = it })
         }
         Text(
             stringResource(R.string.welcome_back),
