@@ -66,7 +66,7 @@ fun DoctorAnalyticsScreen(onBack: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+                IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
                 Icon(Icons.Filled.Analytics, null, tint = BRed)
                 Spacer(Modifier.width(8.dp))
                 Text("إحصائيات العيادة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
