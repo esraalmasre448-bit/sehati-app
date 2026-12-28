@@ -120,7 +120,7 @@ fun QuickBtn(icon: ImageVector, text: String, tint: Color, modifier: Modifier, o
             .height(92.dp)
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+             .sehatiInteractive { onClick() }
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -155,7 +155,7 @@ fun Tile(icon: ImageVector, text: String, red: Boolean, modifier: Modifier, onCl
             .height(130.dp)
             .background(if (red) BRed else BCard, RoundedCornerShape(16.dp))
             .border(1.dp, if (red) BRed else BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+             .sehatiInteractive { onClick() }
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
