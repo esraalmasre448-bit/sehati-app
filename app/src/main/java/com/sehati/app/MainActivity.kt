@@ -338,7 +338,7 @@ fun AdminGate(onBack: () -> Unit) {
         }
         true -> AdminHub(onBack = onBack)
         else -> Column(Modifier.fillMaxSize().background(Bg).padding(24.dp)) {
-            TextButton(onClick = onBack) { Text("رجوع", color = Red) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = Red) }
             Text("لا يمكن فتح هذه الصفحة", color = BText)
         }
     }
