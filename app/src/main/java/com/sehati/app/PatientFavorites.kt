@@ -134,7 +134,7 @@ fun PatientFavoritesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
             Text("أطبائي المفضلون", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
