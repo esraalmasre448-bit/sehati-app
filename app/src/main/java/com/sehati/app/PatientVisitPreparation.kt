@@ -95,7 +95,7 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
             ) {
                 Checkbox(
                     checked = isDone,
-                    onCheckedChange = { value ->
+                    onCheckedChange = rememberSehatiToggle { value ->
                         VisitPreparationStore.write(context, task.id, value)
                         checked = checked.toMutableMap().apply { put(task.id, value) }
                     },
