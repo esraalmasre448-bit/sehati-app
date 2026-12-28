@@ -307,7 +307,7 @@ private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, mo
             .height(116.dp)
             .background(BCard, RoundedCornerShape(18.dp))
             .border(1.dp, BLine, RoundedCornerShape(18.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -337,7 +337,7 @@ private fun DoctorBigCard(
             .fillMaxWidth()
             .height(96.dp)
             .background(brush, RoundedCornerShape(22.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -366,7 +366,7 @@ private fun DoctorServiceCard(icon: ImageVector, title: String, modifier: Modifi
         modifier.height(94.dp)
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.Start
