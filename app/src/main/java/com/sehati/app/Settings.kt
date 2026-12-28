@@ -308,7 +308,7 @@ private fun WorkPlaceEditor(
             onChange(value.copy(dailyCapacity = (it.toIntOrNull() ?: value.dailyCapacity).coerceIn(1, 500)))
         }, "الحد الأقصى للمواعيد يومياً", keyboard = KeyboardType.Number)
         Field(value.location, { onChange(value.copy(location = it)) }, "رابط خرائط Google أو إحداثيات")
-        OutlinedButton(onClick = onGps, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        OutlinedButton(onClick = rememberSehatiClick(onGps), modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text("التقاط موقع $title من GPS", color = BText)
         }
     }
