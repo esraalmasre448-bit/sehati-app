@@ -160,7 +160,7 @@ fun LockScreen(onUnlock: () -> Unit, onForgot: () -> Unit) {
                 Text("استخدام البصمة", color = BText)
             }
         }
-        TextButton(onClick = onForgot) { Text("نسيت الرمز؟ سجّل خروج", color = BMuted) }
+        TextButton(onClick = rememberSehatiClick(onForgot)) { Text("نسيت الرمز؟ سجّل خروج", color = BMuted) }
     }
 }
 
