@@ -24,7 +24,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("سياسة الخصوصية", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         PSection(
             "البيانات التي نحفظها",
