@@ -635,13 +635,13 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
         containerColor = Bg,
         bottomBar = {
             NavigationBar(containerColor = CardC) {
-                NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Filled.Home, null) },
+                NavigationBarItem(tab == 0, { performUiFeedback(ctx); tab = 0 }, { Icon(Icons.Filled.Home, null) },
                     label = { Text(stringResource(R.string.nav_home)) }, colors = itemColors)
-                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Filled.CalendarMonth, null) },
+                NavigationBarItem(tab == 1, { performUiFeedback(ctx); tab = 1 }, { Icon(Icons.Filled.CalendarMonth, null) },
                     label = { Text(stringResource(R.string.nav_appts)) }, colors = itemColors)
-                NavigationBarItem(false, { onGo("messages") }, { Icon(Icons.Filled.Email, null) },
+                NavigationBarItem(false, { performUiFeedback(ctx); onGo("messages") }, { Icon(Icons.Filled.Email, null) },
                     label = { Text("الرسائل") }, colors = itemColors)
-                NavigationBarItem(tab == 3, { tab = 3 }, { Icon(Icons.Filled.Person, null) },
+                NavigationBarItem(tab == 3, { performUiFeedback(ctx); tab = 3 }, { Icon(Icons.Filled.Person, null) },
                     label = { Text(stringResource(R.string.nav_profile)) }, colors = itemColors)
             }
         }
