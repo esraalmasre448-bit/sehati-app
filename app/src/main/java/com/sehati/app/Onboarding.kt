@@ -36,12 +36,12 @@ fun FirstRunGuide(accountType: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (index == steps.lastIndex) onDismiss() else index++ }) {
+            TextButton(onClick = rememberSehatiClick { if (index == steps.lastIndex) onDismiss() else index++ }) {
                 Text(if (index == steps.lastIndex) "إنهاء" else "التالي")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("تخطي") }
+            TextButton(onClick = rememberSehatiClick(onDismiss)) { Text("تخطي") }
         }
     )
 }

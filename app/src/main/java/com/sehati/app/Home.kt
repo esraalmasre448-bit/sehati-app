@@ -71,7 +71,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             Modifier.fillMaxWidth().height(52.dp)
                 .background(BCard, RoundedCornerShape(14.dp))
                 .border(1.dp, BLine, RoundedCornerShape(14.dp))
-                .clickable { onGo("search") }
+                .sehatiInteractive { onGo("search") }
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -92,7 +92,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             }
         }
         OutlinedButton(
-            onClick = { onGo("specs") },
+            onClick = rememberSehatiClick { onGo("specs") },
             modifier = Modifier.fillMaxWidth().height(48.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, BRed)
         ) { Text("عرض كل التخصصات", color = BText) }
@@ -120,7 +120,7 @@ fun QuickBtn(icon: ImageVector, text: String, tint: Color, modifier: Modifier, o
             .height(92.dp)
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+             .sehatiInteractive { onClick() }
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -134,7 +134,7 @@ fun QuickBtn(icon: ImageVector, text: String, tint: Color, modifier: Modifier, o
 @Composable
 fun SpecCircle(sp: Spec, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clickable { onClick() }.padding(vertical = 4.dp),
+        modifier.sehatiInteractive { onClick() }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -155,7 +155,7 @@ fun Tile(icon: ImageVector, text: String, red: Boolean, modifier: Modifier, onCl
             .height(130.dp)
             .background(if (red) BRed else BCard, RoundedCornerShape(16.dp))
             .border(1.dp, if (red) BRed else BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+             .sehatiInteractive { onClick() }
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -185,16 +185,17 @@ fun ProfileTab(name: String, email: String, typeLabel: String, onLogout: () -> U
         Text(typeLabel, color = BRed)
         Spacer(Modifier.height(24.dp))
         AppearanceSetting()
+        InteractionSettings()
         AppLockSection()
         if (isAdmin) {
-            OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            OutlinedButton(onClick = rememberSehatiClick(onAdmin), modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text("لوحة المطوّر والإدارة", color = BText)
             }
         }
-        OutlinedButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        OutlinedButton(onClick = rememberSehatiClick(onPrivacy), modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text("سياسة الخصوصية", color = BText)
         }
-        RedButton(stringResource(R.string.logout), onClick = onLogout)
+        RedButton(stringResource(R.string.logout), onClick = rememberSehatiClick(onLogout))
         Spacer(Modifier.height(8.dp))
         DeleteAccountSection(onDeleted = onLogout)
     }

@@ -57,7 +57,7 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowForward, contentDescription = "رجوع", tint = BText)
             }
             Column(Modifier.weight(1f)) {
@@ -87,7 +87,7 @@ private fun PatientServiceCard(item: PatientServiceItem, modifier: Modifier, onC
     Column(
         modifier.heightIn(min = 126.dp).background(Color(0xEE14171D), RoundedCornerShape(17.dp))
             .border(1.dp, Color(0xFF30343D), RoundedCornerShape(17.dp))
-            .clickable(onClick = onClick).padding(13.dp),
+            .sehatiInteractive { onClick() }.padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Box(Modifier.size(42.dp).background(item.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {

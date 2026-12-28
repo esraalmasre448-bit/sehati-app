@@ -87,7 +87,7 @@ fun DoctorPatientsScreen(onBack: () -> Unit) {
                     Modifier.weight(1f).height(38.dp)
                         .background(if (tab == i) BRed else BCard, RoundedCornerShape(20.dp))
                         .border(1.dp, if (tab == i) BRed else BLine, RoundedCornerShape(20.dp))
-                        .clickable { tab = i },
+                        .sehatiInteractive { tab = i },
                     contentAlignment = Alignment.Center
                 ) { Text(t, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }

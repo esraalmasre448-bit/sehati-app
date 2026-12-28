@@ -142,7 +142,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         // الشريط العلوي: في RTL زر الرجوع يظهر يمين العنوان
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
             Text("البحث عن الأطباء", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
@@ -183,17 +183,17 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
             ) {
                 Field(fCity, { fCity = it }, "المدينة")
                 SpecialtyPicker(fSpec) { fSpec = it }
-                if (fSpec.isNotEmpty()) TextButton(onClick = { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = BRed) }
+                if (fSpec.isNotEmpty()) TextButton(onClick = rememberSehatiClick { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = BRed) }
                 Field(fMax, { fMax = it.filter { c -> c.isDigit() } }, "أقصى سعر للكشفية", keyboard = KeyboardType.Number)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = fAvailableOnly, onCheckedChange = { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
+                    Checkbox(checked = fAvailableOnly, onCheckedChange = rememberSehatiToggle { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
                     Column(Modifier.weight(1f)) {
                         Text("الأطباء المتاحون فقط", color = BText, fontWeight = FontWeight.Bold)
                         Text("يشمل الطبيب الذي أعلن التوفر أو أكد وجوده في مكان العمل", color = BMuted, fontSize = 11.sp)
                     }
                 }
                 RedButton("تطبيق الفلتر") { showFilter = false }
-                TextButton(onClick = { fCity = ""; fSpec = ""; fMax = ""; fAvailableOnly = false }) { Text("مسح كل الفلاتر", color = BMuted) }
+                TextButton(onClick = rememberSehatiClick { fCity = ""; fSpec = ""; fMax = ""; fAvailableOnly = false }) { Text("مسح كل الفلاتر", color = BMuted) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -204,7 +204,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                     Modifier.weight(1f).height(38.dp)
                         .background(if (tab == i) BRed else BCard, RoundedCornerShape(20.dp))
                         .border(1.dp, if (tab == i) BRed else BLine, RoundedCornerShape(20.dp))
-                        .clickable { tab = i },
+                        .sehatiInteractive { tab = i },
                     contentAlignment = Alignment.Center
                 ) { Text(t, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }
@@ -231,7 +231,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                     onToggleFavorite = { saved ->
                         favoriteIds = if (saved) favoriteIds + doctorId else favoriteIds - doctorId
                     },
-                    onClick = { onOpen(d) }
+                    onClick = rememberSehatiClick { onOpen(d) }
                 )
             }
             if (!filtersOn && more) {
@@ -249,7 +249,7 @@ private fun FilterChipBox(label: String, value: String, active: Boolean, modifie
         modifier.height(54.dp)
             .background(BCard, RoundedCornerShape(12.dp))
             .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -297,7 +297,7 @@ private fun SearchDoctorCard(
         Modifier.fillMaxWidth()
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

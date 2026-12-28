@@ -66,13 +66,13 @@ fun DevSettingsScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("إعدادات المطوّر", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DoctorAvatar(photo, name.ifBlank { "م" }, 96.dp)
         }
         OutlinedButton(
-            onClick = { picker.launch("image/*") },
+            onClick = rememberSehatiClick { picker.launch("image/*") },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) { Text(if (busy) "جارٍ الحفظ..." else "تغيير الصورة", color = BText) }
@@ -105,7 +105,7 @@ fun DbTestScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("تجربة التطبيق", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("اختبار الاتصال بقاعدة البيانات من هذا الجهاز.", color = BMuted)
         DbStatusCard()
@@ -121,7 +121,7 @@ fun AdminNotifsScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             NotifTab(ns.items, emptySet())
@@ -175,7 +175,7 @@ fun AdminStatsScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("إحصائيات المستخدمين", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         if (error.isNotEmpty()) Text(error, color = BDanger)
         CountBox("إجمالي الحسابات", total, Modifier.fillMaxWidth(), Color(0xFF3A4660))
@@ -192,8 +192,7 @@ fun AdminStatsScreen(onBack: () -> Unit) {
             CountBox("حجوزات اليوم", apptsToday, Modifier.weight(1f))
         }
         OutlinedButton(
-            onClick = {
-                patients = null; doctors = null; clinics = null
+            onClick = rememberSehatiClick { patients = null; doctors = null; clinics = null
                 profiles = null; appts = null; apptsToday = null
                 tick++
             },

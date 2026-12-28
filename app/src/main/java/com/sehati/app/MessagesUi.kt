@@ -74,7 +74,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
             Text("الرسائل", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
@@ -109,7 +109,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                         Modifier.fillMaxWidth()
                             .background(BCard, RoundedCornerShape(16.dp))
                             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-                            .clickable { onOpenChat("${c["id"]}") }
+                            .sehatiInteractive { onOpenChat("${c["id"]}") }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)

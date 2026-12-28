@@ -143,7 +143,7 @@ private fun AdminRail(
         RailItem(Icons.Filled.Notifications, "الإشعارات", page == "notifs") { onSelect("notifs") }
         RailItem(Icons.Filled.Person, "المطوّر", page == "dev") { onSelect("dev") }
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.clickable { onSelect("dev") }) {
+        Box(Modifier.sehatiInteractive { onSelect("dev") }) {
             DoctorAvatar(photo, name.ifBlank { "م" }, 42.dp)
         }
         Text(
@@ -160,7 +160,7 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
         Modifier
             .fillMaxWidth()
             .background(if (selected) BRed else Color.Transparent, RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -211,7 +211,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 Text(DEV_TAGLINE, color = BMuted, fontSize = 13.sp)
                 Text("لأن الصحة رسالة.. والتكنولوجيا وسيلتنا", color = BMuted, fontSize = 11.sp)
             }
-            Box(Modifier.clickable { onPage("dev") }) {
+            Box(Modifier.sehatiInteractive { onPage("dev") }) {
                 DoctorAvatar(photo, name.ifBlank { "م" }, 56.dp)
             }
         }
@@ -262,7 +262,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         }
 
         OutlinedButton(
-            onClick = { onPage("dev") },
+            onClick = rememberSehatiClick { onPage("dev") },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) { Text("إعدادات المطوّر (الاسم والصورة)", color = BText) }
@@ -359,7 +359,7 @@ private fun AdminTile(
         modifier
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

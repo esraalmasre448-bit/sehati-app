@@ -310,8 +310,7 @@ fun DoctorDetailWithChat(
             DoctorDetailFull(d, onBack = onBack, onBook = onBook)
         }
         OutlinedButton(
-            onClick = {
-                openConversation(
+            onClick = rememberSehatiClick { openConversation(
                     doctorId = "${d["id"]}",
                     doctorName = "${d["name"] ?: ""}",
                     patientName = patientName,
@@ -339,7 +338,7 @@ fun AdminGate(onBack: () -> Unit) {
         }
         true -> AdminHub(onBack = onBack)
         else -> Column(Modifier.fillMaxSize().background(Bg).padding(24.dp)) {
-            TextButton(onClick = onBack) { Text("رجوع", color = Red) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = Red) }
             Text("لا يمكن فتح هذه الصفحة", color = BText)
         }
     }
@@ -559,6 +558,7 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
     var showFirstGuide by remember { mutableStateOf(false) }
     var subscriptionExpired by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val feedbackView = androidx.compose.ui.platform.LocalView.current
     val uid = auth.currentUser?.uid ?: ""
     val email = auth.currentUser?.email ?: ""
     LaunchedEffect(Unit) {
@@ -635,24 +635,30 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
         containerColor = Bg,
         bottomBar = {
             NavigationBar(containerColor = CardC) {
-                NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Filled.Home, null) },
+                NavigationBarItem(tab == 0, { performUiFeedback(ctx, feedbackView); tab = 0 }, { Icon(Icons.Filled.Home, null) },
                     label = { Text(stringResource(R.string.nav_home)) }, colors = itemColors)
-                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Filled.CalendarMonth, null) },
+                NavigationBarItem(tab == 1, { performUiFeedback(ctx, feedbackView); tab = 1 }, { Icon(Icons.Filled.CalendarMonth, null) },
                     label = { Text(stringResource(R.string.nav_appts)) }, colors = itemColors)
-                NavigationBarItem(false, { onGo("messages") }, { Icon(Icons.Filled.Email, null) },
+                NavigationBarItem(false, { performUiFeedback(ctx, feedbackView); onGo("messages") }, { Icon(Icons.Filled.Email, null) },
                     label = { Text("الرسائل") }, colors = itemColors)
-                NavigationBarItem(tab == 3, { tab = 3 }, { Icon(Icons.Filled.Person, null) },
+                NavigationBarItem(tab == 3, { performUiFeedback(ctx, feedbackView); tab = 3 }, { Icon(Icons.Filled.Person, null) },
                     label = { Text(stringResource(R.string.nav_profile)) }, colors = itemColors)
             }
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            when (tab) {
-                0 -> HomeTab(name, type, unread, onGo, onOpen, onTab = { tab = it })
-                1 -> if (type == "doctor" || type == "clinic") DoctorDashboardContent(onOpenHealthRecord = { onGo("healthrecord:$it") })
-                else MyAppointmentsContent(onFind = { onGo("search") })
-                4 -> NotifTab(ns.items, fresh)
-                else -> ProfileTab(name, email, typeLabel, onLogout, onPrivacy = { onGo("privacy") }, isAdmin = isAdmin, onAdmin = { onGo("admin") })
+            androidx.compose.animation.Crossfade(
+                targetState = tab,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                label = "main-tab-transition"
+            ) { activeTab ->
+                when (activeTab) {
+                    0 -> HomeTab(name, type, unread, onGo, onOpen, onTab = { tab = it })
+                    1 -> if (type == "doctor" || type == "clinic") DoctorDashboardContent(onOpenHealthRecord = { onGo("healthrecord:$it") })
+                    else MyAppointmentsContent(onFind = { onGo("search") })
+                    4 -> NotifTab(ns.items, fresh)
+                    else -> ProfileTab(name, email, typeLabel, onLogout, onPrivacy = { onGo("privacy") }, isAdmin = isAdmin, onAdmin = { onGo("admin") })
+                }
             }
             if (showFirstGuide && type.isNotBlank()) {
                 FirstRunGuide(type) {
@@ -668,7 +674,7 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
                     title = { Text("انتهى اشتراكك") },
                     text = { Text("انتهت مدة اشتراكك. يمكنك تجديده الآن، وستبقى بياناتك ومواعيدك محفوظة.") },
                     confirmButton = {
-                        TextButton(onClick = { onGo("renew") }) { Text("تجديد الاشتراك") }
+                        TextButton(onClick = rememberSehatiClick { onGo("renew") }) { Text("تجديد الاشتراك") }
                     }
                 )
             }

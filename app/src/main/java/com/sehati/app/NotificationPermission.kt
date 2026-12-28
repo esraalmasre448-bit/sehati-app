@@ -73,8 +73,7 @@ fun NotificationPermissionPrompt(enabled: Boolean) {
                 Text("حتى تصلك تنبيهات تأكيد المواعيد وتغيّر الدور والرسائل والوصفات الطبية، يحتاج Sehati إلى إذن إرسال الإشعارات. يمكنك رفض الإذن ومتابعة استخدام التطبيق.")
             },
             confirmButton = {
-                TextButton(onClick = {
-                    activity.getSharedPreferences("sehati_notification_permission", Activity.MODE_PRIVATE)
+                TextButton(onClick = rememberSehatiClick { activity.getSharedPreferences("sehati_notification_permission", Activity.MODE_PRIVATE)
                         .edit().putBoolean("requested_once", true).apply()
                     showExplanation = false
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -83,8 +82,7 @@ fun NotificationPermissionPrompt(enabled: Boolean) {
                 }) { Text("متابعة وطلب الإذن") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    activity.getSharedPreferences("sehati_notification_permission", Activity.MODE_PRIVATE)
+                TextButton(onClick = rememberSehatiClick { activity.getSharedPreferences("sehati_notification_permission", Activity.MODE_PRIVATE)
                         .edit().putBoolean("requested_once", true).apply()
                     showExplanation = false
                 }) { Text("ليس الآن") }

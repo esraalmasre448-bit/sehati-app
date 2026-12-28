@@ -46,11 +46,11 @@ fun QueueScreen(onBack: () -> Unit, onFind: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
+        item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
         item { Text("دوري الآن", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك حجز لليوم. احجز موعدًا ليظهر دورك هنا.", color = BMuted) }
-            item { RedButton("ابحث عن طبيب", onClick = onFind) }
+            item { RedButton("ابحث عن طبيب", onClick = rememberSehatiClick(onFind)) }
         }
         items(items, key = { it["id"] as String }) { a -> QueueCard(a) }
     }
@@ -128,7 +128,7 @@ private fun QueueCard(a: Map<String, Any?>) {
         if (msg.isNotEmpty()) Text(msg, color = BDanger)
         if (!pending) {
             Button(
-                onClick = { routeToDoctor(ctx, doctorId) { msg = it } },
+                onClick = rememberSehatiClick { routeToDoctor(ctx, doctorId) { msg = it } },
                 colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = BOnAccent)
             ) { Text("الطريق إلى العيادة") }
         }
@@ -162,12 +162,12 @@ fun RouteScreen(onBack: () -> Unit, onFind: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
+        item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
         item { Text("الطريق إلى العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         if (msg.isNotEmpty()) item { Text(msg, color = BDanger) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك مواعيد قادمة. احجز موعدًا لتظهر عيادتك هنا.", color = BMuted) }
-            item { RedButton("ابحث عن طبيب", onClick = onFind) }
+            item { RedButton("ابحث عن طبيب", onClick = rememberSehatiClick(onFind)) }
         }
         items(items, key = { it["id"] as String }) { a ->
             Column(
@@ -188,7 +188,7 @@ fun RouteScreen(onBack: () -> Unit, onFind: () -> Unit) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Button(
-                    onClick = { routeToDoctor(ctx, a["doctorId"].toString()) { msg = it } },
+                    onClick = rememberSehatiClick { routeToDoctor(ctx, a["doctorId"].toString()) { msg = it } },
                     colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = BOnAccent)
                 ) { Text("افتح الطريق في خرائط جوجل") }
             }
@@ -276,7 +276,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        if (onBack != null) item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
+        if (onBack != null) item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
         item { SehatiHero(eyebrow = "إدارة العيادة", title = "لوحتي — الحجوزات", subtitle = "طلبات المرضى، الموافقات، وإدارة الدور اليومي.", icon = Icons.Filled.CalendarMonth) }
         if (st == "expired" || st == "cancelled") {
             item { ExpiredCard { renew = true } }
@@ -300,8 +300,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 }
                 Button(
                     enabled = active && current < last && canAdvance,
-                    onClick = {
-                        bDb.collection("queues").document("${uid}_$date")
+                    onClick = rememberSehatiClick { bDb.collection("queues").document("${uid}_$date")
                             .update("current", current + 1)
                             .addOnSuccessListener { PushSender.notifyQueueAdvanced(date) }
                             .addOnFailureListener { msg = "تعذر تحديث الدور، تحقق من الإنترنت واشتراكك" }
@@ -327,7 +326,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 if (note.isNotBlank()) Text("ملاحظة: $note", color = BMuted)
                 Text(label, color = color, fontWeight = FontWeight.Bold)
                 OutlinedButton(
-                    onClick = { onOpenHealthRecord(a["patientId"]?.toString().orEmpty()) },
+                    onClick = rememberSehatiClick { onOpenHealthRecord(a["patientId"]?.toString().orEmpty()) },
                     enabled = !a["patientId"]?.toString().isNullOrBlank()
                 ) { Text("السجل الصحي بموافقة المريض", color = BText) }
                 notes.filter { it["appointmentId"] == id }
@@ -352,11 +351,11 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             enabled = active,
-                            onClick = { noteKind = "rx"; noteText = ""; noteMsg = ""; noteFor = a }
+                            onClick = rememberSehatiClick { noteKind = "rx"; noteText = ""; noteMsg = ""; noteFor = a }
                         ) { Text("اكتب راشيتة", color = BText) }
                         OutlinedButton(
                             enabled = active,
-                            onClick = { noteKind = "lab"; noteText = ""; noteMsg = ""; noteFor = a }
+                            onClick = rememberSehatiClick { noteKind = "lab"; noteText = ""; noteMsg = ""; noteFor = a }
                         ) { Text("اطلب تحاليل", color = BText) }
                     }
                 }
@@ -364,8 +363,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             enabled = active,
-                            onClick = {
-                                setStatus(id, "CONFIRMED", false) { ok ->
+                            onClick = rememberSehatiClick { setStatus(id, "CONFIRMED", false) { ok ->
                                     msg = if (ok) "تمت الموافقة على الحجز" else "تعذرت الموافقة، تحقق من الإنترنت واشتراكك"
                                 }
                             },
@@ -373,8 +371,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                         ) { Text("قبول الحجز") }
                         OutlinedButton(
                             enabled = active,
-                            onClick = {
-                                setStatus(id, "CANCELLED", false) { ok ->
+                            onClick = rememberSehatiClick { setStatus(id, "CANCELLED", false) { ok ->
                                     msg = if (ok) "تم رفض طلب الحجز" else "تعذر رفض الطلب، تحقق من الإنترنت واشتراكك"
                                 }
                             }
@@ -385,8 +382,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             enabled = active,
-                            onClick = {
-                                setStatus(id, "DONE", false) { ok ->
+                            onClick = rememberSehatiClick { setStatus(id, "DONE", false) { ok ->
                                     msg = if (ok) "" else "تعذر التحديث، تحقق من الإنترنت واشتراكك"
                                 }
                             },
@@ -394,8 +390,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                         ) { Text("تم") }
                         OutlinedButton(
                             enabled = active,
-                            onClick = {
-                                setStatus(id, "CANCELLED", false) { ok ->
+                            onClick = rememberSehatiClick { setStatus(id, "CANCELLED", false) { ok ->
                                     msg = if (ok) "" else "تعذر الإلغاء، تحقق من الإنترنت واشتراكك"
                                 }
                             }
@@ -405,8 +400,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 if (a["status"] == "CONFIRMED" || a["status"] == "DONE") {
                     OutlinedButton(
                         enabled = active,
-                        onClick = {
-                            followUpTarget = a
+                        onClick = rememberSehatiClick { followUpTarget = a
                             followUpDate = ""
                             followUpTime = "09:00"
                             followUpMsg = ""
@@ -421,8 +415,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     } else {
                         OutlinedButton(
                             enabled = active,
-                            onClick = {
-                                paymentTarget = a
+                            onClick = rememberSehatiClick { paymentTarget = a
                                 paymentAmount = ""
                                 paymentCurrency = "SYP"
                                 paymentMsg = ""
@@ -449,12 +442,11 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 }
             },
             confirmButton = {
-                TextButton(enabled = !followUpBusy, onClick = {
-                    val dateOk = Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(followUpDate) && followUpDate >= todayKey()
+                TextButton(enabled = !followUpBusy, onClick = rememberSehatiClick { val dateOk = Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(followUpDate) && followUpDate >= todayKey()
                     val timeOk = Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(followUpTime)
                     if (!dateOk || !timeOk) {
                         followUpMsg = "تحقق من التاريخ والوقت بصيغتهما الصحيحة."
-                        return@TextButton
+                        return@rememberSehatiClick
                     }
                     followUpBusy = true
                     val appointmentId = followUp["id"]?.toString().orEmpty()
@@ -474,7 +466,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     }
                 }) { Text("حفظ وإشعار المريض") }
             },
-            dismissButton = { TextButton(enabled = !followUpBusy, onClick = { followUpTarget = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(enabled = !followUpBusy, onClick = rememberSehatiClick { followUpTarget = null }) { Text("إلغاء") } }
         )
     }
 
@@ -494,7 +486,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                         listOf("SYP", "EUR", "USD").forEach { currency ->
                             FilterChip(
                                 selected = paymentCurrency == currency,
-                                onClick = { paymentCurrency = currency },
+                                onClick = rememberSehatiClick { paymentCurrency = currency },
                                 label = { Text(currency) }
                             )
                         }
@@ -503,11 +495,10 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 }
             },
             confirmButton = {
-                TextButton(enabled = !paymentBusy, onClick = {
-                    val amount = paymentAmount.replace(",", ".").toDoubleOrNull()
+                TextButton(enabled = !paymentBusy, onClick = rememberSehatiClick { val amount = paymentAmount.replace(",", ".").toDoubleOrNull()
                     if (amount == null || amount <= 0.0 || amount > 100000000000.0) {
                         paymentMsg = "أدخل مبلغاً صحيحاً أكبر من صفر."
-                        return@TextButton
+                        return@rememberSehatiClick
                     }
                     paymentBusy = true
                     val appointmentId = payment["id"]?.toString().orEmpty()
@@ -527,7 +518,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     }
                 }) { Text("حفظ المبلغ") }
             },
-            dismissButton = { TextButton(enabled = !paymentBusy, onClick = { paymentTarget = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(enabled = !paymentBusy, onClick = rememberSehatiClick { paymentTarget = null }) { Text("إلغاء") } }
         )
     }
 
@@ -549,8 +540,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                 }
             },
             confirmButton = {
-                TextButton(enabled = !noteBusy, onClick = {
-                    if (noteText.isBlank()) { noteMsg = "اكتب النص أولاً"; return@TextButton }
+                TextButton(enabled = !noteBusy, onClick = rememberSehatiClick { if (noteText.isBlank()) { noteMsg = "اكتب النص أولاً"; return@rememberSehatiClick }
                     noteBusy = true; noteMsg = ""
                     bDb.collection("prescriptions").add(
                         mapOf(
@@ -566,7 +556,7 @@ fun DoctorDashboardContent(onBack: (() -> Unit)? = null, onOpenHealthRecord: (St
                     }.addOnFailureListener { noteBusy = false; noteMsg = "تعذر الحفظ، تحقق من الإنترنت واشتراكك" }
                 }) { Text("حفظ وإرسال للمريض") }
             },
-            dismissButton = { TextButton(enabled = !noteBusy, onClick = { noteFor = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(enabled = !noteBusy, onClick = rememberSehatiClick { noteFor = null }) { Text("إلغاء") } }
         )
     }
 }
@@ -600,7 +590,7 @@ fun NoteBox(n: Map<String, Any?>, onVoid: ((String) -> Unit)? = null) {
             Text("ملاحظة طبية من الطبيب عبر التطبيق، وليست وصفة رسمية.", color = BMuted, fontSize = 11.sp)
         }
         if (onVoid != null && !isVoided) {
-            TextButton(onClick = { showVoidConfirmation = true }) { Text("إلغاء المستند", color = BDanger) }
+            TextButton(onClick = rememberSehatiClick { showVoidConfirmation = true }) { Text("إلغاء المستند", color = BDanger) }
         }
     }
     if (showVoidConfirmation && onVoid != null && !isVoided) {
@@ -617,12 +607,11 @@ fun NoteBox(n: Map<String, Any?>, onVoid: ((String) -> Unit)? = null) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = voidReason.isNotBlank(), onClick = {
-                    showVoidConfirmation = false
+                TextButton(enabled = voidReason.isNotBlank(), onClick = rememberSehatiClick { showVoidConfirmation = false
                     onVoid(voidReason.trim())
                 }) { Text("تأكيد الإلغاء", color = BDanger) }
             },
-            dismissButton = { TextButton(onClick = { showVoidConfirmation = false }) { Text("رجوع") } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { showVoidConfirmation = false }) { Text("رجوع") } }
         )
     }
 }

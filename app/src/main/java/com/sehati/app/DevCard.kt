@@ -100,7 +100,7 @@ fun DevCard() {
                     .size(34.dp)
                     .background(BRed, CircleShape)
                     .border(2.dp, BBg, CircleShape)
-                    .clickable(enabled = !busy) { picker.launch("image/*") },
+                    .sehatiInteractive(enabled = !busy) { picker.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.Edit, "تغيير الصورة", tint = BOnAccent, modifier = Modifier.size(16.dp))
@@ -120,7 +120,7 @@ fun DevCard() {
             Text(msg, color = if (msgOk) BGreen else BDanger, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         OutlinedButton(
-            onClick = { picker.launch("image/*") },
+            onClick = rememberSehatiClick { picker.launch("image/*") },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(14.dp)
@@ -176,7 +176,7 @@ fun DbStatusCard() {
             Text("قاعدة البيانات", color = BMuted, fontSize = 12.sp)
             Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
-        IconButton(onClick = { tick++ }) {
+        IconButton(onClick = rememberSehatiClick { tick++ }) {
             Icon(Icons.Filled.Refresh, "إعادة التحقق", tint = BText)
         }
     }

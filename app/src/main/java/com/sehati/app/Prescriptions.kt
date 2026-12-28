@@ -70,7 +70,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
             Text("الوصفات الطبية", color = BText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -90,7 +90,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                         Modifier.fillMaxWidth()
                             .background(if (active) BRed.copy(alpha = 0.16f) else BCard, RoundedCornerShape(12.dp))
                             .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
-                            .clickable { selected = appointment }
+                            .sehatiInteractive { selected = appointment }
                             .padding(12.dp)
                     ) {
                         Text(appointment["patientName"]?.toString().orEmpty().ifBlank { "مريض" },
@@ -103,8 +103,8 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         }
         Text("نوع المستند", color = BText, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = kind == "rx", onClick = { kind = "rx" }, label = { Text("وصفة دوائية") })
-            FilterChip(selected = kind == "lab", onClick = { kind = "lab" }, label = { Text("طلب تحاليل") })
+            FilterChip(selected = kind == "rx", onClick = rememberSehatiClick { kind = "rx" }, label = { Text("وصفة دوائية") })
+            FilterChip(selected = kind == "lab", onClick = rememberSehatiClick { kind = "lab" }, label = { Text("طلب تحاليل") })
         }
         OutlinedTextField(
             value = body, onValueChange = { if (it.length <= 2000) body = it },
@@ -121,8 +121,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                onClick = {
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                onClick = rememberSehatiClick { val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar")
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "أملِ نص الوصفة ثم راجعه قبل الإرسال")
@@ -134,9 +133,8 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         }
         if (status.isNotBlank()) Text(status, color = if (status.startsWith("تم")) BGreen else BDanger)
         Button(
-            onClick = {
-                val appointment = selected ?: return@Button
-                if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@Button }
+            onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
+                if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@rememberSehatiClick }
                 confirmSend = true
             },
             enabled = !saving && selected != null && body.isNotBlank(),
@@ -153,8 +151,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                 title = { Text("اعتماد الوصفة قبل الإرسال") },
                 text = { Text("راجع اسم المريض ونص الوصفة والجرعات بنفسك. سيُرسل النص كما كتبته دون تخمين أو تعديل آلي.") },
                 confirmButton = {
-                    TextButton(onClick = {
-                        val appointment = selected ?: return@TextButton
+                    TextButton(onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
                         confirmSend = false
                         saving = true
                 status = ""
@@ -181,7 +178,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                             }
                     }, enabled = !saving) { Text(if (saving) "جارٍ الإرسال…" else "اعتماد وإرسال") }
                 },
-                dismissButton = { TextButton(onClick = { confirmSend = false }) { Text("رجوع للمراجعة") } }
+                dismissButton = { TextButton(onClick = rememberSehatiClick { confirmSend = false }) { Text("رجوع للمراجعة") } }
             )
         }
     }

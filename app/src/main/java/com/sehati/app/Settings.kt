@@ -153,15 +153,14 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showAutoLocationInfo = false
+                TextButton(onClick = rememberSehatiClick { showAutoLocationInfo = false
                     appSettingsLauncher.launch(
                         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
                     )
                 }) { Text("فتح إعدادات الأذونات", color = BRed) }
             },
             dismissButton = {
-                TextButton(onClick = { showAutoLocationInfo = false }) {
+                TextButton(onClick = rememberSehatiClick { showAutoLocationInfo = false }) {
                     Text("لاحقاً", color = BMuted)
                 }
             },
@@ -173,7 +172,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("مواقع العمل والدوام", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("أدخل بيانات العيادة والمشفى كلٌّ على حدة. يمكنك كتابة الموقع يدوياً أو التقاط آخر موقع معروف من GPS.", color = BMuted)
         WorkPlaceEditor("العيادة", clinic, { clinic = it }, onGps = {
@@ -188,7 +187,7 @@ fun ClinicSettingsScreen(onBack: () -> Unit) {
             if (granted) useGps() else launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         })
         OutlinedButton(
-            onClick = { showAutoLocationInfo = true },
+            onClick = rememberSehatiClick { showAutoLocationInfo = true },
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) { Text("تفعيل تحديد موقعي تلقائياً بالخلفية", color = BText) }
         Text(
@@ -295,22 +294,21 @@ private fun WorkPlaceEditor(
         Text("أيام الدوام", color = BMuted)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             WEEK_DAYS.forEach { (n, label) ->
-                FilterChip(selected = n in value.days, onClick = {
-                    onChange(value.copy(days = if (n in value.days) value.days - n else value.days + n))
+                FilterChip(selected = n in value.days, onClick = rememberSehatiClick { onChange(value.copy(days = if (n in value.days) value.days - n else value.days + n))
                 }, label = { Text(label) })
             }
         }
         Text("مدة الموعد", color = BMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf(15, 20, 30, 45, 60).forEach { m ->
-                FilterChip(selected = value.step == m, onClick = { onChange(value.copy(step = m)) }, label = { Text("$m د") })
+                FilterChip(selected = value.step == m, onClick = rememberSehatiClick { onChange(value.copy(step = m)) }, label = { Text("$m د") })
             }
         }
         Field(value.dailyCapacity.toString(), {
             onChange(value.copy(dailyCapacity = (it.toIntOrNull() ?: value.dailyCapacity).coerceIn(1, 500)))
         }, "الحد الأقصى للمواعيد يومياً", keyboard = KeyboardType.Number)
         Field(value.location, { onChange(value.copy(location = it)) }, "رابط خرائط Google أو إحداثيات")
-        OutlinedButton(onClick = onGps, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        OutlinedButton(onClick = rememberSehatiClick(onGps), modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text("التقاط موقع $title من GPS", color = BText)
         }
     }

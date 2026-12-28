@@ -122,8 +122,7 @@ fun DoctorWorkplacePermissionGate(doctorUid: String, enabled: Boolean = true) {
                 Text("يحتاج Sehati إلى إذن الموقع لتحديد وجودك داخل العيادة أو المشفى المسجلين، وتحديث حالة موقع العمل تلقائياً. لا يتم تسجيل مسارك أو رفع تحركاتك المستمرة.")
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showForegroundExplanation = false
+                TextButton(onClick = rememberSehatiClick { showForegroundExplanation = false
                     foregroundLauncher.launch(
                         arrayOf(
                             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -133,7 +132,7 @@ fun DoctorWorkplacePermissionGate(doctorUid: String, enabled: Boolean = true) {
                 }) { Text("متابعة وطلب الإذن") }
             },
             dismissButton = {
-                TextButton(onClick = { showForegroundExplanation = false }) { Text("ليس الآن") }
+                TextButton(onClick = rememberSehatiClick { showForegroundExplanation = false }) { Text("ليس الآن") }
             }
         )
     }
@@ -146,8 +145,7 @@ fun DoctorWorkplacePermissionGate(doctorUid: String, enabled: Boolean = true) {
                 Text("حتى يتمكن التطبيق من معرفة دخولك إلى العيادة أو المشفى وخروجك منه أثناء إغلاق التطبيق، فعّل إذن الموقع «السماح طوال الوقت» من إعدادات Sehati. يمكنك المتابعة دون تفعيله، لكن التحديث التلقائي لموقع العمل لن يعمل.")
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showBackgroundExplanation = false
+                TextButton(onClick = rememberSehatiClick { showBackgroundExplanation = false
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         backgroundSettings()
                     } else {
@@ -156,7 +154,7 @@ fun DoctorWorkplacePermissionGate(doctorUid: String, enabled: Boolean = true) {
                 }) { Text("فتح إعدادات الإذن") }
             },
             dismissButton = {
-                TextButton(onClick = { showBackgroundExplanation = false }) { Text("لاحقاً") }
+                TextButton(onClick = rememberSehatiClick { showBackgroundExplanation = false }) { Text("لاحقاً") }
             }
         )
     }

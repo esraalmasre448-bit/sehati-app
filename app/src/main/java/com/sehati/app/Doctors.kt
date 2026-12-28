@@ -57,8 +57,7 @@ private fun WorkplaceDaysPicker(title: String, selected: Set<Int>, onChange: (Se
                 rowDays.forEach { (day, label) ->
                     FilterChip(
                         selected = day in selected,
-                        onClick = {
-                            onChange(if (day in selected) selected - day else selected + day)
+                        onClick = rememberSehatiClick { onChange(if (day in selected) selected - day else selected + day)
                         },
                         label = { Text(label, fontSize = 11.sp) }
                     )
@@ -174,13 +173,13 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(DBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
         Text("ملف الطبيب / العيادة", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DoctorAvatar(photo, name, 110.dp)
         }
         OutlinedButton(
-            onClick = { picker.launch("image/*") },
+            onClick = rememberSehatiClick { picker.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) { Text(if (photo.isBlank()) "إضافة صورة" else "تغيير الصورة", color = BText) }
         SectionTitle("معلوماتي")
@@ -232,7 +231,7 @@ fun DoctorProfileScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("متاح لحالات الطوارئ", color = BText, fontSize = 16.sp)
-            Switch(checked = emergency, onCheckedChange = { emergency = it })
+            Switch(checked = emergency, onCheckedChange = rememberSehatiToggle { emergency = it })
         }
         if (emergency) {
             Field(emergencyPhone, { emergencyPhone = it }, "رقم الطوارئ (غير رقمك المعتاد)", keyboard = KeyboardType.Phone)
@@ -430,9 +429,9 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
 
     Column(Modifier.fillMaxSize().background(DBg).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
             Text("ابحث عن طبيب أو عيادة", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
-            TextButton(onClick = { showFilter = !showFilter }) { Text(if (showFilter) "إخفاء الفلتر" else "فلتر", color = DRed) }
+            TextButton(onClick = rememberSehatiClick { showFilter = !showFilter }) { Text(if (showFilter) "إخفاء الفلتر" else "فلتر", color = DRed) }
         }
         SehatiHero(
             eyebrow = "دليل الرعاية الطبية",
@@ -449,7 +448,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                     Modifier.weight(1f).height(40.dp)
                         .background(if (tab == i) DRed else DCard, RoundedCornerShape(20.dp))
                         .border(1.dp, if (tab == i) DRed else DLine, RoundedCornerShape(20.dp))
-                        .clickable { tab = i },
+                        .sehatiInteractive { tab = i },
                     contentAlignment = Alignment.Center
                 ) { Text(t, color = BText, fontWeight = FontWeight.Bold) }
             }
@@ -464,10 +463,10 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
             ) {
                 Field(fCity, { fCity = it }, "المدينة")
                 SpecialtyPicker(fSpec) { fSpec = it }
-                if (fSpec.isNotEmpty()) TextButton(onClick = { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = DRed) }
+                if (fSpec.isNotEmpty()) TextButton(onClick = rememberSehatiClick { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = DRed) }
                 Field(fMax, { fMax = it.filter { c -> c.isDigit() } }, "أقصى سعر للكشفية", keyboard = KeyboardType.Number)
                 RedButton("تطبيق الفلتر") { showFilter = false }
-                TextButton(onClick = { fCity = ""; fSpec = ""; fMax = "" }) { Text("مسح كل الفلاتر", color = DMuted) }
+                TextButton(onClick = rememberSehatiClick { fCity = ""; fSpec = ""; fMax = "" }) { Text("مسح كل الفلاتر", color = DMuted) }
             }
         }
         if (error.isNotEmpty()) Text(error, color = DDanger)
@@ -488,7 +487,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                     Modifier.fillMaxWidth()
                         .background(DCard, RoundedCornerShape(14.dp))
                         .border(1.dp, DLine, RoundedCornerShape(14.dp))
-                        .clickable { onOpen(d) }
+                        .sehatiInteractive { onOpen(d) }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -533,7 +532,7 @@ fun DoctorDetailScreen(d: Map<String, Any?>, onBack: () -> Unit) {
         Modifier.fillMaxSize().background(DBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = DRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = DRed) }
         SehatiHero(
             eyebrow = "الملف الطبي المهني",
             title = "${d["name"] ?: "الطبيب"}",

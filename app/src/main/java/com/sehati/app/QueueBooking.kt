@@ -190,7 +190,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("حجز دور", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("${d["name"]} — ${d["specialty"]}", color = BRed)
         if (done) {
@@ -203,24 +203,24 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             if (msg.isNotEmpty()) Text(msg, color = BDanger)
             RedButton("عرض موقع العيادة") { msg = openRoute(ctx, d) ?: "" }
             OutlinedButton(
-                onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)
+                onClick = rememberSehatiClick(onDone), modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text("مواعيدي", color = BText) }
         } else {
             Text("نوع الزيارة", color = BMuted, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilterChip(
                     selected = visitType == "CONSULTATION",
-                    onClick = { visitType = "CONSULTATION" },
+                    onClick = rememberSehatiClick { visitType = "CONSULTATION" },
                     label = { Text("معاينة") }
                 )
                 FilterChip(
                     selected = visitType == "FOLLOW_UP",
-                    onClick = { visitType = "FOLLOW_UP" },
+                    onClick = rememberSehatiClick { visitType = "FOLLOW_UP" },
                     label = { Text("مراجعة") }
                 )
             }
             Box {
-                OutlinedButton(onClick = { familyMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = rememberSehatiClick { familyMenu = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         selectedFamily?.let { "الحجز لـ: ${it.first} (${it.second})" } ?: "الحجز لي شخصياً",
                         color = BText
@@ -229,12 +229,12 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
                 DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
                     DropdownMenuItem(
                         text = { Text("أنا") },
-                        onClick = { selectedFamily = null; familyMenu = false }
+                        onClick = rememberSehatiClick { selectedFamily = null; familyMenu = false }
                     )
                     familyMembers.forEach { member ->
                         DropdownMenuItem(
                             text = { Text("${member.first} — ${member.second}") },
-                            onClick = { selectedFamily = member; familyMenu = false }
+                            onClick = rememberSehatiClick { selectedFamily = member; familyMenu = false }
                         )
                     }
                 }

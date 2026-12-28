@@ -57,7 +57,7 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Icon(Icons.Filled.FamilyRestroom, null, tint = Color(0xFFE5171F))
             Spacer(Modifier.width(8.dp))
             Text("ملفات العائلة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -82,8 +82,7 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
                 singleLine = true, enabled = !busy
             )
             Button(
-                onClick = {
-                    val n = name.trim()
+                onClick = rememberSehatiClick { val n = name.trim()
                     val r = relation.trim()
                     if (n.isBlank() || r.isBlank()) error = "اكتب الاسم وصلة القرابة."
                     else {
@@ -124,8 +123,7 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
                             Text(member.name, color = BText, fontWeight = FontWeight.Bold)
                             Text(member.relation, color = Color(0xFFB6C6DA), fontSize = 12.sp)
                         }
-                        TextButton(onClick = {
-                            bDb.collection("familyProfiles").document(uid).collection("members").document(member.id)
+                        TextButton(onClick = rememberSehatiClick { bDb.collection("familyProfiles").document(uid).collection("members").document(member.id)
                                 .delete().addOnFailureListener { error = "تعذر حذف الملف." }
                         }) { Text("حذف", color = Color(0xFFFF6674)) }
                     }

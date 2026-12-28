@@ -35,11 +35,10 @@ fun FavoriteDoctorButton(
     var busy by remember(doctorId) { mutableStateOf(false) }
     IconButton(
         enabled = !busy && doctorId.isNotBlank(),
-        onClick = {
-            val uid = bAuth.currentUser?.uid.orEmpty()
+        onClick = rememberSehatiClick { val uid = bAuth.currentUser?.uid.orEmpty()
             if (uid.isBlank()) {
                 Toast.makeText(context, "سجّل الدخول أولاً", Toast.LENGTH_SHORT).show()
-                return@IconButton
+                return@rememberSehatiClick
             }
             busy = true
             val ref = bDb.collection("favorites").document(uid)
@@ -135,7 +134,7 @@ fun PatientFavoritesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
             Text("أطبائي المفضلون", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -157,7 +156,7 @@ fun PatientFavoritesScreen(
                         Modifier.fillMaxWidth()
                             .background(BCard, RoundedCornerShape(15.dp))
                             .border(1.dp, BLine, RoundedCornerShape(15.dp))
-                            .clickable { onOpen(doctor) }
+                            .sehatiInteractive { onOpen(doctor) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)

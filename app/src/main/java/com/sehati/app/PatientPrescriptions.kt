@@ -57,7 +57,7 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
             }
             Text("وصفاتي الطبية", color = BText, fontSize = 22.sp, fontWeight = FontWeight.Bold)

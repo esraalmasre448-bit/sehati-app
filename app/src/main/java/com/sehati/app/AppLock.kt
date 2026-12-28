@@ -152,7 +152,7 @@ fun LockScreen(onUnlock: () -> Unit, onForgot: () -> Unit) {
         if (bio) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                onClick = { askBiometric(ctx, onUnlock) { msg = it } },
+                onClick = rememberSehatiClick { askBiometric(ctx, onUnlock) { msg = it } },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Icon(Icons.Filled.Fingerprint, null, tint = BText)
@@ -160,7 +160,7 @@ fun LockScreen(onUnlock: () -> Unit, onForgot: () -> Unit) {
                 Text("استخدام البصمة", color = BText)
             }
         }
-        TextButton(onClick = onForgot) { Text("نسيت الرمز؟ سجّل خروج", color = BMuted) }
+        TextButton(onClick = rememberSehatiClick(onForgot)) { Text("نسيت الرمز؟ سجّل خروج", color = BMuted) }
     }
 }
 
@@ -180,7 +180,7 @@ fun AppLockSection() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!enabled) {
             OutlinedButton(
-                onClick = { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
+                onClick = rememberSehatiClick { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Icon(Icons.Filled.Lock, null, tint = BText)
@@ -190,7 +190,7 @@ fun AppLockSection() {
         } else {
             Text("قفل التطبيق: مفعّل", color = BGreen)
             OutlinedButton(
-                onClick = { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
+                onClick = rememberSehatiClick { old = ""; a = ""; b = ""; err = ""; dialog = "set" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("تغيير رمز القفل", color = BText) }
             if (canBio) {
@@ -198,13 +198,13 @@ fun AppLockSection() {
                     Text("فتح بالبصمة", color = BText, modifier = Modifier.weight(1f))
                     Switch(
                         checked = bio,
-                        onCheckedChange = { bio = it; AppLockStore.setBio(ctx, it) },
+                        onCheckedChange = rememberSehatiToggle { bio = it; AppLockStore.setBio(ctx, it) },
                         colors = SwitchDefaults.colors(checkedTrackColor = BRed)
                     )
                 }
             }
             OutlinedButton(
-                onClick = { old = ""; err = ""; dialog = "off" },
+                onClick = rememberSehatiClick { old = ""; err = ""; dialog = "off" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("إيقاف القفل", color = BDanger) }
         }
@@ -225,8 +225,7 @@ fun AppLockSection() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (enabled && !AppLockStore.check(ctx, old)) err = "الرمز الحالي غير صحيح"
+                TextButton(onClick = rememberSehatiClick { if (enabled && !AppLockStore.check(ctx, old)) err = "الرمز الحالي غير صحيح"
                     else if (!AppLockStore.validCode(a)) err = "الرمز يجب أن يكون من 4 إلى 32 خانة"
                     else if (a != b) err = "الرمزان غير متطابقين"
                     else {
@@ -237,7 +236,7 @@ fun AppLockSection() {
                     }
                 }) { Text("حفظ", color = BRed) }
             },
-            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("إلغاء", color = BMuted) } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { dialog = "" }) { Text("إلغاء", color = BMuted) } }
         )
     }
 
@@ -253,8 +252,7 @@ fun AppLockSection() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (AppLockStore.check(ctx, old)) {
+                TextButton(onClick = rememberSehatiClick { if (AppLockStore.check(ctx, old)) {
                         AppLockStore.clear(ctx)
                         enabled = false
                         bio = false
@@ -262,7 +260,7 @@ fun AppLockSection() {
                     } else err = "الرمز غير صحيح"
                 }) { Text("إيقاف", color = BRed) }
             },
-            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("إلغاء", color = BMuted) } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { dialog = "" }) { Text("إلغاء", color = BMuted) } }
         )
     }
 }

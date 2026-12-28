@@ -65,7 +65,7 @@ fun EmergencyScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
+        item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
         item { Text("الطوارئ", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BDanger) }
         item {
             Text(
@@ -78,8 +78,7 @@ fun EmergencyScreen(onBack: () -> Unit) {
         }
         item {
             Button(
-                onClick = {
-                    try {
+                onClick = rememberSehatiClick { try {
                         val u = Uri.parse("https://www.google.com/maps/search/" + Uri.encode("مستشفى طوارئ"))
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     } catch (e: Exception) { msg = "تعذر فتح الخرائط على هذا الجهاز" }
@@ -118,11 +117,11 @@ fun EmergencyScreen(onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (phone.isNotBlank()) {
                         Button(
-                            onClick = { dial(phone) },
+                            onClick = rememberSehatiClick { dial(phone) },
                             colors = ButtonDefaults.buttonColors(containerColor = BDanger, contentColor = Color.White)
                         ) { Text("اتصال") }
                     }
-                    OutlinedButton(onClick = { msg = openRoute(ctx, d) ?: "" }) {
+                    OutlinedButton(onClick = rememberSehatiClick { msg = openRoute(ctx, d) ?: "" }) {
                         Text("الطريق", color = BText)
                     }
                 }

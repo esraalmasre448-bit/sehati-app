@@ -156,7 +156,7 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(BBg).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowForward, null, tint = BText) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowForward, null, tint = BText) }
             Text(other.ifBlank { "محادثة" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
         }
 
@@ -200,7 +200,7 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
                 placeholder = { Text("اكتبي رسالتك...", color = BMuted) },
                 maxLines = 4
             )
-            IconButton(onClick = { send() }, enabled = input.isNotBlank() && !sending) {
+            IconButton(onClick = rememberSehatiClick { send() }, enabled = input.isNotBlank() && !sending) {
                 Icon(Icons.Filled.Send, null, tint = BRed)
             }
         }
