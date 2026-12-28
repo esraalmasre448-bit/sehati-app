@@ -7,6 +7,15 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +31,31 @@ private const val SOUND_KEY = "ui_sounds_enabled"
 private const val HAPTIC_KEY = "ui_haptics_enabled"
 
 private fun interactionPrefs(context: Context) = context.applicationContext.getSharedPreferences(INTERACTION_PREFS, Context.MODE_PRIVATE)
+
+/**
+ * Shared tactile card interaction: restrained press scale, native ripple,
+ * and the user's persisted sound/haptic preferences.
+ */
+fun Modifier.sehatiInteractive(onClick: () -> Unit): Modifier = composed {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = tween(120, easing = FastOutSlowInEasing),
+        label = "sehati-card-press"
+    )
+    this
+        .scale(scale.value)
+        .clickable(
+            interactionSource = source,
+            indication = LocalIndication.current
+        ) {
+            performUiFeedback(context, view)
+            onClick()
+        }
+}
 
 /** Uses Android system click effects; no custom audio loop or notification channel. */
 fun performUiFeedback(context: Context, view: View? = null) {
