@@ -92,7 +92,7 @@ fun Field(
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
         trailingIcon = if (password) {
             {
-                IconButton(onClick = { show = !show }) {
+                IconButton(onClick = rememberSehatiClick { show = !show }) {
                     Icon(
                         if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = null, tint = Muted
@@ -124,7 +124,7 @@ fun RedButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
         label = "pressScale"
     )
     Button(
-        onClick = { performUiFeedback(feedbackContext, feedbackView); onClick() }, enabled = enabled,
+        onClick = rememberSehatiClick { performUiFeedback(feedbackContext, feedbackView); onClick() }, enabled = enabled,
         interactionSource = source,
         colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = OnAccent),
         shape = RoundedCornerShape(12.dp),
@@ -304,7 +304,7 @@ fun AuthFlow(onDone: () -> Unit) {
                     "clinic" to R.string.clinic
                 ).forEach { (k, label) ->
                     FilterChip(
-                        selected = type == k, onClick = { type = k },
+                        selected = type == k, onClick = rememberSehatiClick { type = k },
                         label = { Text(stringResource(label)) },
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = CardC, labelColor = Color.White,
@@ -323,8 +323,7 @@ fun AuthFlow(onDone: () -> Unit) {
             password = true, icon = Icons.Filled.Lock
         )
         if (!signup) {
-            TextButton(onClick = {
-                msg = ""
+            TextButton(onClick = rememberSehatiClick { msg = ""
                 resetEmail = email.trim()
                 resetMsg = ""
                 resetOk = false
@@ -410,7 +409,7 @@ fun AuthFlow(onDone: () -> Unit) {
             HorizontalDivider(Modifier.weight(1f), color = Line)
         }
         OutlinedButton(
-            onClick = { signup = !signup; msg = "" },
+            onClick = rememberSehatiClick { signup = !signup; msg = "" },
             shape = RoundedCornerShape(12.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, Line),
             modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -443,15 +442,14 @@ fun AuthFlow(onDone: () -> Unit) {
             confirmButton = {
                 TextButton(
                     enabled = !verificationBusy,
-                    onClick = { continueAfterEmailVerification() }
+                    onClick = rememberSehatiClick { continueAfterEmailVerification() }
                 ) { Text("تحققت من بريدي، متابعة", color = Red) }
             },
             dismissButton = {
                 Row {
                     TextButton(
                         enabled = !verificationBusy,
-                        onClick = {
-                            val current = auth.currentUser
+                        onClick = rememberSehatiClick { val current = auth.currentUser
                             if (current == null) {
                                 verificationMsg = "سجّل الدخول مجدداً لإعادة إرسال الرابط."
                             } else {
@@ -461,8 +459,7 @@ fun AuthFlow(onDone: () -> Unit) {
                     ) { Text("إعادة إرسال الرابط", color = Red) }
                     TextButton(
                         enabled = !verificationBusy,
-                        onClick = {
-                            auth.signOut()
+                        onClick = rememberSehatiClick { auth.signOut()
                             showEmailVerification = false
                             verificationMsg = ""
                         }
@@ -492,8 +489,7 @@ fun AuthFlow(onDone: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = !resetBusy, onClick = {
-                    val r = resetEmail.trim()
+                TextButton(enabled = !resetBusy, onClick = rememberSehatiClick { val r = resetEmail.trim()
                     if (r.isBlank()) {
                         resetOk = false
                         resetMsg = "اكتب بريدك الإلكتروني أولاً"
@@ -506,7 +502,7 @@ fun AuthFlow(onDone: () -> Unit) {
                     }
                 }) { Text(if (resetOk) "إعادة الإرسال" else "إرسال الرابط", color = Red) }
             },
-            dismissButton = { TextButton(onClick = { showReset = false }) { Text("إغلاق", color = Muted) } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { showReset = false }) { Text("إغلاق", color = Muted) } }
         )
     }
 }
