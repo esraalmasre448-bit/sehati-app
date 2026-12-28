@@ -204,12 +204,12 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                 SxInfoRow("دوام العيادة", "${clinicPlace["startHour"]}:00 - ${clinicPlace["endHour"]}:00", Icons.Filled.Schedule)
                 val days = (clinicPlace["workDays"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet().orEmpty()
                 if (days.isNotEmpty()) SxInfoRow("أيام العيادة", workDaysLabel(days), Icons.Filled.CalendarMonth)
-                OutlinedButton(onClick = { msg = openWorkPlaceRoute(ctx, clinicPlace, "العيادة") ?: "" },
+                OutlinedButton(onClick = rememberSehatiClick { msg = openWorkPlaceRoute(ctx, clinicPlace, "العيادة") ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
                     Text("الاتجاهات إلى العيادة", color = BText)
                 }
             } else {
-                OutlinedButton(onClick = { msg = openRoute(ctx, d) ?: "" },
+                OutlinedButton(onClick = rememberSehatiClick { msg = openRoute(ctx, d) ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
                     Text("الطريق إلى العيادة", color = BText)
                 }
@@ -219,7 +219,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                 SxInfoRow("دوام المشفى", "${hospitalPlace["startHour"]}:00 - ${hospitalPlace["endHour"]}:00", Icons.Filled.Schedule)
                 val days = (hospitalPlace["workDays"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet().orEmpty()
                 if (days.isNotEmpty()) SxInfoRow("أيام المشفى", workDaysLabel(days), Icons.Filled.CalendarMonth)
-                OutlinedButton(onClick = { msg = openWorkPlaceRoute(ctx, hospitalPlace, "المشفى") ?: "" },
+                OutlinedButton(onClick = rememberSehatiClick { msg = openWorkPlaceRoute(ctx, hospitalPlace, "المشفى") ?: "" },
                     modifier = Modifier.fillMaxWidth().height(50.dp)) {
                     Text("الاتجاهات إلى المشفى", color = BText)
                 }
@@ -231,7 +231,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
                     SxInfoRow("المدينة", branch["city"], Icons.Filled.LocationOn)
                     SxInfoRow("العنوان", branch["address"], Icons.Filled.LocationOn)
                     OutlinedButton(
-                        onClick = { msg = openWorkPlaceRoute(ctx, branch, "الفرع") ?: "" },
+                        onClick = rememberSehatiClick { msg = openWorkPlaceRoute(ctx, branch, "الفرع") ?: "" },
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) { Text("الاتجاهات إلى ${branch["name"] ?: "الفرع"}", color = BText) }
                 }
@@ -248,8 +248,7 @@ fun DoctorDetailFull(d: Map<String, Any?>, onBack: () -> Unit, onBook: () -> Uni
         if (msg.isNotEmpty()) Text(msg, color = BDanger)
         if (phone.isNotBlank()) {
             OutlinedButton(
-                onClick = {
-                    try {
+                onClick = rememberSehatiClick { try {
                         ctx.startActivity(
                             Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
