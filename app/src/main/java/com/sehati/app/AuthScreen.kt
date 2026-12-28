@@ -113,6 +113,8 @@ fun Field(
 
 @Composable
 fun RedButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val feedbackContext = androidx.compose.ui.platform.LocalContext.current
+    val feedbackView = androidx.compose.ui.platform.LocalView.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     // ضغط خفيف وسريع بدون ارتداد: يعطي إحساس الاستجابة دون أن يلفت النظر
@@ -122,7 +124,7 @@ fun RedButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
         label = "pressScale"
     )
     Button(
-        onClick = onClick, enabled = enabled,
+        onClick = { performUiFeedback(feedbackContext, feedbackView); onClick() }, enabled = enabled,
         interactionSource = source,
         colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = OnAccent),
         shape = RoundedCornerShape(12.dp),
