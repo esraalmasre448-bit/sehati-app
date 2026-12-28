@@ -35,8 +35,7 @@ fun FavoriteDoctorButton(
     var busy by remember(doctorId) { mutableStateOf(false) }
     IconButton(
         enabled = !busy && doctorId.isNotBlank(),
-        onClick = {
-            val uid = bAuth.currentUser?.uid.orEmpty()
+        onClick = rememberSehatiClick { val uid = bAuth.currentUser?.uid.orEmpty()
             if (uid.isBlank()) {
                 Toast.makeText(context, "سجّل الدخول أولاً", Toast.LENGTH_SHORT).show()
                 return@IconButton
