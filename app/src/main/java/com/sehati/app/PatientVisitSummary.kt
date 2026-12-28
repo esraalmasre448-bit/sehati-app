@@ -43,7 +43,7 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Text("ملخص قبل زيارة الطبيب", color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
         }
         Text("اكتب المعلومات التي تريد تذكّرها أثناء المقابلة. لا يُرسل هذا النموذج تلقائياً إلى أي جهة.", color = Color(0xFFB6C6DA), fontSize = 13.sp)
@@ -54,8 +54,7 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
         VisitSummaryField("أسئلة تريد طرحها على الطبيب", questions) { questions = it }
         VisitSummaryField("ملاحظات إضافية", note) { note = it }
         Button(
-            onClick = {
-                val intent = Intent(Intent.ACTION_SEND).apply {
+            onClick = rememberSehatiClick { val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, "ملخص قبل زيارة الطبيب")
                     putExtra(Intent.EXTRA_TEXT, summary())
