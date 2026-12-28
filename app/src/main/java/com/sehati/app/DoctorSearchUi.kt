@@ -186,7 +186,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                 if (fSpec.isNotEmpty()) TextButton(onClick = rememberSehatiClick { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = BRed) }
                 Field(fMax, { fMax = it.filter { c -> c.isDigit() } }, "أقصى سعر للكشفية", keyboard = KeyboardType.Number)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = fAvailableOnly, onCheckedChange = { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
+                    Checkbox(checked = fAvailableOnly, onCheckedChange = rememberSehatiToggle { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
                     Column(Modifier.weight(1f)) {
                         Text("الأطباء المتاحون فقط", color = BText, fontWeight = FontWeight.Bold)
                         Text("يشمل الطبيب الذي أعلن التوفر أو أكد وجوده في مكان العمل", color = BMuted, fontSize = 11.sp)
