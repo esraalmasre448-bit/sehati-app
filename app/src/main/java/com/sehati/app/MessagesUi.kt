@@ -74,7 +74,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+            TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
             Text("الرسائل", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
