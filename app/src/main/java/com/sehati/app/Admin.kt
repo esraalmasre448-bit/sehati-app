@@ -124,7 +124,7 @@ fun AdminScreen(onBack: () -> Unit) {
 @Composable
 private fun AMessage(text: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text("رجوع", color = ARed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = ARed) }
         Text(text, color = BText)
     }
 }
@@ -264,10 +264,10 @@ private fun RenewalRequestCard(
         }, fontWeight = FontWeight.Bold)
         if (status == "PENDING") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onApprove, enabled = !busy, modifier = Modifier.weight(1f),
+                Button(onClick = rememberSehatiClick(onApprove), enabled = !busy, modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = AGreen, contentColor = Color.Black)
                 ) { Text("تأكيد الدفع والتفعيل") }
-                OutlinedButton(onClick = onReject, enabled = !busy, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = rememberSehatiClick(onReject), enabled = !busy, modifier = Modifier.weight(1f)) {
                     Text("رفض الطلب", color = ADanger)
                 }
             }
@@ -363,7 +363,7 @@ private fun AdminPanel(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { TextButton(onClick = onBack) { Text("رجوع", color = ARed) } }
+        item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = ARed) } }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -379,15 +379,15 @@ private fun AdminPanel(onBack: () -> Unit) {
         if (info.isNotEmpty()) item { Text(info, color = AGreen) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("نظرة عامة") })
-                FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("الحسابات") })
-                FilterChip(selected = tab == 2, onClick = { tab = 2 }, label = { Text("الاشتراكات") })
-                FilterChip(selected = tab == 3, onClick = { tab = 3 }, label = { Text("مراقبة") })
+                FilterChip(selected = tab == 0, onClick = rememberSehatiClick { tab = 0 }, label = { Text("نظرة عامة") })
+                FilterChip(selected = tab == 1, onClick = rememberSehatiClick { tab = 1 }, label = { Text("الحسابات") })
+                FilterChip(selected = tab == 2, onClick = rememberSehatiClick { tab = 2 }, label = { Text("الاشتراكات") })
+                FilterChip(selected = tab == 3, onClick = rememberSehatiClick { tab = 3 }, label = { Text("مراقبة") })
             }
             Row {
                 FilterChip(
                     selected = tab == 4,
-                    onClick = { tab = 4 },
+                    onClick = rememberSehatiClick { tab = 4 },
                     label = { Text("طلبات تجديد الاشتراك (${renewalRequests.count { it["status"] == "PENDING" }})") }
                 )
             }
@@ -569,13 +569,12 @@ private fun AdminPanel(onBack: () -> Unit) {
             text = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(1, 3, 6, 12).forEach { m ->
-                        FilterChip(selected = months == m, onClick = { months = m }, label = { Text("$m") })
+                        FilterChip(selected = months == m, onClick = rememberSehatiClick { months = m }, label = { Text("$m") })
                     }
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
+                TextButton(enabled = !busy, onClick = rememberSehatiClick { busy = true
                     grant(gu, subs[gu["id"] as String], months) { ok ->
                         busy = false
                         if (ok) { info = "تم حفظ الاشتراك"; error = "" } else error = "تعذر حفظ الاشتراك، حاول مرة أخرى"
@@ -583,7 +582,7 @@ private fun AdminPanel(onBack: () -> Unit) {
                     }
                 }) { Text("تأكيد", color = ARed) }
             },
-            dismissButton = { TextButton(onClick = { grantUser = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { grantUser = null }) { Text("إلغاء") } }
         )
     }
 
@@ -594,8 +593,7 @@ private fun AdminPanel(onBack: () -> Unit) {
             title = { Text("إلغاء الاشتراك") },
             text = { Text("بعد التأكيد تُقفل المزايا المدفوعة، والحساب والبيانات تبقى محفوظة.") },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
+                TextButton(enabled = !busy, onClick = rememberSehatiClick { busy = true
                     cancelSub(cu, subs[cu["id"] as String]) { ok ->
                         busy = false
                         if (ok) { info = "تم إلغاء الاشتراك"; error = "" } else error = "تعذر الإلغاء، حاول مرة أخرى"
@@ -603,7 +601,7 @@ private fun AdminPanel(onBack: () -> Unit) {
                     }
                 }) { Text("تأكيد الإلغاء", color = ADanger) }
             },
-            dismissButton = { TextButton(onClick = { cancelUser = null }) { Text("رجوع") } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { cancelUser = null }) { Text("رجوع") } }
         )
     }
 }
