@@ -109,7 +109,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                         Modifier.fillMaxWidth()
                             .background(BCard, RoundedCornerShape(16.dp))
                             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-                            .clickable { onOpenChat("${c["id"]}") }
+                            .sehatiInteractive { onOpenChat("${c["id"]}") }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
