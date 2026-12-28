@@ -23,11 +23,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Java
+      - name: Set up Java 21 for Android Gradle validation
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - name: Validate every workflow YAML with yaml.safe_load
         working-directory: .
         shell: bash
@@ -77,11 +77,11 @@ jobs:
           PY
           python3 -m pyflakes /tmp/android-runner.py
           echo 'ANDROID_RUNNER_PYFLAKES_OK'
-      - name: Set up Java 17 for Android Gradle
+      - name: Set up Java 21 for Android Gradle
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "21"
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -674,3 +674,6 @@ jobs:
       - name: Compile Android Java and Kotlin sources without packaging an APK
         working-directory: flutter_app/android
         run: ./gradlew --no-daemon :app:compileDebugJavaWithJavac :app:compileDebugKotlin
+      - name: Verify Android release Lint runtime
+        working-directory: flutter_app/android
+        run: ./gradlew --no-daemon :image_picker_android:lintVitalAnalyzeRelease
