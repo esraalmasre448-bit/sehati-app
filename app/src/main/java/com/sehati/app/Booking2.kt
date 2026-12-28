@@ -50,7 +50,7 @@ fun QueueScreen(onBack: () -> Unit, onFind: () -> Unit) {
         item { Text("دوري الآن", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك حجز لليوم. احجز موعدًا ليظهر دورك هنا.", color = BMuted) }
-            item { RedButton("ابحث عن طبيب", onClick = onFind) }
+            item { RedButton("ابحث عن طبيب", onClick = rememberSehatiClick(onFind)) }
         }
         items(items, key = { it["id"] as String }) { a -> QueueCard(a) }
     }
@@ -167,7 +167,7 @@ fun RouteScreen(onBack: () -> Unit, onFind: () -> Unit) {
         if (msg.isNotEmpty()) item { Text(msg, color = BDanger) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك مواعيد قادمة. احجز موعدًا لتظهر عيادتك هنا.", color = BMuted) }
-            item { RedButton("ابحث عن طبيب", onClick = onFind) }
+            item { RedButton("ابحث عن طبيب", onClick = rememberSehatiClick(onFind)) }
         }
         items(items, key = { it["id"] as String }) { a ->
             Column(
