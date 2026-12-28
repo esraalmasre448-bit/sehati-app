@@ -40,16 +40,13 @@ jobs:
             https://*) ;;
             *) echo "::error::SEHATI_API_BASE_URL must use HTTPS."; exit 1 ;;
           esac
-      - name: Set up Java
+      - name: Set up Java 21 for Android Gradle and Lint
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - name: Set up Java 17 for Android Gradle
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+          java-version: "21"
+      - name: Verify Android build runtime
+        run: java -version
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
