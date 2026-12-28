@@ -75,7 +75,7 @@ fun AppearanceSetting() {
         }
         Switch(
             checked = dark,
-            onCheckedChange = { SehatiThemeState.setDark(context, it) },
+            onCheckedChange = rememberSehatiToggle { SehatiThemeState.setDark(context, it) },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = BRed,
