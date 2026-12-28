@@ -203,7 +203,7 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             if (msg.isNotEmpty()) Text(msg, color = BDanger)
             RedButton("عرض موقع العيادة") { msg = openRoute(ctx, d) ?: "" }
             OutlinedButton(
-                onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)
+                onClick = rememberSehatiClick(onDone), modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text("مواعيدي", color = BText) }
         } else {
             Text("نوع الزيارة", color = BMuted, fontWeight = FontWeight.SemiBold)
