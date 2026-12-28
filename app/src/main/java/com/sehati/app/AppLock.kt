@@ -198,7 +198,7 @@ fun AppLockSection() {
                     Text("فتح بالبصمة", color = BText, modifier = Modifier.weight(1f))
                     Switch(
                         checked = bio,
-                        onCheckedChange = { bio = it; AppLockStore.setBio(ctx, it) },
+                        onCheckedChange = rememberSehatiToggle { bio = it; AppLockStore.setBio(ctx, it) },
                         colors = SwitchDefaults.colors(checkedTrackColor = BRed)
                     )
                 }
