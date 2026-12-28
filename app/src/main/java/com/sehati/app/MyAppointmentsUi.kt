@@ -110,7 +110,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        if (onBack != null) item { TextButton(onClick = onBack) { Text("رجوع", color = BRed) } }
+        if (onBack != null) item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
         item { SehatiHero(eyebrow = "ملفك الصحي", title = "مواعيدي", subtitle = "كل طلبات الحجز والمواعيد المؤكدة في مكان واحد.", icon = Icons.Filled.CalendarMonth) }
         item {
             Row(
@@ -123,7 +123,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
         if (msg.isNotEmpty()) item { Text(msg, color = BDanger) }
         if (loaded && items.isEmpty()) {
             item { Text("ما عندك مواعيد بعد.", color = BMuted) }
-            item { RedButton("ابحث عن طبيب واحجز موعد", onClick = onFind) }
+            item { RedButton("ابحث عن طبيب واحجز موعد", onClick = rememberSehatiClick(onFind)) }
         } else if (loaded && shown.isEmpty()) {
             item { Text("لا توجد مواعيد في هذا التصنيف.", color = BMuted) }
         }
