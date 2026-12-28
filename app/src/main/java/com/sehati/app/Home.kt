@@ -92,7 +92,7 @@ private fun DoctorHomeLayout(name: String, type: String, onGo: (String) -> Unit)
             }
         }
         OutlinedButton(
-            onClick = { onGo("specs") },
+            onClick = rememberSehatiClick { onGo("specs") },
             modifier = Modifier.fillMaxWidth().height(48.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, BRed)
         ) { Text("عرض كل التخصصات", color = BText) }
