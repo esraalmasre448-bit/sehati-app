@@ -153,7 +153,7 @@ private fun DoctorHomeContent(
                 Text("مريضك أخوك، فارحم وجعه", fontSize = 12.sp, color = BMuted)
             }
             Box {
-                IconButton(onClick = { onTab(4) }) {
+                IconButton(onClick = rememberSehatiClick { onTab(4) }) {
                     Icon(Icons.Filled.Notifications, "الإشعارات", tint = BText)
                 }
                 if (unread > 0) Badge(Modifier.align(Alignment.TopEnd)) { Text("$unread") }
