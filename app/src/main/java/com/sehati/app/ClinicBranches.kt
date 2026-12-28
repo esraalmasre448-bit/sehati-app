@@ -63,7 +63,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
+                IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
                 Icon(Icons.Filled.AddLocationAlt, null, tint = BRed)
                 Spacer(Modifier.width(8.dp))
                 Text("فروع العيادة ومواقعها", color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -84,8 +84,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
                 OutlinedTextField(mapLink, { mapLink = it.take(2048) }, modifier = Modifier.fillMaxWidth(), label = { Text("رابط خرائط Google أو إحداثيات") }, singleLine = true)
                 Button(
                     enabled = !busy && name.isNotBlank() && city.isNotBlank() && (mapLink.isBlank() || parseLatLng(mapLink) != null || isMapsLink(mapLink)),
-                    onClick = {
-                        busy = true
+                    onClick = rememberSehatiClick { busy = true
                         val ref = bDb.collection("doctorBranches").document(uid).collection("items").document()
                         val ll = parseLatLng(mapLink)
                         val data = mutableMapOf<String, Any>(
@@ -124,8 +123,7 @@ fun ClinicBranchesScreen(onBack: () -> Unit) {
                             .update(mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp()))
                             .addOnFailureListener { message = "تعذر تحديث حالة الفرع." }
                     })
-                    IconButton(onClick = {
-                        bDb.collection("doctorBranches").document(uid).collection("items").document(branch.id)
+                    IconButton(onClick = rememberSehatiClick { bDb.collection("doctorBranches").document(uid).collection("items").document(branch.id)
                             .delete().addOnFailureListener { message = "تعذر حذف الفرع." }
                     }) { Icon(Icons.Filled.DeleteOutline, "حذف الفرع", tint = BDanger) }
                 }
