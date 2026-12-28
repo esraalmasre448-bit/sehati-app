@@ -57,7 +57,7 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowForward, contentDescription = "رجوع", tint = BText)
             }
             Column(Modifier.weight(1f)) {
