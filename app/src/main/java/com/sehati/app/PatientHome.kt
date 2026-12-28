@@ -266,7 +266,7 @@ private fun DoctorHCard(d: Map<String, Any?>, km: Double?, onOpen: (Map<String, 
         Modifier.width(150.dp)
             .background(BCard, RoundedCornerShape(14.dp))
             .border(1.dp, BLine, RoundedCornerShape(14.dp))
-            .clickable { onOpen(d) }
+             .sehatiInteractive { onOpen(d) }
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -297,7 +297,7 @@ private fun EmergencyQuickBtn(modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.height(96.dp)
             .background(BRed, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+             .sehatiInteractive { onClick() }
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
