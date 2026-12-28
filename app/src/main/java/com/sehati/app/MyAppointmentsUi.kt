@@ -158,7 +158,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
                     }
                     SxStatusChip(label, color)
                 }
-                TextButton(onClick = { open = if (isOpen) open - id else open + id }) {
+                TextButton(onClick = rememberSehatiClick { open = if (isOpen) open - id else open + id }) {
                     Text(if (isOpen) "إخفاء التفاصيل" else "التفاصيل", color = BMuted)
                 }
                 if (isOpen) {
@@ -173,10 +173,10 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
                     if (canCancel) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { routeToDoctor(ctx, a["doctorId"].toString()) { msg = it } },
+                                onClick = rememberSehatiClick { routeToDoctor(ctx, a["doctorId"].toString()) { msg = it } },
                                 colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = BOnAccent)
                             ) { Text("الطريق إلى العيادة") }
-                            OutlinedButton(onClick = { cancelId = id }) {
+                            OutlinedButton(onClick = rememberSehatiClick { cancelId = id }) {
                                 Text(if (a["status"] == "PENDING") "سحب الطلب" else "إلغاء الموعد", color = BText)
                             }
                         }
@@ -193,14 +193,13 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
             title = { Text("إلغاء الموعد") },
             text = { Text("هل تريد إلغاء هذا الموعد؟") },
             confirmButton = {
-                TextButton(onClick = {
-                    setStatus(cid, "CANCELLED", false) { ok ->
+                TextButton(onClick = rememberSehatiClick { setStatus(cid, "CANCELLED", false) { ok ->
                         msg = if (ok) "تم إلغاء الموعد" else "تعذر الإلغاء، حاول مرة أخرى"
                         cancelId = null
                     }
                 }) { Text("تأكيد الإلغاء", color = BDanger) }
             },
-            dismissButton = { TextButton(onClick = { cancelId = null }) { Text("رجوع") } }
+            dismissButton = { TextButton(onClick = rememberSehatiClick { cancelId = null }) { Text("رجوع") } }
         )
     }
 }
