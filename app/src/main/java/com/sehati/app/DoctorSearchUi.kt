@@ -204,7 +204,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                     Modifier.weight(1f).height(38.dp)
                         .background(if (tab == i) BRed else BCard, RoundedCornerShape(20.dp))
                         .border(1.dp, if (tab == i) BRed else BLine, RoundedCornerShape(20.dp))
-                        .clickable { tab = i },
+                        .sehatiInteractive { tab = i },
                     contentAlignment = Alignment.Center
                 ) { Text(t, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             }
@@ -249,7 +249,7 @@ private fun FilterChipBox(label: String, value: String, active: Boolean, modifie
         modifier.height(54.dp)
             .background(BCard, RoundedCornerShape(12.dp))
             .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -297,7 +297,7 @@ private fun SearchDoctorCard(
         Modifier.fillMaxWidth()
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
