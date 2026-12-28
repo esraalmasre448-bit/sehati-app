@@ -133,8 +133,8 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         }
         if (status.isNotBlank()) Text(status, color = if (status.startsWith("تم")) BGreen else BDanger)
         Button(
-            onClick = rememberSehatiClick { val appointment = selected ?: return@Button
-                if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@Button }
+            onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
+                if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@rememberSehatiClick }
                 confirmSend = true
             },
             enabled = !saving && selected != null && body.isNotBlank(),
