@@ -310,8 +310,7 @@ fun DoctorDetailWithChat(
             DoctorDetailFull(d, onBack = onBack, onBook = onBook)
         }
         OutlinedButton(
-            onClick = {
-                openConversation(
+            onClick = rememberSehatiClick { openConversation(
                     doctorId = "${d["id"]}",
                     doctorName = "${d["name"] ?: ""}",
                     patientName = patientName,
@@ -675,7 +674,7 @@ fun MainShell(notificationState: NotifState, onGo: (String) -> Unit, onOpen: (Ma
                     title = { Text("انتهى اشتراكك") },
                     text = { Text("انتهت مدة اشتراكك. يمكنك تجديده الآن، وستبقى بياناتك ومواعيدك محفوظة.") },
                     confirmButton = {
-                        TextButton(onClick = { onGo("renew") }) { Text("تجديد الاشتراك") }
+                        TextButton(onClick = rememberSehatiClick { onGo("renew") }) { Text("تجديد الاشتراك") }
                     }
                 )
             }
