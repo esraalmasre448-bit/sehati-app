@@ -136,7 +136,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = rememberSehatiClick(onBack)) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = BText)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -219,10 +219,9 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
             }
-            OutlinedButton(onClick = { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
+            OutlinedButton(onClick = rememberSehatiClick { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
             Button(
-                onClick = {
-                    val m = medicine.trim()
+                onClick = rememberSehatiClick { val m = medicine.trim()
                     val d = dose.trim()
                     val times = time.split(",").map { it.trim() }.filter { it.isNotBlank() }
                     if (uid.isBlank()) {
@@ -292,8 +291,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             Text(if (showArchived) "أرشيف الأدوية" else "أدويتك النشطة", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showArchived = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showArchived) MedRed else MedMuted)) { Text("الأرشيف") }
-            Button(onClick = { showArchived = false }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!showArchived) MedRed else MedSurfaceRaised, contentColor = if (!showArchived) Color.White else MedMuted)) { Text("الأدوية النشطة") }
+            OutlinedButton(onClick = rememberSehatiClick { showArchived = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showArchived) MedRed else MedMuted)) { Text("الأرشيف") }
+            Button(onClick = rememberSehatiClick { showArchived = false }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!showArchived) MedRed else MedSurfaceRaised, contentColor = if (!showArchived) Color.White else MedMuted)) { Text("الأدوية النشطة") }
         }
         val visiblePlans = plans.filter { it.archived == showArchived }
         when {
