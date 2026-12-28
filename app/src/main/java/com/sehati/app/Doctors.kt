@@ -449,7 +449,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                     Modifier.weight(1f).height(40.dp)
                         .background(if (tab == i) DRed else DCard, RoundedCornerShape(20.dp))
                         .border(1.dp, if (tab == i) DRed else DLine, RoundedCornerShape(20.dp))
-                        .clickable { tab = i },
+                        .sehatiInteractive { tab = i },
                     contentAlignment = Alignment.Center
                 ) { Text(t, color = BText, fontWeight = FontWeight.Bold) }
             }
@@ -488,7 +488,7 @@ fun DoctorSearchScreenOld(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Uni
                     Modifier.fillMaxWidth()
                         .background(DCard, RoundedCornerShape(14.dp))
                         .border(1.dp, DLine, RoundedCornerShape(14.dp))
-                        .clickable { onOpen(d) }
+                        .sehatiInteractive { onOpen(d) }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
