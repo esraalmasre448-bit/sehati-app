@@ -183,7 +183,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
             ) {
                 Field(fCity, { fCity = it }, "المدينة")
                 SpecialtyPicker(fSpec) { fSpec = it }
-                if (fSpec.isNotEmpty()) TextButton(onClick = { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = BRed) }
+                if (fSpec.isNotEmpty()) TextButton(onClick = rememberSehatiClick { fSpec = "" }) { Text("إلغاء فلتر التخصص", color = BRed) }
                 Field(fMax, { fMax = it.filter { c -> c.isDigit() } }, "أقصى سعر للكشفية", keyboard = KeyboardType.Number)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = fAvailableOnly, onCheckedChange = { fAvailableOnly = it }, colors = CheckboxDefaults.colors(checkedColor = BRed))
@@ -193,7 +193,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                     }
                 }
                 RedButton("تطبيق الفلتر") { showFilter = false }
-                TextButton(onClick = { fCity = ""; fSpec = ""; fMax = ""; fAvailableOnly = false }) { Text("مسح كل الفلاتر", color = BMuted) }
+                TextButton(onClick = rememberSehatiClick { fCity = ""; fSpec = ""; fMax = ""; fAvailableOnly = false }) { Text("مسح كل الفلاتر", color = BMuted) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -231,7 +231,7 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
                     onToggleFavorite = { saved ->
                         favoriteIds = if (saved) favoriteIds + doctorId else favoriteIds - doctorId
                     },
-                    onClick = { onOpen(d) }
+                    onClick = rememberSehatiClick { onOpen(d) }
                 )
             }
             if (!filtersOn && more) {
