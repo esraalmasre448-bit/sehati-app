@@ -124,7 +124,7 @@ fun RedButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
         label = "pressScale"
     )
     Button(
-        onClick = rememberSehatiClick { performUiFeedback(feedbackContext, feedbackView); onClick() }, enabled = enabled,
+        onClick = { performUiFeedback(feedbackContext, feedbackView); onClick() }, enabled = enabled,
         interactionSource = source,
         colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = OnAccent),
         shape = RoundedCornerShape(12.dp),
