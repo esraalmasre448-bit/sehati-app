@@ -83,7 +83,7 @@ fun AdminPaymentScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع", color = BRed) }
+        TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("معلومات التواصل والدفع", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
         Text("هذه المعلومات تظهر للأطباء عند تجديد الاشتراك.", color = BMuted)
         if (!loaded && msg.isEmpty()) Text("جارٍ تحميل البيانات...", color = BMuted)
@@ -103,12 +103,12 @@ fun AdminPaymentScreen(onBack: () -> Unit) {
             )
         }
         OutlinedButton(
-            onClick = { picker.launch("image/*") },
+            onClick = rememberSehatiClick { picker.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) { Text(if (qr.isBlank()) "إضافة صورة QR" else "تغيير صورة QR", color = BText) }
         if (qr.isNotBlank()) {
             OutlinedButton(
-                onClick = { qr = ""; ok = true; msg = "تم حذف الصورة. اضغط حفظ" },
+                onClick = rememberSehatiClick { qr = ""; ok = true; msg = "تم حذف الصورة. اضغط حفظ" },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("حذف صورة QR", color = BText) }
         }
