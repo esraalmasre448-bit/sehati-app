@@ -173,6 +173,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
     var showTimePicker by remember { mutableStateOf(false) }
+    var editingTime by remember { mutableStateOf<String?>(null) }
     var endDate by remember { mutableStateOf("") }
     var soundUri by remember { mutableStateOf("") }
     var soundName by remember { mutableStateOf("نغمة الهاتف الافتراضية") }
@@ -322,7 +323,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
             )
             OutlinedButton(
-                onClick = { showTimePicker = true; error = ""; info = "" },
+                onClick = { editingTime = null; showTimePicker = true; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth().height(58.dp),
                 enabled = !busy,
                 shape = RoundedCornerShape(14.dp),
@@ -347,7 +348,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 Modifier.padding(start = 12.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(selectedTime, color = BText, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { showTimePicker = true }.padding(vertical = 9.dp))
+                                Text(selectedTime, color = BText, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { editingTime = selectedTime; showTimePicker = true }.padding(vertical = 9.dp))
                                 IconButton(
                                     onClick = {
                                         time = time.split(",").map { it.trim() }.filter { it.isNotBlank() && it != selectedTime }.joinToString(", ")
@@ -429,7 +430,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             }
         }
 
-        if (showTimePicker) {\n            MedicationTimePickerDialog(\n                initialTime = time.split(",").map { it.trim() }.lastOrNull().orEmpty(),\n                onDismiss = { showTimePicker = false },\n                onConfirm = { picked ->\n                    val existing = time.split(",").map { it.trim() }.filter { it.isNotBlank() }\n                    if (picked in existing) error = "هذا الوقت مضاف مسبقاً."\n                    else { time = (existing + picked).distinct().sorted().joinToString(", "); error = ""; info = "" }\n                    showTimePicker = false\n                }\n            )\n        }\n\n        if (error.isNotBlank()) {
+        if (showTimePicker) {\n            MedicationTimePickerDialog(\n                initialTime = editingTime ?: time.split(",").map { it.trim() }.lastOrNull().orEmpty(),\n                onDismiss = { showTimePicker = false },\n                onConfirm = { picked ->\n                    val existing = time.split(",").map { it.trim() }.filter { it.isNotBlank() }\n                    if (picked in existing) error = "هذا الوقت مضاف مسبقاً."\n                    else { time = (existing + picked).distinct().sorted().joinToString(", "); error = ""; info = "" }\n                    showTimePicker = false\n                }\n            )\n        }\n\n        if (error.isNotBlank()) {
             Text(error, color = BRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
         }
         if (info.isNotBlank()) {
