@@ -47,7 +47,7 @@ fun SehatiHero(
         horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(eyebrow, color = Color(0xFFFF7278), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(eyebrow, color = if (SehatiThemeState.isDark) Color(0xFFFF7278) else BRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(title, color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = BMuted, fontSize = 12.sp, lineHeight = 18.sp)
         }
