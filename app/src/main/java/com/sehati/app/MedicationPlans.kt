@@ -74,7 +74,7 @@ private fun WheelNumberColumn(
             val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
             layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index
         }.distinctUntilChanged().collect { index ->
-            if (index != null && index in values.indices) onSelected(values.first + index)
+            if (index != null && index in 0 until values.count()) onSelected(values.first + index)
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
