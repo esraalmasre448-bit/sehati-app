@@ -74,19 +74,19 @@ private fun WheelNumberColumn(
             val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
             layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index
         }.distinctUntilChanged().collect { index ->
-            if (index != null) onSelected(values.first + index)
+            if (index != null && index in values.indices) onSelected(values.first + index)
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, color = MedMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Box(
-            Modifier.width(92.dp).height(180.dp)
+            Modifier.width(82.dp).height(180.dp)
                 .background(MedSurfaceRaised, RoundedCornerShape(16.dp))
                 .border(1.dp, MedLine, RoundedCornerShape(16.dp))
         ) {
             Box(
                 Modifier.align(Alignment.Center).fillMaxWidth().height(44.dp)
-                    .padding(horizontal = 6.dp)
+                    .padding(horizontal = 5.dp)
                     .background(MedRed.copy(alpha = 0.13f), RoundedCornerShape(10.dp))
                     .border(1.dp, MedRed.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
             )
@@ -112,6 +112,67 @@ private fun WheelNumberColumn(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WheelPeriodColumn(selected: String, onSelected: (String) -> Unit) {
+    val periods = listOf("صباحاً", "مساءً")
+    val selectedIndex = periods.indexOf(selected).coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
+            layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index
+        }.distinctUntilChanged().collect { index ->
+            if (index != null && index in periods.indices) onSelected(periods[index])
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("الفترة", color = MedMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Box(
+            Modifier.width(92.dp).height(180.dp)
+                .background(MedSurfaceRaised, RoundedCornerShape(16.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(16.dp))
+        ) {
+            Box(
+                Modifier.align(Alignment.Center).fillMaxWidth().height(44.dp)
+                    .padding(horizontal = 5.dp)
+                    .background(MedRed.copy(alpha = 0.13f), RoundedCornerShape(10.dp))
+                    .border(1.dp, MedRed.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+            )
+            LazyColumn(
+                state = listState,
+                flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
+                contentPadding = PaddingValues(vertical = 68.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(periods.size) { index ->
+                    Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            periods[index],
+                            color = if (periods[index] == selected) BText else MedMuted.copy(alpha = 0.72f),
+                            fontSize = if (periods[index] == selected) 17.sp else 14.sp,
+                            fontWeight = if (periods[index] == selected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun toDisplayHour(hour24: Int): Int = when (hour24 % 12) { 0 -> 12; else -> hour24 % 12 }
+private fun toStoredHour(hour12: Int, period: String): Int =
+    (hour12 % 12) + if (period == "مساءً") 12 else 0
+
+private fun displayMedicationTime(value: String): String {
+    val parts = value.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return value
+    val minute = parts.getOrNull(1)?.toIntOrNull() ?: return value
+    if (hour !in 0..23 || minute !in 0..59) return value
+    return "%02d:%02d %s".format(toDisplayHour(hour), minute, if (hour < 12) "صباحاً" else "مساءً")
+}
+
 @Composable
 private fun MedicationTimePickerDialog(
     initialTime: String,
@@ -119,8 +180,10 @@ private fun MedicationTimePickerDialog(
     onConfirm: (String) -> Unit
 ) {
     val parts = initialTime.split(":")
-    var hour by remember(initialTime) { mutableIntStateOf(parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 8) }
+    val initialHour24 = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 8
+    var hour by remember(initialTime) { mutableIntStateOf(toDisplayHour(initialHour24)) }
     var minute by remember(initialTime) { mutableIntStateOf(parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0) }
+    var period by remember(initialTime) { mutableStateOf(if (initialHour24 < 12) "صباحاً" else "مساءً") }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -135,9 +198,9 @@ private fun MedicationTimePickerDialog(
             ) {
                 Text("اختيار وقت التذكير", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "%02d:%02d".format(hour, minute),
+                    "%02d:%02d %s".format(hour, minute, period),
                     color = MedRed,
-                    fontSize = 28.sp,
+                    fontSize = 25.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Row(
@@ -145,16 +208,18 @@ private fun MedicationTimePickerDialog(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WheelNumberColumn("الساعة", 0..23, hour) { hour = it }
-                    Text(":", color = BText, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+                    WheelNumberColumn("الساعة", 1..12, hour) { hour = it }
+                    Text(":", color = BText, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 5.dp))
                     WheelNumberColumn("الدقائق", 0..59, minute) { minute = it }
+                    Spacer(Modifier.width(5.dp))
+                    WheelPeriodColumn(period) { period = it }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                         Text("إلغاء", color = MedMuted)
                     }
                     Button(
-                        onClick = { onConfirm("%02d:%02d".format(hour, minute)) },
+                        onClick = { onConfirm("%02d:%02d".format(toStoredHour(hour, period), minute)) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = MedRed)
                     ) {
@@ -349,7 +414,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 Modifier.padding(start = 12.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(selectedTime, color = BText, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { editingTime = selectedTime; showTimePicker = true }.padding(vertical = 9.dp))
+                                Text(displayMedicationTime(selectedTime), color = BText, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { editingTime = selectedTime; showTimePicker = true }.padding(vertical = 9.dp))
                                 IconButton(
                                     onClick = {
                                         time = time.split(",").map { it.trim() }.filter { it.isNotBlank() && it != selectedTime }.joinToString(", ")
@@ -500,10 +565,10 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(plan.medicine, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
-                        Text("مواعيد الجرعات: ${plan.time}", color = Color(0xFFFF747B), fontSize = 12.sp)
+                        Text("مواعيد الجرعات: ${plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }}", color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 12.sp)
                         if (plan.endDate.isNotBlank()) Text("ينتهي العلاج: ${plan.endDate}", color = MedMuted, fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(plan.time, color = Color(0xFFFF747B), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }, color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(5.dp))
                             Icon(Icons.Filled.Schedule, null, tint = MedMuted, modifier = Modifier.size(15.dp))
                         }
