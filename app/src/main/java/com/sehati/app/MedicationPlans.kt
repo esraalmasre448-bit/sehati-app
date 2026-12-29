@@ -1,6 +1,17 @@
 package com.sehati.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.abs
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +59,113 @@ private val MedRed: Color get() = BRed
 private val MedMuted: Color get() = BMuted
 private val MedLine: Color get() = BLine
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WheelNumberColumn(
+    title: String,
+    values: IntRange,
+    selected: Int,
+    onSelected: (Int) -> Unit
+) {
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selected - values.first)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
+            layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index
+        }.distinctUntilChanged().collect { index ->
+            if (index != null) onSelected(values.first + index)
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = MedMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Box(
+            Modifier.width(92.dp).height(180.dp)
+                .background(MedSurfaceRaised, RoundedCornerShape(16.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(16.dp))
+        ) {
+            Box(
+                Modifier.align(Alignment.Center).fillMaxWidth().height(44.dp)
+                    .padding(horizontal = 6.dp)
+                    .background(MedRed.copy(alpha = 0.13f), RoundedCornerShape(10.dp))
+                    .border(1.dp, MedRed.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+            )
+            LazyColumn(
+                state = listState,
+                flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
+                contentPadding = PaddingValues(vertical = 68.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(values.count()) { index ->
+                    val number = values.first + index
+                    Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            number.toString().padStart(2, '0'),
+                            color = if (number == selected) BText else MedMuted.copy(alpha = 0.72f),
+                            fontSize = if (number == selected) 25.sp else 20.sp,
+                            fontWeight = if (number == selected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MedicationTimePickerDialog(
+    initialTime: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    val parts = initialTime.split(":")
+    var hour by remember(initialTime) { mutableIntStateOf(parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 8) }
+    var minute by remember(initialTime) { mutableIntStateOf(parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0) }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MedSurface,
+            tonalElevation = 8.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text("اختيار وقت التذكير", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "%02d:%02d".format(hour, minute),
+                    color = MedRed,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WheelNumberColumn("الساعة", 0..23, hour) { hour = it }
+                    Text(":", color = BText, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+                    WheelNumberColumn("الدقائق", 0..59, minute) { minute = it }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text("إلغاء", color = MedMuted)
+                    }
+                    Button(
+                        onClick = { onConfirm("%02d:%02d".format(hour, minute)) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = MedRed)
+                    ) {
+                        Text("تأكيد", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun MedicationPlansScreen(onBack: () -> Unit) {
     val uid = bAuth.currentUser?.uid.orEmpty()
@@ -55,6 +173,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     var medicine by remember { mutableStateOf("") }
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var editingTime by remember { mutableStateOf<String?>(null) }
     var endDate by remember { mutableStateOf("") }
     var soundUri by remember { mutableStateOf("") }
     var soundName by remember { mutableStateOf("نغمة الهاتف الافتراضية") }
@@ -203,19 +323,53 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 placeholder = { Text("2026-12-20", color = MedMuted.copy(alpha = 0.7f)) },
                 singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
             )
-            OutlinedTextField(
-                value = time, onValueChange = { time = it; error = ""; info = "" },
-                modifier = Modifier.fillMaxWidth(), label = { Text("وقت التذكير") },
-                placeholder = { Text("08:00, 14:00, 20:00", color = MedMuted.copy(alpha = 0.7f)) },
-                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors,
-                trailingIcon = { Icon(Icons.Filled.AccessTime, null, tint = MedMuted) }
-            )
+            OutlinedButton(
+                onClick = { editingTime = null; showTimePicker = true; error = ""; info = "" },
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                enabled = !busy,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = BText)
+            ) {
+                Icon(Icons.Filled.AccessTime, null, tint = MedRed)
+                Spacer(Modifier.width(10.dp))
+                Text(if (time.isBlank()) "اختيار وقت التذكير" else "إضافة وقت تذكير آخر", fontWeight = FontWeight.SemiBold)
+            }
+            if (time.isNotBlank()) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    time.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { selectedTime ->
+                        Surface(
+                            color = MedRed.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MedRed.copy(alpha = 0.35f))
+                        ) {
+                            Row(
+                                Modifier.padding(start = 12.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(selectedTime, color = BText, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { editingTime = selectedTime; showTimePicker = true }.padding(vertical = 9.dp))
+                                IconButton(
+                                    onClick = {
+                                        time = time.split(",").map { it.trim() }.filter { it.isNotBlank() && it != selectedTime }.joinToString(", ")
+                                    },
+                                    enabled = !busy,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Text("×", color = MedRed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                Text("اكتب عدة أوقات وافصل بينها بفاصلة، وتتكرر يومياً", color = MedMuted, fontSize = 12.sp)
+                Text("لفّ عجلات الساعة والدقائق لاختيار موعد كل جرعة. تتكرر يومياً.", color = MedMuted, fontSize = 12.sp)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
             }
@@ -275,6 +429,20 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     Text("إضافة إلى جدول الأدوية", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
+        }
+
+        if (showTimePicker) {
+            MedicationTimePickerDialog(
+                initialTime = editingTime ?: time.split(",").map { it.trim() }.lastOrNull().orEmpty(),
+                onDismiss = { showTimePicker = false; editingTime = null },
+                onConfirm = { picked ->
+                    val existing = time.split(",").map { it.trim() }.filter { it.isNotBlank() && it != editingTime }
+                    if (picked in existing) error = "هذا الوقت مضاف مسبقاً."
+                    else { time = (existing + picked).distinct().sorted().joinToString(", "); error = ""; info = "" }
+                    editingTime = null
+                    showTimePicker = false
+                }
+            )
         }
 
         if (error.isNotBlank()) {
