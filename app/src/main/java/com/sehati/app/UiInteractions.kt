@@ -104,7 +104,7 @@ fun InteractionSettings() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("أصوات اللمس", color = BText, fontWeight = FontWeight.Medium)
-                Text("صوت النقر القصير الخاص بالنظام", color = BMuted, fontSize = 11.sp)
+                Text("نغمة قصيرة عند اللمس والانتقال", color = BMuted, fontSize = 11.sp)
             }
             Switch(checked = sounds, onCheckedChange = rememberSehatiToggle { sounds = it; prefs.edit().putBoolean(SOUND_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
         }
