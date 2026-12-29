@@ -430,7 +430,21 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             }
         }
 
-        if (showTimePicker) {\n            MedicationTimePickerDialog(\n                initialTime = editingTime ?: time.split(",").map { it.trim() }.lastOrNull().orEmpty(),\n                onDismiss = { showTimePicker = false },\n                onConfirm = { picked ->\n                    val existing = time.split(",").map { it.trim() }.filter { it.isNotBlank() }\n                    if (picked in existing) error = "هذا الوقت مضاف مسبقاً."\n                    else { time = (existing + picked).distinct().sorted().joinToString(", "); error = ""; info = "" }\n                    showTimePicker = false\n                }\n            )\n        }\n\n        if (error.isNotBlank()) {
+        if (showTimePicker) {
+            MedicationTimePickerDialog(
+                initialTime = editingTime ?: time.split(",").map { it.trim() }.lastOrNull().orEmpty(),
+                onDismiss = { showTimePicker = false; editingTime = null },
+                onConfirm = { picked ->
+                    val existing = time.split(",").map { it.trim() }.filter { it.isNotBlank() && it != editingTime }
+                    if (picked in existing) error = "هذا الوقت مضاف مسبقاً."
+                    else { time = (existing + picked).distinct().sorted().joinToString(", "); error = ""; info = "" }
+                    editingTime = null
+                    showTimePicker = false
+                }
+            )
+        }
+
+        if (error.isNotBlank()) {
             Text(error, color = BRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
         }
         if (info.isNotBlank()) {
