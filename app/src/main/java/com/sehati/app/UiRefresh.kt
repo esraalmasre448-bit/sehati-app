@@ -41,22 +41,22 @@ fun SehatiHero(
                 ),
                 RoundedCornerShape(22.dp)
             )
-            .border(1.dp, Color(0xFF30343D), RoundedCornerShape(22.dp))
+            .border(1.dp, if (SehatiThemeState.isDark) Color(0xFF30343D) else BLine, RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 17.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(eyebrow, color = Color(0xFFFF7278), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(eyebrow, color = if (SehatiThemeState.isDark) Color(0xFFFF7278) else BRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(title, color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFF9EADC2), fontSize = 12.sp, lineHeight = 18.sp)
+            Text(subtitle, color = BMuted, fontSize = 12.sp, lineHeight = 18.sp)
         }
         Box(
             Modifier.size(54.dp).background(Color(0x33E5171F), CircleShape)
                 .border(1.dp, Color(0x88E94B55), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = null, tint = if (SehatiThemeState.isDark) Color.White else BRed, modifier = Modifier.size(28.dp))
         }
     }
 }
