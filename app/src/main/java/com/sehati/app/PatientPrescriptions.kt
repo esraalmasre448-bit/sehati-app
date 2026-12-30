@@ -56,60 +56,7 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(uid, documents) {
-        if (uid.isNotBlank()) {
-            documents.filter {
-                it["kind"] == "rx" && it["status"] != "VOIDED" &&
-                    (it["structuredMedicationCount"] as? Number)?.toInt()?.let { count -> count > 0 } == true
-            }.forEach { prescription ->
-                val prescriptionId = prescription["id"]?.toString().orEmpty()
-                val doctorId = prescription["doctorId"]?.toString().orEmpty()
-                if (prescriptionId.isNotBlank() && doctorId.isNotBlank()) {
-                    bDb.collection("prescriptions").document(prescriptionId).collection("medications")
-                        .get().addOnSuccessListener { medicationSnapshot ->
-                            medicationSnapshot.documents.forEach { medication ->
-                                val medicine = medication.getString("medicine").orEmpty()
-                                val dose = medication.getString("dose").orEmpty()
-                                val times = (medication.get("times") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                                val endDate = medication.getString("endDate").orEmpty()
-                                val foodRelation = medication.getString("foodRelation").orEmpty()
-                                if (medicine.isNotBlank() && dose.isNotBlank() && times.isNotEmpty() &&
-                                    times.size <= 8 && times.all { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } &&
-                                    Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(endDate) &&
-                                    foodRelation in listOf("BEFORE", "AFTER", "WITH", "ANY")) {
-                                    val itemId = "rx_${prescriptionId}_${medication.id}"
-                                    val itemRef = bDb.collection("medicationReminders").document(uid)
-                                        .collection("items").document(itemId)
-                                    itemRef.get().addOnSuccessListener { existing ->
-                                        if (!existing.exists()) {
-                                            val itemData = hashMapOf<String, Any>(
-                                                "medicine" to medicine,
-                                                "dose" to dose,
-                                                "time" to times.first(),
-                                                "times" to times,
-                                                "soundUri" to "",
-                                                "endDate" to endDate,
-                                                "archived" to false,
-                                                "active" to true,
-                                                "prescriptionId" to prescriptionId,
-                                                "prescriptionMedicationId" to medication.id,
-                                                "prescribedByDoctorId" to doctorId,
-                                                "foodRelation" to foodRelation,
-                                                "createdAt" to FieldValue.serverTimestamp(),
-                                                "updatedAt" to FieldValue.serverTimestamp()
-                                            )
-                                            itemRef.set(itemData).addOnSuccessListener {
-                                                MedicationReminderScheduler.schedule(
-                                                    context, "$uid:$itemId", medicine, dose, times, "", endDate
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                }
-            }
-        }
+        syncPrescriptionMedications(context, uid, documents)
     }
 
     Column(
