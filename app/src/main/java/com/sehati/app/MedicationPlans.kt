@@ -52,7 +52,8 @@ private data class MedicationPlan(
     val soundUri: String,
     val endDate: String,
     val active: Boolean,
-    val archived: Boolean
+    val archived: Boolean,
+    val foodRelation: String
 )
 
 private val MedBg: Color get() = BBg
@@ -168,7 +169,7 @@ private fun toDisplayHour(hour24: Int): Int = when (hour24 % 12) { 0 -> 12; else
 private fun toStoredHour(hour12: Int, period: String): Int =
     (hour12 % 12) + if (period == "مساءً") 12 else 0
 
-private fun displayMedicationTime(value: String): String {
+internal fun displayMedicationTime(value: String): String {
     val parts = value.split(":")
     val hour = parts.getOrNull(0)?.toIntOrNull() ?: return value
     val minute = parts.getOrNull(1)?.toIntOrNull() ?: return value
@@ -177,7 +178,7 @@ private fun displayMedicationTime(value: String): String {
 }
 
 @Composable
-private fun MedicationTimePickerDialog(
+internal fun MedicationTimePickerDialog(
     initialTime: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
@@ -288,7 +289,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 soundUri = doc.getString("soundUri").orEmpty(),
                                 endDate = doc.getString("endDate").orEmpty(),
                                 active = doc.getBoolean("active") == true,
-                                archived = doc.getBoolean("archived") == true
+                                archived = doc.getBoolean("archived") == true,
+                                foodRelation = doc.getString("foodRelation").orEmpty()
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
                         plans.forEach { plan ->
@@ -304,7 +306,18 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     }
                     loaded = true
                 }
-            onDispose { registration.remove() }
+            val prescriptionRegistration = bDb.collection("prescriptions")
+                .whereEqualTo("patientId", uid)
+                .addSnapshotListener { snapshot, exception ->
+                    if (exception == null) {
+                        val prescriptions = snapshot?.documents?.map { it.data.orEmpty() + ("id" to it.id) }.orEmpty()
+                        syncPrescriptionMedications(ctx, uid, prescriptions)
+                    }
+                }
+            onDispose {
+                registration.remove()
+                prescriptionRegistration.remove()
+            }
         }
     }
 
@@ -505,6 +518,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 "times" to times,
                                 "soundUri" to soundUri,
                                 "endDate" to normalizedEndDate,
+                                "foodRelation" to "ANY",
                                 "archived" to false,
                                 "active" to true,
                                 "createdAt" to FieldValue.serverTimestamp(),
@@ -612,6 +626,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
                         Text("مواعيد الجرعات: ${plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }}", color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 12.sp)
                         if (plan.endDate.isNotBlank()) Text("ينتهي العلاج: ${plan.endDate}", color = MedMuted, fontSize = 11.sp)
+                        val foodLabel = when (plan.foodRelation) { "BEFORE" -> "قبل الطعام"; "AFTER" -> "بعد الطعام"; "WITH" -> "مع الطعام"; "ANY" -> "لا يرتبط بالطعام"; else -> "" }
+                        if (foodLabel.isNotBlank()) Text("علاقة الطعام: $foodLabel", color = MedMuted, fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }, color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(5.dp))

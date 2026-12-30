@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.google.firebase.firestore.FieldValue
 
 @Composable
@@ -38,6 +39,8 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var confirmSend by remember { mutableStateOf(false) }
+    var structuredMeds by remember { mutableStateOf<List<PrescriptionMedicationDraft>>(emptyList()) }
+    var showMedicationEditor by remember { mutableStateOf(false) }
     val voiceInput = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
@@ -90,7 +93,14 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                         Modifier.fillMaxWidth()
                             .background(if (active) BRed.copy(alpha = 0.16f) else BCard, RoundedCornerShape(12.dp))
                             .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
-                            .sehatiInteractive { selected = appointment }
+                            .sehatiInteractive {
+                                if (selected?.get("id") != appointment["id"]) {
+                                    selected = appointment
+                                    body = ""
+                                    structuredMeds = emptyList()
+                                    status = ""
+                                }
+                            }
                             .padding(12.dp)
                     ) {
                         Text(appointment["patientName"]?.toString().orEmpty().ifBlank { "مريض" },
@@ -104,13 +114,44 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         Text("نوع المستند", color = BText, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = kind == "rx", onClick = rememberSehatiClick { kind = "rx" }, label = { Text("وصفة دوائية") })
-            FilterChip(selected = kind == "lab", onClick = rememberSehatiClick { kind = "lab" }, label = { Text("طلب تحاليل") })
+            FilterChip(selected = kind == "lab", onClick = rememberSehatiClick { kind = "lab"; structuredMeds = emptyList() }, label = { Text("طلب تحاليل") })
+        }
+        if (kind == "rx") {
+            OutlinedButton(
+                onClick = rememberSehatiClick {
+                    if (structuredMeds.size < 8) showMedicationEditor = true
+                    else status = "الحد الأقصى 8 أدوية في الوصفة الواحدة."
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = structuredMeds.size < 8
+            ) {
+                Text(if (structuredMeds.size < 8) "إضافة دواء بجرعات ومواعيد منظمة" else "اكتمل الحد الأقصى للأدوية")
+            }
+            structuredMeds.forEachIndexed { index, med ->
+                Column(Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                    Text(med.medicine, color = BText, fontWeight = FontWeight.Bold)
+                    Text("الجرعة: ${med.dose} • ${med.times.size} مرات يومياً", color = BMuted, fontSize = 12.sp)
+                    Text("المواعيد: ${med.times.joinToString("، ") { displayMedicationTime(it) }}", color = BMuted, fontSize = 12.sp)
+                    Text("ينتهي: ${med.endDate} • ${when (med.foodRelation) { "BEFORE" -> "قبل الطعام"; "AFTER" -> "بعد الطعام"; "WITH" -> "مع الطعام"; else -> "لا يرتبط بالطعام" }}", color = BMuted, fontSize = 12.sp)
+                    TextButton(onClick = rememberSehatiClick { structuredMeds = structuredMeds.filterIndexed { i, _ -> i != index } }) { Text("إزالة الدواء") }
+                }
+            }
+        }
+        if (showMedicationEditor) {
+            Dialog(onDismissRequest = { showMedicationEditor = false }) {
+                Surface(color = BCard, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 650.dp)) {
+                    Column {
+                        PrescriptionMedicationEditor { med -> structuredMeds = structuredMeds + med; showMedicationEditor = false }
+                        TextButton(onClick = { showMedicationEditor = false }, modifier = Modifier.fillMaxWidth()) { Text("إغلاق") }
+                    }
+                }
+            }
         }
         OutlinedTextField(
             value = body, onValueChange = { if (it.length <= 2000) body = it },
             modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp),
-            label = { Text(if (kind == "rx") "اكتب الأدوية والجرعات والتعليمات" else "اكتب التحاليل المطلوبة") },
-            placeholder = { Text("اكتب التفاصيل بوضوح...") },
+            label = { Text(if (kind == "rx") "ملاحظات وتعليمات إضافية (اختياري)" else "اكتب التحاليل المطلوبة") },
+            placeholder = { Text(if (kind == "rx") "أضف أي تعليمات عامة للوصفة..." else "اكتب تفاصيل التحاليل المطلوبة...") },
             minLines = 5, maxLines = 8,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = BText, unfocusedTextColor = BText,
@@ -134,10 +175,10 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         if (status.isNotBlank()) Text(status, color = if (status.startsWith("تم")) BGreen else BDanger)
         Button(
             onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
-                if (body.isBlank()) { status = "اكتب تفاصيل المستند أولاً."; return@rememberSehatiClick }
+                if (body.isBlank() && (kind != "rx" || structuredMeds.isEmpty())) { status = "اكتب تفاصيل المستند أو أضف دواءً منظماً."; return@rememberSehatiClick }
                 confirmSend = true
             },
-            enabled = !saving && selected != null && body.isNotBlank(),
+            enabled = !saving && selected != null && (body.isNotBlank() || (kind == "rx" && structuredMeds.isNotEmpty())),
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = BRed, contentColor = Color.White)
         ) {
@@ -149,7 +190,7 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
             AlertDialog(
                 onDismissRequest = { if (!saving) confirmSend = false },
                 title = { Text("اعتماد الوصفة قبل الإرسال") },
-                text = { Text("راجع اسم المريض ونص الوصفة والجرعات بنفسك. سيُرسل النص كما كتبته دون تخمين أو تعديل آلي.") },
+                text = { Text("راجع اسم المريض والوصفة والأدوية والجرعات والمواعيد ومدة العلاج قبل الإرسال. لن تُضاف الأدوية إلى جدول المريض إلا من البيانات التي اعتمدتها.") },
                 confirmButton = {
                     TextButton(onClick = rememberSehatiClick { val appointment = selected ?: return@rememberSehatiClick
                         confirmSend = false
@@ -163,17 +204,34 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                     "patientName" to appointment["patientName"]?.toString().orEmpty(),
                     "appointmentId" to appointment["id"]?.toString().orEmpty(),
                     "kind" to kind,
-                    "text" to body.trim(),
+                    "text" to body.trim().ifBlank { "وصفة دوائية منظمة" },
+                    "structuredMedicationCount" to structuredMeds.size,
                     "createdAt" to FieldValue.serverTimestamp()
                 )
-                        bDb.collection("prescriptions").add(data)
+                        val prescriptionRef = bDb.collection("prescriptions").document()
+                        val batch = bDb.batch()
+                        batch.set(prescriptionRef, data)
+                        structuredMeds.forEach { med ->
+                            val medicationRef = prescriptionRef.collection("medications").document()
+                            batch.set(medicationRef, mapOf(
+                                "medicine" to med.medicine,
+                                "dose" to med.dose,
+                                "times" to med.times,
+                                "endDate" to med.endDate,
+                                "foodRelation" to med.foodRelation,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            ))
+                        }
+                        batch.commit()
                             .addOnSuccessListener {
+                                val sentMedicationCount = structuredMeds.size
                                 body = ""
-                                status = "تم اعتماد المستند وإرساله للمريض."
+                                structuredMeds = emptyList()
+                                status = if (sentMedicationCount > 0) "تم إرسال الوصفة مع $sentMedicationCount دواءً منظماً للمريض." else "تم اعتماد المستند وإرساله للمريض."
                                 saving = false
                             }
                             .addOnFailureListener {
-                                status = "تعذر الحفظ. تحقق من اشتراك الطبيب وصلاحيات الحساب والاتصال."
+                                status = "تعذر حفظ الوصفة أو الأدوية. لم يكتمل الإرسال. تحقق من الصلاحيات والاتصال."
                                 saving = false
                             }
                     }, enabled = !saving) { Text(if (saving) "جارٍ الإرسال…" else "اعتماد وإرسال") }

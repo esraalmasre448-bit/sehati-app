@@ -304,9 +304,14 @@ service cloud.firestore {
     && userType() in ['doctor','clinic']
     && doctorApproved(request.auth.uid)
     && subActive(request.auth.uid)
-    && request.resource.data.keys().hasOnly(['doctorId','doctorName','patientId','patientName','appointmentId','kind','text','createdAt'])
+    && request.resource.data.keys().hasOnly(['doctorId','doctorName','patientId','patientName','appointmentId','kind','text','structuredMedicationCount','createdAt'])
     && request.resource.data.doctorId == request.auth.uid
     && request.resource.data.kind in ['rx','lab']
+    && (!('structuredMedicationCount' in request.resource.data)
+      || (request.resource.data.structuredMedicationCount is int
+       && request.resource.data.structuredMedicationCount >= 0
+       && request.resource.data.structuredMedicationCount <= 8
+       && (request.resource.data.kind == 'rx' || request.resource.data.structuredMedicationCount == 0)))
     && request.resource.data.text is string
     && request.resource.data.text.size() > 0
     && request.resource.data.text.size() <= 2000
@@ -320,7 +325,34 @@ service cloud.firestore {
     && request.resource.data.patientName is string
     && request.resource.data.patientName.size() <= 120
     && request.resource.data.createdAt == request.time;
-   // يسمح للطبيب المعتمد بإلغاء مستنده فقط مع إبقاء السجل الطبي وعدم حذف محتواه.
+    match /medications/{medicationId} {
+   allow read: if signedIn() && (
+    get(/databases/$(database)/documents/prescriptions/$(id)).data.patientId == request.auth.uid
+    || get(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
+   );
+   allow create: if signedIn()
+    && existsAfter(/databases/$(database)/documents/prescriptions/$(id))
+    && getAfter(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
+    && getAfter(/databases/$(database)/documents/prescriptions/$(id)).data.kind == 'rx'
+    && !('status' in getAfter(/databases/$(database)/documents/prescriptions/$(id)).data)
+    && doctorApproved(request.auth.uid)
+    && subActive(request.auth.uid)
+    && request.resource.data.keys().hasOnly(['medicine','dose','times','endDate','foodRelation','createdAt'])
+    && request.resource.data.medicine is string
+    && request.resource.data.medicine.size() > 0
+    && request.resource.data.medicine.size() <= 100
+    && request.resource.data.dose is string
+    && request.resource.data.dose.size() > 0
+    && request.resource.data.dose.size() <= 80
+    && request.resource.data.times is list
+    && request.resource.data.times.size() > 0
+    && request.resource.data.times.size() <= 8
+    && validDate(request.resource.data.endDate)
+    && request.resource.data.foodRelation in ['BEFORE','AFTER','WITH','ANY']
+    && request.resource.data.createdAt == request.time;
+   allow update, delete: if false;
+  }
+  // يسمح للطبيب المعتمد بإلغاء مستنده فقط مع إبقاء السجل الطبي وعدم حذف محتواه.
    allow update: if signedIn() && (
     (userType() in ['doctor','clinic']
      && resource.data.doctorId == request.auth.uid
@@ -445,6 +477,20 @@ service cloud.firestore {
     && (!('mapLink' in request.resource.data) || (request.resource.data.mapLink is string && request.resource.data.mapLink.size() <= 2048))
     && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90))
     && (!('lng' in request.resource.data) || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
+    && (!('foodRelation' in request.resource.data)
+      || request.resource.data.foodRelation in ['BEFORE','AFTER','WITH','ANY'])
+    && ((!('prescriptionId' in request.resource.data)
+       && !('prescriptionMedicationId' in request.resource.data)
+       && !('prescribedByDoctorId' in request.resource.data))
+      || (request.resource.data.prescriptionId is string
+       && request.resource.data.prescriptionMedicationId is string
+       && request.resource.data.prescribedByDoctorId is string
+       && exists(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId))
+       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.patientId == uid
+       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.doctorId == request.resource.data.prescribedByDoctorId
+       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.kind == 'rx'
+       && !('status' in get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data)
+       && exists(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)/medications/$(request.resource.data.prescriptionMedicationId))))
     && request.resource.data.active == true
     && request.resource.data.updatedAt == request.time;
    allow update: if signedIn()
@@ -544,7 +590,7 @@ service cloud.firestore {
    allow create: if signedIn()
     && request.auth.uid == uid
     && userType() == 'patient'
-    && request.resource.data.keys().hasOnly(['medicine','dose','time','times','soundUri','endDate','archived','active','createdAt','updatedAt','archivedAt'])
+    && request.resource.data.keys().hasOnly(['medicine','dose','time','times','soundUri','endDate','archived','active','createdAt','updatedAt','archivedAt','prescriptionId','prescriptionMedicationId','prescribedByDoctorId','foodRelation'])
     && request.resource.data.medicine is string
     && request.resource.data.medicine.size() > 0
     && request.resource.data.medicine.size() <= 100
