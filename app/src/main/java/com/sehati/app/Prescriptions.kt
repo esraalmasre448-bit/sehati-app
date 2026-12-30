@@ -110,8 +110,15 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
             FilterChip(selected = kind == "lab", onClick = rememberSehatiClick { kind = "lab"; structuredMeds = emptyList() }, label = { Text("طلب تحاليل") })
         }
         if (kind == "rx") {
-            OutlinedButton(onClick = rememberSehatiClick { showMedicationEditor = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("إضافة دواء بجرعات ومواعيد منظمة")
+            OutlinedButton(
+                onClick = rememberSehatiClick {
+                    if (structuredMeds.size < 8) showMedicationEditor = true
+                    else status = "الحد الأقصى 8 أدوية في الوصفة الواحدة."
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = structuredMeds.size < 8
+            ) {
+                Text(if (structuredMeds.size < 8) "إضافة دواء بجرعات ومواعيد منظمة" else "اكتمل الحد الأقصى للأدوية")
             }
             structuredMeds.forEachIndexed { index, med ->
                 Column(Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(10.dp)).padding(10.dp)) {
