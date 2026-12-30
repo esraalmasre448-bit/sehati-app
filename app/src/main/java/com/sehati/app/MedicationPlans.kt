@@ -168,7 +168,7 @@ private fun toDisplayHour(hour24: Int): Int = when (hour24 % 12) { 0 -> 12; else
 private fun toStoredHour(hour12: Int, period: String): Int =
     (hour12 % 12) + if (period == "مساءً") 12 else 0
 
-private fun displayMedicationTime(value: String): String {
+internal fun displayMedicationTime(value: String): String {
     val parts = value.split(":")
     val hour = parts.getOrNull(0)?.toIntOrNull() ?: return value
     val minute = parts.getOrNull(1)?.toIntOrNull() ?: return value
@@ -177,7 +177,7 @@ private fun displayMedicationTime(value: String): String {
 }
 
 @Composable
-private fun MedicationTimePickerDialog(
+internal fun MedicationTimePickerDialog(
     initialTime: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
