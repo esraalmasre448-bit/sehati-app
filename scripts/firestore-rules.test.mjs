@@ -499,7 +499,37 @@ try {
     appointmentId,
     kind: "rx",
     text: "Test prescription",
+    structuredMedicationCount: 1,
     createdAt: serverTimestamp()
+  }));
+  const rxMedicationRef = doc(doctor, "prescriptions", "rx-1", "medications", "med-1");
+  await assertSucceeds(setDoc(rxMedicationRef, {
+    medicine: "Medicine A",
+    dose: "One tablet",
+    times: ["08:00", "20:00"],
+    endDate: "2099-01-07",
+    foodRelation: "AFTER",
+    createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(patient, "prescriptions", "rx-1", "medications", "med-1")));
+  await assertFails(getDoc(doc(outsider, "prescriptions", "rx-1", "medications", "med-1")));
+  await assertFails(updateDoc(rxMedicationRef, { dose: "Changed" }));
+  const importedMedicationRef = doc(patient, "medicationReminders", patientId, "items", "rx-import-1");
+  await assertSucceeds(setDoc(importedMedicationRef, {
+    medicine: "Medicine A",
+    dose: "One tablet",
+    time: "08:00",
+    times: ["08:00", "20:00"],
+    soundUri: "",
+    endDate: "2099-01-07",
+    archived: false,
+    active: true,
+    prescriptionId: "rx-1",
+    prescriptionMedicationId: "med-1",
+    prescribedByDoctorId: doctorId,
+    foodRelation: "AFTER",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
   }));
   await assertSucceeds(getDoc(doc(patient, "prescriptions", "rx-1")));
   await assertFails(getDoc(doc(outsider, "prescriptions", "rx-1")));
