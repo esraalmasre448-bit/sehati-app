@@ -150,8 +150,8 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = body, onValueChange = { if (it.length <= 2000) body = it },
             modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp),
-            label = { Text(if (kind == "rx") "اكتب الأدوية والجرعات والتعليمات" else "اكتب التحاليل المطلوبة") },
-            placeholder = { Text("اكتب التفاصيل بوضوح...") },
+            label = { Text(if (kind == "rx") "ملاحظات وتعليمات إضافية (اختياري)" else "اكتب التحاليل المطلوبة") },
+            placeholder = { Text(if (kind == "rx") "أضف أي تعليمات عامة للوصفة..." else "اكتب تفاصيل التحاليل المطلوبة...") },
             minLines = 5, maxLines = 8,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = BText, unfocusedTextColor = BText,
