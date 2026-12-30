@@ -447,10 +447,28 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         error = "سجّل الدخول أولاً لحفظ جدول أدويتك."
                     } else if (m.isBlank() || d.isBlank() || times.isEmpty()) {
                         error = "اكتب اسم الدواء والجرعة ووقتاً واحداً على الأقل."
-                    } else if ((endDate.isNotBlank() && (!Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(endDate) || runCatching { java.time.LocalDate.parse(endDate).isBefore(java.time.LocalDate.now()) }.getOrDefault(true))) || m.length > 100 || d.length > 80 || times.any { !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } || times.distinct().size != times.size) {
-                        error = "اكتب الأوقات بصيغة 24 ساعة مثل 08:00، وافصل بينها بفاصلة دون تكرار."
                     } else {
-                        busy = true
+                        val parsedEndDate = endDate.trim().takeIf { it.isNotBlank() }?.let { raw ->
+                            runCatching { java.time.LocalDate.parse(raw) }.getOrNull()
+                                ?: runCatching {
+                                    java.time.LocalDate.parse(
+                                        raw,
+                                        java.time.format.DateTimeFormatter.ofPattern("d/M/uuuu", java.util.Locale.US)
+                                    )
+                                }.getOrNull()
+                        }
+                        val normalizedEndDate = parsedEndDate?.toString().orEmpty()
+                        when {
+                            endDate.isNotBlank() && (parsedEndDate == null || parsedEndDate.isBefore(java.time.LocalDate.now())) ->
+                                error = "تحقق من تاريخ انتهاء العلاج. أدخله بصيغة يوم/شهر/سنة مثل 1/1/2027، ويجب ألا يكون بالماضي."
+                            m.length > 100 || d.length > 80 ->
+                                error = "اسم الدواء أو الجرعة أطول من الحد المسموح."
+                            times.any { !Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } ->
+                                error = "تعذر قراءة أحد أوقات الجرعات. أعد اختيار الوقت من عجلات الساعة والدقائق."
+                            times.distinct().size != times.size ->
+                                error = "لا يمكن إضافة الوقت نفسه أكثر من مرة."
+                            else -> {
+                                busy = true
                         error = ""
                         info = ""
                         val ref = bDb.collection("medicationReminders").document(uid)
@@ -462,14 +480,14 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 "time" to times.first(),
                                 "times" to times,
                                 "soundUri" to soundUri,
-                                "endDate" to endDate,
+                                "endDate" to normalizedEndDate,
                                 "archived" to false,
                                 "active" to true,
                                 "createdAt" to FieldValue.serverTimestamp(),
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
                         ).addOnSuccessListener {
-                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri, endDate)
+                            MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri, normalizedEndDate)
                             medicine = ""; dose = ""; time = ""; endDate = ""
                             info = "تمت إضافة الدواء وتفعيل التذكير اليومي على هذا الجهاز."
                             busy = false
@@ -479,6 +497,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                             ) "رفضت قواعد Firestore حفظ البيانات. لم يُحفظ الدواء."
                             else "تعذر حفظ الدواء. حاول مرة أخرى."
                             busy = false
+                        }
+                            }
                         }
                     }
                 },
