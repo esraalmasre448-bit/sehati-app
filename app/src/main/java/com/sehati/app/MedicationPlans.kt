@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.media.RingtoneManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -235,6 +238,11 @@ private fun MedicationTimePickerDialog(
 fun MedicationPlansScreen(onBack: () -> Unit) {
     val uid = bAuth.currentUser?.uid.orEmpty()
     val ctx = LocalContext.current
+    var exactAlarmAllowed by remember(ctx) { mutableStateOf(MedicationReminderScheduler.canScheduleExactAlarms(ctx)) }
+    val exactAlarmSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        exactAlarmAllowed = MedicationReminderScheduler.canScheduleExactAlarms(ctx)
+        if (exactAlarmAllowed) MedicationReminderScheduler.restore(ctx)
+    }
     var medicine by remember { mutableStateOf("") }
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
@@ -489,7 +497,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         ).addOnSuccessListener {
                             MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri, normalizedEndDate)
                             medicine = ""; dose = ""; time = ""; endDate = ""
-                            info = "تمت إضافة الدواء وتفعيل التذكير اليومي على هذا الجهاز."
+                            exactAlarmAllowed = MedicationReminderScheduler.canScheduleExactAlarms(ctx)
+                            info = if (exactAlarmAllowed) "تمت إضافة الدواء وتفعيل التذكير اليومي الدقيق على هذا الجهاز." else "تم حفظ الدواء وجدولة تنبيه محلي. فعّل إذن المنبّهات الدقيقة لتحسين دقة الموعد."
                             busy = false
                         }.addOnFailureListener {
                             error = if (it is com.google.firebase.firestore.FirebaseFirestoreException &&
