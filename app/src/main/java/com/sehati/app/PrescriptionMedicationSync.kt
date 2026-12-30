@@ -2,6 +2,7 @@ package com.sehati.app
 
 import android.content.Context
 import com.google.firebase.firestore.FieldValue
+import java.time.LocalDate
 
 fun syncPrescriptionMedications(
     context: Context,
@@ -18,7 +19,7 @@ fun syncPrescriptionMedications(
         if (prescriptionId.isBlank() || doctorId.isBlank()) return@forEach
         bDb.collection("prescriptions").document(prescriptionId).collection("medications")
             .get().addOnSuccessListener { medicationSnapshot ->
-                medicationSnapshot.documents.forEach { medication ->
+                medicationSnapshot.documents.forEach medicationLoop@ { medication ->
                     val medicine = medication.getString("medicine").orEmpty()
                     val dose = medication.getString("dose").orEmpty()
                     val times = (medication.get("times") as? List<*>)?.filterIsInstance<String>().orEmpty()
@@ -26,8 +27,8 @@ fun syncPrescriptionMedications(
                     val foodRelation = medication.getString("foodRelation").orEmpty()
                     if (medicine.isBlank() || dose.isBlank() || times.isEmpty() || times.size > 8 ||
                         !times.all { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) } ||
-                        !Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(endDate) ||
-                        foodRelation !in listOf("BEFORE", "AFTER", "WITH", "ANY")) return@forEach
+                        runCatching { LocalDate.parse(endDate) }.isFailure ||
+                        foodRelation !in listOf("BEFORE", "AFTER", "WITH", "ANY") || times.distinct().size != times.size) return@medicationLoop
 
                     val itemId = "rx_${prescriptionId}_${medication.id}"
                     val itemRef = bDb.collection("medicationReminders").document(patientUid)
