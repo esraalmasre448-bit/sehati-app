@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MedicationReminderScheduler.restore(this)
         pendingConversationId = intent.getStringExtra("open_conv_id") ?: intent.getStringExtra("convId")
         SehatiThemeState.initialize(this)
         setContent {
