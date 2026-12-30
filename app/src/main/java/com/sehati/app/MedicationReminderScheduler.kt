@@ -11,19 +11,44 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 object MedicationReminderScheduler {
     private const val PREFS = "medication_local_reminders"
     private const val CHANNEL_PREFIX = "medication_daily_"
     private const val SEP = "\u001f"
 
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarm.canScheduleExactAlarms()
+    }
+
+    private fun setMedicationAlarm(context: Context, alarm: AlarmManager, triggerAt: Long, pending: PendingIntent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()) {
+                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                    return
+                }
+            } catch (_: SecurityException) {
+                // Permission may be revoked between checking and scheduling. Keep a local fallback.
+            }
+        }
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+    }
+
     fun schedule(context: Context, id: String, medicine: String, dose: String, time: String) =
         schedule(context, id, medicine, dose, listOf(time), "")
 
     fun schedule(context: Context, id: String, medicine: String, dose: String, times: List<String>, soundUri: String, endDate: String = "") {
         if (id.isBlank() || medicine.isBlank()) return
-        val validTimes = times.map { it.trim() }.filter { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) }.distinct()
+        val validTimes = times.map { it.trim() }
+            .filter { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) }
+            .distinct()
         if (validTimes.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val old = prefs.getString(id, null)?.split(SEP).orEmpty()
@@ -42,6 +67,10 @@ object MedicationReminderScheduler {
             set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
+        if (endDate.isNotBlank()) {
+            val scheduledDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(next.timeInMillis))
+            if (scheduledDate > endDate) return
+        }
         val doseId = "$id|$time"
         val intent = Intent(context, MedicationReminderReceiver::class.java).apply {
             putExtra("id", doseId); putExtra("planId", id)
@@ -51,7 +80,7 @@ object MedicationReminderScheduler {
         val pending = PendingIntent.getBroadcast(context, doseId.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pending)
+        setMedicationAlarm(context, alarm, next.timeInMillis, pending)
     }
 
     fun cancel(context: Context, id: String) {
@@ -90,7 +119,7 @@ object MedicationReminderScheduler {
 
     internal fun isPastEndDate(endDate: String): Boolean {
         if (endDate.isBlank()) return false
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         return endDate < today
     }
 
@@ -117,8 +146,16 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 }
                 val pi = PendingIntent.getBroadcast(context, (id + "|snooze").hashCode(), later,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-                    .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
+                val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    try {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms())
+                            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
+                        else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
+                    } catch (_: SecurityException) {
+                        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
+                    }
+                } else alarm.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
             }
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
             return
@@ -167,21 +204,33 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         if (time.isNotBlank()) {
             val all = context.getSharedPreferences("medication_local_reminders", Context.MODE_PRIVATE)
             val values = all.getString(planId, null)?.split("\u001f").orEmpty()
-            if (values.size >= 5 && (endDate.isBlank() || java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) < endDate)) {
-                // Re-arm this dose only through the treatment end date.
-                val parts = time.split(":")
-                val next = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
-                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
+            if (values.size >= 5) {
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                if (endDate.isBlank() || today < endDate) {
+                    val parts = time.split(":")
+                    val next = Calendar.getInstance().apply {
+                        set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
+                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
+                    }
+                    val nextIntent = Intent(context, MedicationReminderReceiver::class.java).apply {
+                        putExtra("id", id); putExtra("planId", planId); putExtra("medicine", medicine)
+                        putExtra("dose", dose); putExtra("time", time); putExtra("soundUri", soundUri); putExtra("endDate", endDate)
+                    }
+                    val pi = PendingIntent.getBroadcast(context, id.hashCode(), nextIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                    if (endDate.isBlank() || SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(next.timeInMillis)) <= endDate) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            try {
+                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms())
+                                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                                else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                            } catch (_: SecurityException) {
+                                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                            }
+                        } else alarm.set(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                    }
                 }
-                val nextIntent = Intent(context, MedicationReminderReceiver::class.java).apply {
-                    putExtra("id", id); putExtra("planId", planId); putExtra("medicine", medicine)
-                    putExtra("dose", dose); putExtra("time", time); putExtra("soundUri", soundUri); putExtra("endDate", endDate)
-                }
-                val pi = PendingIntent.getBroadcast(context, id.hashCode(), nextIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-                    .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
             } else MedicationReminderScheduler.schedule(context, id.substringBefore("|"), medicine, dose, time)
         }
     }
@@ -195,6 +244,9 @@ class MedicationReminderReceiver : BroadcastReceiver() {
 class MedicationReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_TIME_CHANGED ||
-            intent.action == Intent.ACTION_TIMEZONE_CHANGED) MedicationReminderScheduler.restore(context)
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
+            intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
+            MedicationReminderScheduler.restore(context)
+        }
     }
 }
