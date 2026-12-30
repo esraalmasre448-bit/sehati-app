@@ -331,10 +331,10 @@ service cloud.firestore {
     || get(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
    );
    allow create: if signedIn()
-    && exists(/databases/$(database)/documents/prescriptions/$(id))
-    && get(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
-    && get(/databases/$(database)/documents/prescriptions/$(id)).data.kind == 'rx'
-    && !('status' in get(/databases/$(database)/documents/prescriptions/$(id)).data)
+    && existsAfter(/databases/$(database)/documents/prescriptions/$(id))
+    && getAfter(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
+    && getAfter(/databases/$(database)/documents/prescriptions/$(id)).data.kind == 'rx'
+    && !('status' in getAfter(/databases/$(database)/documents/prescriptions/$(id)).data)
     && doctorApproved(request.auth.uid)
     && subActive(request.auth.uid)
     && request.resource.data.keys().hasOnly(['medicine','dose','times','endDate','foodRelation','createdAt'])
@@ -479,13 +479,18 @@ service cloud.firestore {
     && (!('lng' in request.resource.data) || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
     && (!('foodRelation' in request.resource.data)
       || request.resource.data.foodRelation in ['BEFORE','AFTER','WITH','ANY'])
-    && (!('prescriptionId' in request.resource.data)
+    && ((!('prescriptionId' in request.resource.data)
+       && !('prescriptionMedicationId' in request.resource.data)
+       && !('prescribedByDoctorId' in request.resource.data))
       || (request.resource.data.prescriptionId is string
        && request.resource.data.prescriptionMedicationId is string
        && request.resource.data.prescribedByDoctorId is string
        && exists(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId))
        && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.patientId == uid
-       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.doctorId == request.resource.data.prescribedByDoctorId))
+       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.doctorId == request.resource.data.prescribedByDoctorId
+       && get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data.kind == 'rx'
+       && !('status' in get(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)).data)
+       && exists(/databases/$(database)/documents/prescriptions/$(request.resource.data.prescriptionId)/medications/$(request.resource.data.prescriptionMedicationId))))
     && request.resource.data.active == true
     && request.resource.data.updatedAt == request.time;
    allow update: if signedIn()
