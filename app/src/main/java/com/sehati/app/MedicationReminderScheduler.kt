@@ -27,7 +27,8 @@ object MedicationReminderScheduler {
         return alarm.canScheduleExactAlarms()
     }
 
-    private fun setMedicationAlarm(context: Context, alarm: AlarmManager, triggerAt: Long, pending: PendingIntent) {
+    internal fun setMedicationAlarm(context: Context, triggerAt: Long, pending: PendingIntent) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()) {
@@ -79,8 +80,7 @@ object MedicationReminderScheduler {
         }
         val pending = PendingIntent.getBroadcast(context, doseId.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        setMedicationAlarm(context, alarm, next.timeInMillis, pending)
+        setMedicationAlarm(context, next.timeInMillis, pending)
     }
 
     fun cancel(context: Context, id: String) {
@@ -146,16 +146,7 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 }
                 val pi = PendingIntent.getBroadcast(context, (id + "|snooze").hashCode(), later,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    try {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms())
-                            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
-                        else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
-                    } catch (_: SecurityException) {
-                        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
-                    }
-                } else alarm.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000, pi)
+                MedicationReminderScheduler.setMedicationAlarm(context, System.currentTimeMillis() + 10 * 60 * 1000, pi)
             }
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
             return
@@ -218,17 +209,8 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                     }
                     val pi = PendingIntent.getBroadcast(context, id.hashCode(), nextIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                     if (endDate.isBlank() || SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(next.timeInMillis)) <= endDate) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            try {
-                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms())
-                                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
-                                else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
-                            } catch (_: SecurityException) {
-                                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
-                            }
-                        } else alarm.set(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                        MedicationReminderScheduler.setMedicationAlarm(context, next.timeInMillis, pi)
                     }
                 }
             } else MedicationReminderScheduler.schedule(context, id.substringBefore("|"), medicine, dose, time)
