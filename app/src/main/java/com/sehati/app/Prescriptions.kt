@@ -93,7 +93,14 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                         Modifier.fillMaxWidth()
                             .background(if (active) BRed.copy(alpha = 0.16f) else BCard, RoundedCornerShape(12.dp))
                             .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
-                            .sehatiInteractive { selected = appointment }
+                            .sehatiInteractive {
+                                if (selected?.get("id") != appointment["id"]) {
+                                    selected = appointment
+                                    body = ""
+                                    structuredMeds = emptyList()
+                                    status = ""
+                                }
+                            }
                             .padding(12.dp)
                     ) {
                         Text(appointment["patientName"]?.toString().orEmpty().ifBlank { "مريض" },
