@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FieldValue
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,6 +111,16 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
                                 color = BDanger,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
+                            )
+                        }
+                        val medicationCount = (item["structuredMedicationCount"] as? Number)?.toInt() ?: 0
+                        if (medicationCount > 0) {
+                            Text(
+                                if (item["status"] == "VOIDED") "الوصفة ملغاة؛ لم تتم مزامنة أدويتها إلى الجدول."
+                                else "تتضمن الوصفة $medicationCount أدوية منظمة، وتتم مزامنتها تلقائياً إلى جدول أدويتك.",
+                                color = if (item["status"] == "VOIDED") BDanger else BGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                         Text(item["text"]?.toString().orEmpty(), color = BText, fontSize = 15.sp)
