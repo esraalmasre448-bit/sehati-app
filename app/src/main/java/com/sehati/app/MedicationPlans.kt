@@ -52,7 +52,8 @@ private data class MedicationPlan(
     val soundUri: String,
     val endDate: String,
     val active: Boolean,
-    val archived: Boolean
+    val archived: Boolean,
+    val foodRelation: String
 )
 
 private val MedBg: Color get() = BBg
@@ -288,7 +289,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 soundUri = doc.getString("soundUri").orEmpty(),
                                 endDate = doc.getString("endDate").orEmpty(),
                                 active = doc.getBoolean("active") == true,
-                                archived = doc.getBoolean("archived") == true
+                                archived = doc.getBoolean("archived") == true,
+                                foodRelation = doc.getString("foodRelation").orEmpty()
                             )
                         }.sortedWith(compareBy<MedicationPlan> { !it.active }.thenBy { it.time })
                         plans.forEach { plan ->
@@ -505,6 +507,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                                 "times" to times,
                                 "soundUri" to soundUri,
                                 "endDate" to normalizedEndDate,
+                                "foodRelation" to "ANY",
                                 "archived" to false,
                                 "active" to true,
                                 "createdAt" to FieldValue.serverTimestamp(),
@@ -612,6 +615,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         Text("الجرعة: ${plan.dose}", color = MedMuted, fontSize = 12.sp)
                         Text("مواعيد الجرعات: ${plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }}", color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 12.sp)
                         if (plan.endDate.isNotBlank()) Text("ينتهي العلاج: ${plan.endDate}", color = MedMuted, fontSize = 11.sp)
+                        val foodLabel = when (plan.foodRelation) { "BEFORE" -> "قبل الطعام"; "AFTER" -> "بعد الطعام"; "WITH" -> "مع الطعام"; "ANY" -> "لا يرتبط بالطعام"; else -> "" }
+                        if (foodLabel.isNotBlank()) Text("علاقة الطعام: $foodLabel", color = MedMuted, fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.time.split(",").joinToString("، ") { displayMedicationTime(it.trim()) }, color = if (SehatiThemeState.isDark) Color(0xFFFF747B) else BRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(5.dp))
