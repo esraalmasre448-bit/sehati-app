@@ -306,7 +306,18 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     }
                     loaded = true
                 }
-            onDispose { registration.remove() }
+            val prescriptionRegistration = bDb.collection("prescriptions")
+                .whereEqualTo("patientId", uid)
+                .addSnapshotListener { snapshot, exception ->
+                    if (exception == null) {
+                        val prescriptions = snapshot?.documents?.map { it.data.orEmpty() + ("id" to it.id) }.orEmpty()
+                        syncPrescriptionMedications(ctx, uid, prescriptions)
+                    }
+                }
+            onDispose {
+                registration.remove()
+                prescriptionRegistration.remove()
+            }
         }
     }
 
