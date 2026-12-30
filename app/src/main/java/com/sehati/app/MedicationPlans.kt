@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.media.RingtoneManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -235,6 +238,11 @@ private fun MedicationTimePickerDialog(
 fun MedicationPlansScreen(onBack: () -> Unit) {
     val uid = bAuth.currentUser?.uid.orEmpty()
     val ctx = LocalContext.current
+    var exactAlarmAllowed by remember(ctx) { mutableStateOf(MedicationReminderScheduler.canScheduleExactAlarms(ctx)) }
+    val exactAlarmSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        exactAlarmAllowed = MedicationReminderScheduler.canScheduleExactAlarms(ctx)
+        if (exactAlarmAllowed) MedicationReminderScheduler.restore(ctx)
+    }
     var medicine by remember { mutableStateOf("") }
     var dose by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
@@ -438,6 +446,22 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmAllowed) {
+                Column(
+                    Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(14.dp))
+                        .border(1.dp, MedRed.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End
+                ) {
+                    Text("لزيادة دقة مواعيد الأدوية", color = BText, fontWeight = FontWeight.Bold)
+                    Text("التذكيرات محفوظة على الجهاز، لكنها قد تتأخر حالياً بسبب عدم تفعيل إذن المنبّهات الدقيقة. فعّل الإذن من إعدادات Android لتحسين الالتزام بالوقت المحدد.", color = MedMuted, fontSize = 12.sp)
+                    OutlinedButton(onClick = rememberSehatiClick {
+                        val request = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+                        runCatching { exactAlarmSettingsLauncher.launch(request) }.onFailure {
+                            exactAlarmSettingsLauncher.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                        }
+                    }) { Text("تفعيل دقة التذكيرات") }
+                }
+            }
             OutlinedButton(onClick = rememberSehatiClick { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
             Button(
                 onClick = rememberSehatiClick { val m = medicine.trim()
@@ -489,7 +513,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         ).addOnSuccessListener {
                             MedicationReminderScheduler.schedule(ctx, "$uid:${ref.id}", m, d, times, soundUri, normalizedEndDate)
                             medicine = ""; dose = ""; time = ""; endDate = ""
-                            info = "تمت إضافة الدواء وتفعيل التذكير اليومي على هذا الجهاز."
+                            exactAlarmAllowed = MedicationReminderScheduler.canScheduleExactAlarms(ctx)
+                            info = if (exactAlarmAllowed) "تمت إضافة الدواء وتفعيل التذكير اليومي الدقيق على هذا الجهاز." else "تم حفظ الدواء وجدولة تنبيه محلي. فعّل إذن المنبّهات الدقيقة لتحسين دقة الموعد."
                             busy = false
                         }.addOnFailureListener {
                             error = if (it is com.google.firebase.firestore.FirebaseFirestoreException &&
