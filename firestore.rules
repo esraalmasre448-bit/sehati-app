@@ -325,7 +325,7 @@ service cloud.firestore {
     && request.resource.data.patientName is string
     && request.resource.data.patientName.size() <= 120
     && request.resource.data.createdAt == request.time;
-   match /prescriptions/{id}/medications/{medicationId} {
+    match /medications/{medicationId} {
    allow read: if signedIn() && (
     get(/databases/$(database)/documents/prescriptions/$(id)).data.patientId == request.auth.uid
     || get(/databases/$(database)/documents/prescriptions/$(id)).data.doctorId == request.auth.uid
