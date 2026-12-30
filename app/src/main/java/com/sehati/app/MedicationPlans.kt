@@ -446,6 +446,22 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Schedule, null, tint = Color(0xFFFF6971), modifier = Modifier.size(18.dp))
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmAllowed) {
+                Column(
+                    Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(14.dp))
+                        .border(1.dp, MedRed.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End
+                ) {
+                    Text("لزيادة دقة مواعيد الأدوية", color = BText, fontWeight = FontWeight.Bold)
+                    Text("التذكيرات محفوظة على الجهاز، لكنها قد تتأخر حالياً بسبب عدم تفعيل إذن المنبّهات الدقيقة. فعّل الإذن من إعدادات Android لتحسين الالتزام بالوقت المحدد.", color = MedMuted, fontSize = 12.sp)
+                    OutlinedButton(onClick = rememberSehatiClick {
+                        val request = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+                        runCatching { exactAlarmSettingsLauncher.launch(request) }.onFailure {
+                            exactAlarmSettingsLauncher.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                        }
+                    }) { Text("تفعيل دقة التذكيرات") }
+                }
+            }
             OutlinedButton(onClick = rememberSehatiClick { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
             Button(
                 onClick = rememberSehatiClick { val m = medicine.trim()
