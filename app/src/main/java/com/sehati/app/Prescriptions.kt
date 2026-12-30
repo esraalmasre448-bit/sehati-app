@@ -210,9 +210,10 @@ fun DoctorPrescriptionsScreen(onBack: () -> Unit) {
                         }
                         batch.commit()
                             .addOnSuccessListener {
+                                val sentMedicationCount = structuredMeds.size
                                 body = ""
                                 structuredMeds = emptyList()
-                                status = "تم اعتماد الوصفة وإرسالها للمريض مع ${structuredMeds.size} دواء.".replace("0 دواء", "الأدوية المحددة")
+                                status = if (sentMedicationCount > 0) "تم إرسال الوصفة مع $sentMedicationCount دواءً منظماً للمريض." else "تم اعتماد المستند وإرساله للمريض."
                                 saving = false
                             }
                             .addOnFailureListener {
