@@ -2,7 +2,6 @@ package com.sehati.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,8 +23,7 @@ private data class PatientServiceItem(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val destination: String,
-    val accent: Color
+    val destination: String
 )
 
 /** مركز موحد يربط المريض بالخدمات الموجودة فعلياً داخل التطبيق. */
@@ -33,46 +31,90 @@ private data class PatientServiceItem(
 fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val groups = listOf(
         "الحجز والرعاية" to listOf(
-            PatientServiceItem("ابحث عن طبيب", "حسب التخصص والمدينة", Icons.Filled.Search, "search", Color(0xFFE5171F)),
-            PatientServiceItem("مواعيدي", "الحجوزات وحالات الموافقة", Icons.Filled.CalendarMonth, "myappts", Color(0xFF4DA3FF)),
-            PatientServiceItem("الدور والانتظار", "تابع رقمك والدور الحالي", Icons.Filled.Groups, "queue", Color(0xFF39D6A3)),
-            PatientServiceItem("اتجاهات العيادة", "الوصول إلى موقع الطبيب", Icons.Filled.Directions, "route", Color(0xFFB38BFF))
+            PatientServiceItem("ابحث عن طبيب", "حسب التخصص والمدينة", Icons.Filled.Search, "search"),
+            PatientServiceItem("مواعيدي", "الحجوزات وحالات الموافقة", Icons.Filled.CalendarMonth, "myappts"),
+            PatientServiceItem("الدور والانتظار", "تابع رقمك والدور الحالي", Icons.Filled.Groups, "queue"),
+            PatientServiceItem("اتجاهات العيادة", "الوصول إلى موقع الطبيب", Icons.Filled.Directions, "route")
         ),
         "ملفي الصحي" to listOf(
-            PatientServiceItem("ملفي الصحي", "معلوماتك الصحية الأساسية", Icons.Filled.HealthAndSafety, "health_profile", Color(0xFF39D6A3)),
-            PatientServiceItem("وصفاتي الطبية", "الوصفات المسجلة لك", Icons.Filled.Description, "patient_prescriptions", Color(0xFF4DA3FF)),
-            PatientServiceItem("جدول أدويتي", "خطط وتذكيرات الأدوية", Icons.Filled.Medication, "medication_plans", Color(0xFFFFB74D)),
-            PatientServiceItem("ملفات العائلة", "إدارة ملفات أفراد العائلة", Icons.Filled.FamilyRestroom, "family_profiles", Color(0xFFE58ACB))
+            PatientServiceItem("ملفي الصحي", "معلوماتك الصحية الأساسية", Icons.Filled.HealthAndSafety, "health_profile"),
+            PatientServiceItem("وصفاتي الطبية", "الوصفات المسجلة لك", Icons.Filled.Description, "patient_prescriptions"),
+            PatientServiceItem("جدول أدويتي", "خطط وتذكيرات الأدوية", Icons.Filled.Medication, "medication_plans"),
+            PatientServiceItem("ملفات العائلة", "إدارة ملفات أفراد العائلة", Icons.Filled.FamilyRestroom, "family_profiles")
         ),
         "التواصل والخدمات" to listOf(
-            PatientServiceItem("أطبائي المفضلون", "الوصول السريع لأطبائك", Icons.Filled.Favorite, "favorites", Color(0xFFFF6B81)),
-            PatientServiceItem("الرسائل", "محادثاتك مع الأطباء", Icons.Filled.Chat, "messages", Color(0xFF4DA3FF)),
-            PatientServiceItem("الطوارئ", "معلومات وجهات الطوارئ", Icons.Filled.Warning, "emergency", Color(0xFFE5171F))
+            PatientServiceItem("أطبائي المفضلون", "الوصول السريع لأطبائك", Icons.Filled.Favorite, "favorites"),
+            PatientServiceItem("الرسائل", "محادثاتك مع الأطباء", Icons.Filled.Chat, "messages"),
+            PatientServiceItem("الطوارئ", "معلومات وجهات الطوارئ", Icons.Filled.Warning, "emergency")
         )
     )
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11))
-            .verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        Modifier.fillMaxSize()
+            .background(BBg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = rememberSehatiClick(onBack)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            IconButton(
+                onClick = rememberSehatiClick(onBack),
+                modifier = Modifier.size(48.dp)
+            ) {
                 Icon(Icons.Filled.ArrowForward, contentDescription = "رجوع", tint = BText)
             }
-            Column(Modifier.weight(1f)) {
-                Text("مركز الخدمات الصحية", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("كل خدماتك الطبية مرتبة في مكان واحد", color = Color(0xFFB6C6DA), fontSize = 12.sp)
+            Text(
+                "مركز الخدمات الصحية",
+                color = BText,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                Modifier.size(44.dp)
+                    .background(BRed.copy(alpha = 0.10f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.HealthAndSafety,
+                    contentDescription = null,
+                    tint = BRed,
+                    modifier = Modifier.size(24.dp)
+                )
             }
-            Icon(Icons.Filled.HealthAndSafety, contentDescription = null, tint = Color(0xFFE5171F), modifier = Modifier.size(30.dp))
         }
+
         groups.forEach { (heading, items) ->
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(heading, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier.width(4.dp).height(20.dp)
+                            .background(BRed, RoundedCornerShape(2.dp))
+                    )
+                    Text(
+                        heading,
+                        color = BText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 items.chunked(2).forEach { rowItems ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         rowItems.forEach { item ->
-                            PatientServiceCard(item, Modifier.weight(1f)) { onNavigate(item.destination) }
+                            PatientServiceCard(item, Modifier.weight(1f)) {
+                                onNavigate(item.destination)
+                            }
                         }
                         if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -83,17 +125,44 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
 }
 
 @Composable
-private fun PatientServiceCard(item: PatientServiceItem, modifier: Modifier, onClick: () -> Unit) {
+private fun PatientServiceCard(
+    item: PatientServiceItem,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val iconTint = if (item.destination == "emergency") BRed else BMuted
     Column(
-        modifier.heightIn(min = 126.dp).background(Color(0xEE14171D), RoundedCornerShape(17.dp))
-            .border(1.dp, Color(0xFF30343D), RoundedCornerShape(17.dp))
-            .sehatiInteractive { onClick() }.padding(13.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        modifier
+            .heightIn(min = 132.dp)
+            .background(BCard, RoundedCornerShape(16.dp))
+            .border(1.dp, BLine, RoundedCornerShape(16.dp))
+            .sehatiInteractive { onClick() }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(42.dp).background(item.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(item.icon, contentDescription = item.title, tint = item.accent, modifier = Modifier.size(24.dp))
+        Box(
+            Modifier.size(40.dp)
+                .background(BBg, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                item.icon,
+                contentDescription = item.title,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
         }
-        Text(item.title, color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(item.subtitle, color = Color(0xFFB6C6DA), fontSize = 11.sp, lineHeight = 15.sp)
+        Text(
+            item.title,
+            color = BText,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
+        Text(
+            item.subtitle,
+            color = BMuted,
+            fontSize = 12.sp,
+            lineHeight = 16.sp
+        )
     }
 }
