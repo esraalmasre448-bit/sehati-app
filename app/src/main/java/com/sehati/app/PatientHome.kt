@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -117,15 +116,15 @@ fun PatientHome(
         // الوصول السريع إلى خدمات المريض قبل قائمة الأطباء.
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF351316), Color(0xFF171B25)) else listOf(Color.White, Color(0xFFFFF0F1))), RoundedCornerShape(18.dp))
-                .border(1.dp, BRed.copy(alpha = 0.75f), RoundedCornerShape(18.dp))
+                .background(BCard, RoundedCornerShape(16.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp))
                 .clickable { onGo("services") }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.size(48.dp).background(BRed, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Apps, contentDescription = null, tint = BText, modifier = Modifier.size(27.dp))
+            Box(Modifier.size(48.dp).background(BRed.copy(alpha = 0.10f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Apps, contentDescription = null, tint = BRed, modifier = Modifier.size(27.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("مركز الخدمات الصحية", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -365,21 +364,18 @@ private fun featuredSpecialtyImage(sp: Spec): Int? = when (sp.img) {
 @Composable
 private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clickable { onClick() }.padding(vertical = 4.dp),
+        modifier.fillMaxWidth()
+            .background(BCard, RoundedCornerShape(16.dp))
+            .border(1.dp, BLine, RoundedCornerShape(16.dp))
+            .sehatiInteractive { onClick() }
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(108.dp)
-                .background(
-                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF164C91), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5))),
-                    CircleShape
-                )
-                .border(
-                    2.dp,
-                    Brush.sweepGradient(listOf(Color(0xFF7CEBFF), if (SehatiThemeState.isDark) (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine) else BLine, Color(0xFF7CEBFF))),
-                    CircleShape
-                )
+            Modifier.size(76.dp)
+                .background(BBg, CircleShape)
+                .border(1.dp, BLine, CircleShape)
                 .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -392,65 +388,50 @@ private fun NeonSpecialtyCard(sp: Spec, modifier: Modifier, onClick: () -> Unit)
                     modifier = Modifier.fillMaxSize().clip(CircleShape)
                 )
             } else {
-                SpecImage(sp, 72.dp)
+                SpecImage(sp, 60.dp)
             }
         }
-        Box(
-            Modifier.widthIn(min = 104.dp, max = 132.dp)
-                .background(
-                    Brush.horizontalGradient(if (SehatiThemeState.isDark) listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5))) else listOf(Color.White, Color(0xFFF0F2F5), Color.White)),
-                    RoundedCornerShape(50)
-                )
-                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                sp.name,
-                color = BText,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 2
-            )
-        }
+        Text(
+            sp.name,
+            color = BText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
 private fun NeonAllSpecialtiesCard(modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clickable { onClick() }.padding(vertical = 4.dp),
+        modifier.fillMaxWidth()
+            .background(BCard, RoundedCornerShape(16.dp))
+            .border(1.dp, BLine, RoundedCornerShape(16.dp))
+            .sehatiInteractive { onClick() }
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(108.dp)
-                .background(
-                    Brush.radialGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF176DDB), Color(0xFF061B43)) else listOf(Color.White, Color(0xFFF0F2F5))),
-                    CircleShape
-                )
-                .border(
-                    2.dp,
-                    Brush.sweepGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF7CEBFF), (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), Color(0xFF7CEBFF)) else listOf(BRed, Color(0xFFFFA0A5), BRed)),
-                    CircleShape
-                ),
+            Modifier.size(76.dp)
+                .background(BBg, CircleShape)
+                .border(1.dp, BLine, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.GridView, null, tint = BText, modifier = Modifier.size(42.dp))
+            Icon(Icons.Filled.GridView, null, tint = BRed, modifier = Modifier.size(32.dp))
         }
-        Box(
-            Modifier.widthIn(min = 104.dp, max = 132.dp)
-                .background(
-                    Brush.horizontalGradient(listOf((if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)), Color(0xFF123B78), (if (SehatiThemeState.isDark) Color(0xFF071A3D) else Color(0xFFF0F2F5)))),
-                    RoundedCornerShape(50)
-                )
-                .border(1.dp, (if (SehatiThemeState.isDark) Color(0xFF168BFF) else BLine), RoundedCornerShape(50))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("كل التخصصات", color = BText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        }
+        Text(
+            "كل التخصصات",
+            color = BText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            minLines = 2
+        )
     }
 }
 
