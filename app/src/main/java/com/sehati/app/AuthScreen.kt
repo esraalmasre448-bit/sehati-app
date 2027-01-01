@@ -271,9 +271,47 @@ fun AuthFlow(onDone: () -> Unit) {
         LocalDensity provides Density(density = LocalDensity.current.density, fontScale = if (seniorMode) 1.22f else 1f)
     ) {
     Column(
-        Modifier.fillMaxSize().padding(if (seniorMode) 18.dp else 24.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize()
+            .background(Bg)
+            .padding(horizontal = if (seniorMode) 18.dp else 24.dp, vertical = 24.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(if (seniorMode) 16.dp else 12.dp)
     ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(56.dp)
+                    .background(CardC, CircleShape)
+                    .border(1.dp, Line, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = "شعار طريق صحتي",
+                    tint = Red,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    "طريق صحتي",
+                    color = BText,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "صحتك أولويتنا",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("وضع كبار السن", color = BText, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
@@ -281,7 +319,7 @@ fun AuthFlow(onDone: () -> Unit) {
         }
         Text(
             stringResource(R.string.welcome_back),
-            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText,
+            fontSize = 28.sp, fontWeight = FontWeight.Bold, color = BText,
             modifier = Modifier.graphicsLayer { alpha = enter }
         )
         Text(stringResource(R.string.login_sub), color = Muted)
