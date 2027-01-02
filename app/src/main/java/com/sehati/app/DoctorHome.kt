@@ -166,7 +166,7 @@ private fun DoctorHomeContent(
             Modifier
                 .fillMaxWidth()
                 .background(BCard, RoundedCornerShape(16.dp))
-                .border(1.dp, BLine, RoundedCornerShape(22.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -198,7 +198,7 @@ private fun DoctorHomeContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Filled.Circle, null, tint = if (isOn) BGreen else BMuted, modifier = Modifier.size(8.dp))
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         statusText,
@@ -263,29 +263,29 @@ private fun DoctorHomeContent(
                 DoctorMetricCard(Icons.Filled.CalendarMonth, "مواعيدي", countText(todayN?.toLong()), Modifier.weight(1f)) { onGo("dash") }
                 DoctorMetricCard(Icons.Filled.Schedule, "بانتظار الدور", countText(waiting), Modifier.weight(1f)) { onGo("dash") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorMetricCard(Icons.Filled.Inbox, "طلبات جديدة", newN?.toString() ?: "...", Modifier.weight(1f)) { onGo("dash") }
                 DoctorMetricCard(Icons.Filled.Group, "المرضى", "عرض القائمة", Modifier.weight(1f)) { onPatients() }
             }
         }
 
         // اختصارات العمل على شكل شبكة بطاقات مثل التصميم المرجعي.
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             DoctorSectionTitle("الخدمات")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorServiceCard(Icons.Filled.Badge, "ملفي المهني", Modifier.weight(1f)) { onGo("profile") }
                 DoctorServiceCard(Icons.Filled.Settings, "إعدادات العيادة", Modifier.weight(1f)) { onGo("settings") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorServiceCard(Icons.Filled.ManageAccounts, "إعدادات الحساب", Modifier.weight(1f)) { onTab(3) }
                 DoctorServiceCard(Icons.Filled.Autorenew, "تجديد الاشتراك", Modifier.weight(1f)) { onGo("renew") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorServiceCard(Icons.Filled.Chat, "الرسائل", Modifier.weight(1f)) { onGo("messages") }
                 DoctorServiceCard(Icons.Filled.Group, "قائمة المرضى", Modifier.weight(1f)) { onPatients() }
             }
             DoctorServiceCard(Icons.Filled.Description, "الوصفات الطبية", Modifier.fillMaxWidth()) { onGo("prescriptions") }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorServiceCard(Icons.Filled.Analytics, "الإحصائيات", Modifier.weight(1f)) { onGo("doctor_analytics") }
                 DoctorServiceCard(Icons.Filled.AddLocationAlt, "فروع العيادة", Modifier.weight(1f)) { onGo("clinic_branches") }
             }
@@ -300,7 +300,7 @@ private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, mo
         modifier
             .height(120.dp)
             .background(BCard, RoundedCornerShape(16.dp))
-            .border(1.dp, BLine, RoundedCornerShape(18.dp))
+            .border(1.dp, BLine, RoundedCornerShape(16.dp))
             .sehatiInteractive { onClick() }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
