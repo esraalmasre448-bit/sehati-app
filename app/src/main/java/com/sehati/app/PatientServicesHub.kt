@@ -66,12 +66,12 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             .background(BBg)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             IconButton(
                 onClick = rememberSehatiClick(onBack),
@@ -91,10 +91,10 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         groups.forEach { group ->
             Column(
                 Modifier.fillMaxWidth()
-                    .background(BCard, RoundedCornerShape(20.dp))
-                    .border(1.dp, BLine, RoundedCornerShape(20.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BLine, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -115,7 +115,7 @@ fun PatientServicesHub(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 group.items.chunked(2).forEach { rowItems ->
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         rowItems.forEach { item ->
                             PatientServiceCard(item, Modifier.weight(1f)) {
@@ -155,7 +155,7 @@ private fun PatientServiceCard(
                 item.icon,
                 contentDescription = item.title,
                 tint = BMuted,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
         Text(
