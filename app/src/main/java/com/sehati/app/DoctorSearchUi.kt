@@ -147,10 +147,10 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
         }
         Spacer(Modifier.height(8.dp))
         Row(
-            Modifier.fillMaxWidth().height(52.dp)
-                .background(BCard, RoundedCornerShape(14.dp))
-                .border(1.dp, BLine, RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().height(56.dp)
+                .background(BCard, RoundedCornerShape(16.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp))
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -176,9 +176,9 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
         if (showFilter) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 8.dp)
-                    .background(BCard, RoundedCornerShape(14.dp))
-                    .border(1.dp, BLine, RoundedCornerShape(14.dp))
-                    .padding(12.dp),
+                    .background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BLine, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Field(fCity, { fCity = it }, "المدينة")
@@ -220,8 +220,8 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
             )
         }
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(vertical = 16.dp)
         ) {
             items(shown, key = { it["id"] as String }) { d ->
                 val doctorId = d["id"]?.toString().orEmpty()
@@ -246,11 +246,11 @@ fun DoctorSearchScreen(onBack: () -> Unit, onOpen: (Map<String, Any?>) -> Unit, 
 @Composable
 private fun FilterChipBox(label: String, value: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.height(54.dp)
-            .background(BCard, RoundedCornerShape(12.dp))
-            .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(12.dp))
+        modifier.height(56.dp)
+            .background(BCard, RoundedCornerShape(16.dp))
+            .border(1.dp, if (active) BRed else BLine, RoundedCornerShape(16.dp))
             .sehatiInteractive { onClick() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(label, color = BText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -298,9 +298,9 @@ private fun SearchDoctorCard(
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
             .sehatiInteractive { onClick() }
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         DoctorAvatar(d["photo"]?.toString(), "${d["name"] ?: ""}", 64.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
