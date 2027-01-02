@@ -165,7 +165,7 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(icon, null, tint = if (selected) BOnAccent else BMuted, modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = if (selected) BOnAccent else BMuted, modifier = Modifier.size(24.dp))
         Text(
             label,
             color = if (selected) BOnAccent else BMuted,
@@ -280,7 +280,7 @@ private fun AdminStat(label: String, value: String, icon: ImageVector, tint: Col
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = BMuted, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         }
         Text(value, color = BText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     }
