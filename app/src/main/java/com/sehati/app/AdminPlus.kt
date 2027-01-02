@@ -126,13 +126,13 @@ private fun AdminRail(
 ) {
     Column(
         Modifier
-            .width(78.dp)
+            .width(80.dp)
             .fillMaxHeight()
             .background(BCard)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         RailItem(Icons.Filled.ArrowForward, "رجوع", false) { onBack() }
         Spacer(Modifier.height(4.dp))
@@ -144,7 +144,7 @@ private fun AdminRail(
         RailItem(Icons.Filled.Person, "المطوّر", page == "dev") { onSelect("dev") }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.sehatiInteractive { onSelect("dev") }) {
-            DoctorAvatar(photo, name.ifBlank { "م" }, 42.dp)
+            DoctorAvatar(photo, name.ifBlank { "م" }, 40.dp)
         }
         Text(
             name.ifBlank { "المطوّر" },
@@ -159,11 +159,11 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
     Column(
         Modifier
             .fillMaxWidth()
-            .background(if (selected) BRed else Color.Transparent, RoundedCornerShape(12.dp))
+            .background(if (selected) BRed else Color.Transparent, RoundedCornerShape(16.dp))
             .sehatiInteractive { onClick() }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(icon, null, tint = if (selected) BOnAccent else BMuted, modifier = Modifier.size(22.dp))
         Text(
@@ -198,11 +198,11 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         (patients ?: 0L) + (doctors ?: 0L) + (clinics ?: 0L) else null
 
     Column(
-        Modifier.fillMaxSize().padding(14.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("الرئيسية", fontSize = 12.sp, color = BRed, fontWeight = FontWeight.Bold)
                 Text(
                     "مرحباً بك ${name.ifBlank { "المطوّر" }}",
@@ -224,11 +224,11 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         )
 
         // الإحصائيات
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdminStat("إجمالي المستخدمين", total?.toString() ?: "...", Icons.Filled.Group, AccBlue, Modifier.weight(1f))
             AdminStat("الحجوزات", appts?.toString() ?: "...", Icons.Filled.CalendarMonth, AccAmber, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdminStat("الأطباء", doctors?.toString() ?: "...", Icons.Filled.MedicalServices, BRed, Modifier.weight(1f))
             AdminStat("المرضى", patients?.toString() ?: "...", Icons.Filled.Person, BGreen, Modifier.weight(1f))
         }
@@ -236,7 +236,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         DonutCard(patients, doctors, clinics)
 
         Text("أدوات المطوّر", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdminTile(Icons.Filled.Code, "كود التطبيق", "عرض صفحة المستودع", AccPurple, Modifier.weight(1f)) {
                 openUrl(ctx, GITHUB_URL)
             }
@@ -244,7 +244,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 openUrl(ctx, FIREBASE_URL)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdminTile(Icons.Filled.Group, "الاشتراكات والحسابات", "تفعيل وتجديد وسجل الاشتراكات", AccPurple, Modifier.weight(1f)) {
                 onPage("subs")
             }
@@ -252,7 +252,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 onPage("stats")
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdminTile(Icons.Filled.Notifications, "الإشعارات", "داخل التطبيق", AccAmber, Modifier.weight(1f)) {
                 onPage("notifs")
             }
@@ -263,8 +263,8 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
 
         OutlinedButton(
             onClick = rememberSehatiClick { onPage("dev") },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) { Text("إعدادات المطوّر (الاسم والصورة)", color = BText) }
     }
 }
@@ -275,8 +275,8 @@ private fun AdminStat(label: String, value: String, icon: ImageVector, tint: Col
         modifier
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = BMuted, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -304,13 +304,13 @@ private fun DonutCard(patients: Long?, doctors: Long?, clinics: Long?) {
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("توزيع المستخدمين", color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 14.dp.toPx()
+                    val stroke = 16.dp.toPx()
                     val topLeft = Offset(stroke / 2, stroke / 2)
                     val arcSize = Size(size.width - stroke, size.height - stroke)
                     if (!ready || sum <= 0f) {
@@ -341,7 +341,7 @@ private fun DonutCard(patients: Long?, doctors: Long?, clinics: Long?) {
                 labels.forEachIndexed { i, l ->
                     val pct = if (ready && sum > 0f) (values[i] * 100f / sum).toInt() else 0
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(10.dp).background(colors[i], CircleShape))
+                        Box(Modifier.size(8.dp).background(colors[i], CircleShape))
                         Text("$l  ${if (ready) "$pct%" else "..."}", color = BMuted, fontSize = 12.sp)
                     }
                 }
@@ -362,10 +362,10 @@ private fun AdminTile(
             .sehatiInteractive { onClick() }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(
-            Modifier.size(36.dp).background(tint.copy(alpha = 0.16f), CircleShape),
+            Modifier.size(40.dp).background(tint.copy(alpha = 0.16f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
