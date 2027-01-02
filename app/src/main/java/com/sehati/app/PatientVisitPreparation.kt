@@ -22,10 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val VisitRed = Color(0xFFE5171F)
-private val VisitCard = Color(0xEE14171D)
-private val VisitLine = Color(0xFF30343D)
-private val VisitMuted = Color(0xFFB6C6DA)
+private val VisitRed get() = BRed
+private val VisitCard get() = BCard
+private val VisitLine get() = BLine
+private val VisitMuted get() = BMuted
 
 private data class VisitTask(val id: String, val title: String, val hint: String)
 
@@ -58,8 +58,8 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
     }
     val done = checked.values.count { it }
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11)).verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().background(BBg).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
@@ -67,8 +67,8 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
             Text("الاستعداد للزيارة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Column(
-            Modifier.fillMaxWidth().background(VisitCard, RoundedCornerShape(18.dp))
-                .border(1.dp, VisitLine, RoundedCornerShape(18.dp)).padding(16.dp),
+            Modifier.fillMaxWidth().background(VisitCard, RoundedCornerShape(16.dp))
+                .border(1.dp, VisitLine, RoundedCornerShape(16.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -88,9 +88,9 @@ fun PatientVisitPreparationScreen(onBack: () -> Unit) {
         visitTasks.forEach { task ->
             val isDone = checked[task.id] == true
             Row(
-                Modifier.fillMaxWidth().background(VisitCard, RoundedCornerShape(14.dp))
-                    .border(1.dp, if (isDone) VisitRed.copy(alpha = 0.65f) else VisitLine, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().background(VisitCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, if (isDone) VisitRed.copy(alpha = 0.65f) else VisitLine, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
