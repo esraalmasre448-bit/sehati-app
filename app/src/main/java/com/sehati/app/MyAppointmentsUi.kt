@@ -56,9 +56,9 @@ private fun SxApptTab(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun SxStatusChip(label: String, color: Color) {
     Box(
         Modifier
-            .background(color.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
-            .border(1.dp, color, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .background(color.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
+            .border(1.dp, color, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) { Text(label, color = color, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
 }
 
@@ -107,7 +107,7 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
 
     LazyColumn(
         Modifier.fillMaxSize().background(BBg).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         if (onBack != null) item { TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) } }
@@ -138,16 +138,16 @@ fun MyAppointmentsContent(onFind: () -> Unit, onBack: (() -> Unit)? = null) {
             val isOpen = id in open
             val canCancel = a["status"] == "PENDING" || a["status"] == "CONFIRMED"
             Column(
-                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(14.dp))
-                    .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(14.dp),
+                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    DoctorAvatar(null, "${a["doctorName"] ?: ""}", 52.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DoctorAvatar(null, "${a["doctorName"] ?: ""}", 48.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${a["doctorName"] ?: ""}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
                         Text("${a["specialty"] ?: ""}", color = BMuted, fontSize = 13.sp)
                         Text("نوع الزيارة: $visitLabel", color = BRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
