@@ -131,7 +131,7 @@ fun PatientFavoritesScreen(
 
     Column(
         Modifier.fillMaxSize().background(BBg).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = rememberSehatiClick(onBack)) {
@@ -148,18 +148,18 @@ fun PatientFavoritesScreen(
             doctors.isEmpty() -> Text("لم تضف أي طبيب إلى المفضلة بعد. يمكنك الضغط على رمز القلب في نتائج البحث.", color = BMuted)
             else -> LazyColumn(
                 Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 items(doctors, key = { it["id"].toString() }) { doctor ->
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(BCard, RoundedCornerShape(15.dp))
+                            .background(BCard, RoundedCornerShape(16.dp))
                             .border(1.dp, BLine, RoundedCornerShape(15.dp))
                             .sehatiInteractive { onOpen(doctor) }
-                            .padding(12.dp),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         DoctorAvatar(doctor["photo"]?.toString(), doctor["name"]?.toString().orEmpty(), 58.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
