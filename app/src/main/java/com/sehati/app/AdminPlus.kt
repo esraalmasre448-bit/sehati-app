@@ -142,7 +142,7 @@ private fun AdminRail(
         RailItem(Icons.Filled.Settings, "الإدارة", page == "pay") { onSelect("pay") }
         RailItem(Icons.Filled.Notifications, "الإشعارات", page == "notifs") { onSelect("notifs") }
         RailItem(Icons.Filled.Person, "المطوّر", page == "dev") { onSelect("dev") }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Box(Modifier.sehatiInteractive { onSelect("dev") }) {
             DoctorAvatar(photo, name.ifBlank { "م" }, 40.dp)
         }
@@ -303,7 +303,7 @@ private fun DonutCard(patients: Long?, doctors: Long?, clinics: Long?) {
             .fillMaxWidth()
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .padding(14.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("توزيع المستخدمين", color = BText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -360,9 +360,9 @@ private fun AdminTile(
             .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(16.dp))
             .sehatiInteractive { onClick() }
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             Modifier.size(40.dp).background(tint.copy(alpha = 0.16f), CircleShape),
