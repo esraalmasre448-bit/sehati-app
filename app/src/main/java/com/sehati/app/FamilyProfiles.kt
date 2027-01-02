@@ -53,49 +53,60 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(BBg).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
-            Icon(Icons.Filled.FamilyRestroom, null, tint = Color(0xFFE5171F))
+            IconButton(onClick = rememberSehatiClick(onBack)) {
+                Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText)
+            }
+            Icon(Icons.Filled.FamilyRestroom, null, tint = BRed)
             Spacer(Modifier.width(8.dp))
             Text("ملفات العائلة", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
+
         Text(
             "أضف أسماء أفراد عائلتك لتختار الشخص عند طلب موعد. الحجز يبقى تحت حسابك، ويظهر للطبيب اسم الشخص الذي اخترته.",
-            color = Color(0xFFB6C6DA), fontSize = 13.sp
+            color = BMuted, fontSize = 13.sp
         )
+
         Column(
-            Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xFF30343D), RoundedCornerShape(16.dp)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedTextField(
-                value = name, onValueChange = { name = it.take(100); error = "" },
+                value = name, onValueChange = { name = it.take(100); error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("اسم فرد العائلة") },
                 singleLine = true, enabled = !busy
             )
             OutlinedTextField(
-                value = relation, onValueChange = { relation = it.take(40); error = "" },
+                value = relation, onValueChange = { relation = it.take(40); error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("صلة القرابة (مثال: الأم)") },
                 singleLine = true, enabled = !busy
             )
             Button(
-                onClick = rememberSehatiClick { val n = name.trim()
+                onClick = rememberSehatiClick {
+                    val n = name.trim()
                     val r = relation.trim()
                     if (n.isBlank() || r.isBlank()) error = "اكتب الاسم وصلة القرابة."
                     else {
                         busy = true
+                        error = ""
+                        info = ""
                         bDb.collection("familyProfiles").document(uid).collection("members").document()
                             .set(mapOf(
                                 "name" to n,
                                 "relation" to r,
                                 "createdAt" to FieldValue.serverTimestamp()
                             )).addOnSuccessListener {
-                                name = ""; relation = ""; busy = false; info = "تمت إضافة فرد العائلة."
+                                name = ""
+                                relation = ""
+                                busy = false
+                                info = "تمت إضافة فرد العائلة."
                             }.addOnFailureListener {
-                                busy = false; error = "لم يتم الحفظ. تحقق من صلاحيات Firestore."
+                                busy = false
+                                error = "لم يتم الحفظ. تحقق من صلاحيات Firestore."
                             }
                     }
                 },
@@ -106,26 +117,45 @@ fun FamilyProfilesScreen(onBack: () -> Unit) {
                 else Text("إضافة فرد العائلة")
             }
         }
-        if (error.isNotBlank()) Text(error, color = Color(0xFFFF6674), fontSize = 13.sp)
-        if (info.isNotBlank()) Text(info, color = Color(0xFF39D6A3), fontSize = 13.sp)
+
+        if (error.isNotBlank()) Text(error, color = BDanger, fontSize = 13.sp)
+        if (info.isNotBlank()) Text(info, color = BGreen, fontSize = 13.sp)
+
         Text("الأفراد المسجلون", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+
         when {
-            !loaded -> CircularProgressIndicator(color = Color(0xFFE5171F))
-            members.isEmpty() -> Text("لم تضف أفراداً بعد.", color = Color(0xFFB6C6DA))
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            !loaded -> Box(
+                Modifier.fillMaxWidth().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = BRed)
+            }
+            members.isEmpty() -> Text("لم تضف أفراداً بعد.", color = BMuted, fontSize = 13.sp)
+            else -> LazyColumn(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
                 items(members, key = { it.id }) { member ->
                     Row(
-                        Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFF30343D), RoundedCornerShape(12.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                            .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(member.name, color = BText, fontWeight = FontWeight.Bold)
-                            Text(member.relation, color = Color(0xFFB6C6DA), fontSize = 12.sp)
+                            Text(member.relation, color = BMuted, fontSize = 12.sp)
                         }
-                        TextButton(onClick = rememberSehatiClick { bDb.collection("familyProfiles").document(uid).collection("members").document(member.id)
-                                .delete().addOnFailureListener { error = "تعذر حذف الملف." }
-                        }) { Text("حذف", color = Color(0xFFFF6674)) }
+                        TextButton(
+                            onClick = rememberSehatiClick {
+                                bDb.collection("familyProfiles").document(uid).collection("members")
+                                    .document(member.id).delete()
+                                    .addOnFailureListener { error = "تعذر حذف الملف." }
+                            }
+                        ) {
+                            Text("حذف", color = BDanger)
+                        }
                     }
                 }
             }
