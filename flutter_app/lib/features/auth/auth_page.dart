@@ -16,9 +16,11 @@ class _AuthPageState extends State<AuthPage> {
   final phone = TextEditingController();
   final email = TextEditingController();
   final pass = TextEditingController();
+  final confirmPass = TextEditingController();
   late final ApiClient api;
   late final AuthRepository auth;
   bool signup = false, busy = false, visible = false, verificationPending = false;
+  bool seniorMode = false;
   String role = 'patient', message = '', specialtyId = '';
   List<Map<String,dynamic>> specialties = [];
   bool specialtiesLoading = false;
@@ -52,6 +54,7 @@ class _AuthPageState extends State<AuthPage> {
     phone.dispose();
     email.dispose();
     pass.dispose();
+    confirmPass.dispose();
     api.close();
     super.dispose();
   }
@@ -216,7 +219,12 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final scale = media.textScaler.scale(1.0) * (seniorMode ? 1.22 : 1.0);
+    return MediaQuery(
+      data: media.copyWith(textScaler: TextScaler.linear(scale)),
+      child: Scaffold(
     appBar: AppBar(title: const Text('حساب طريق صحتي')),
     body: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(22),
@@ -225,6 +233,12 @@ class _AuthPageState extends State<AuthPage> {
         child: Form(key: form, child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('وضع كبار السن'),
+              value: seniorMode,
+              onChanged: busy ? null : (value) => setState(() => seniorMode = value),
+            ),
             const Icon(Icons.health_and_safety, size: 58, color: Color(0xff087f8c)),
             Text(signup ? 'إنشاء حساب' : 'تسجيل الدخول',
               textAlign: TextAlign.center,
@@ -234,8 +248,16 @@ class _AuthPageState extends State<AuthPage> {
                 decoration: const InputDecoration(labelText: 'الاسم الكامل'),
                 validator: (v) => v == null || v.trim().isEmpty ? 'مطلوب' : null),
               TextFormField(controller: phone,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-                keyboardType: TextInputType.phone),
+                decoration: const InputDecoration(labelText: 'رقم الهاتف (اختياري)'),
+                keyboardType: TextInputType.phone,
+                validator: (value) {
+                  final number = (value ?? '').trim();
+                  if (number.isNotEmpty &&
+                      !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(number)) {
+                    return 'اكتب رقم الهاتف بالصيغة الدولية أو اتركه فارغاً';
+                  }
+                  return null;
+                }),
               DropdownButtonFormField<String>(
                 value: role,
                 decoration: const InputDecoration(labelText: 'نوع الحساب'),
@@ -264,6 +286,14 @@ class _AuthPageState extends State<AuthPage> {
                   onPressed: busy ? null : () => setState(() => visible = !visible),
                   icon: Icon(visible ? Icons.visibility_off : Icons.visibility))),
               validator: (v) => v == null || v.length < 10 ? '10 أحرف على الأقل' : null),
+            if (signup && role == 'patient') TextFormField(
+              controller: confirmPass,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'تأكيد كلمة السر'),
+              validator: (value) => value != pass.text
+                  ? 'كلمتا السر غير متطابقتين.'
+                  : null,
+            ),
             if (message.isNotEmpty) Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(message, textAlign: TextAlign.center,
@@ -282,5 +312,7 @@ class _AuthPageState extends State<AuthPage> {
         )),
       ),
     )),
-  );
+      ),
+    );
+  }
 }
