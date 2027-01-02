@@ -73,26 +73,26 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11)).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(BBg).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
-            Icon(Icons.Filled.HealthAndSafety, null, tint = Color(0xFFE5171F))
+            Icon(Icons.Filled.HealthAndSafety, null, tint = BRed)
             Spacer(Modifier.width(8.dp))
             Text("ملفي الصحي", color = BText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             "سجل معلوماتك الصحية المهمة في مكان واحد. لا يطلع الطبيب عليها إلا إذا منحته صلاحية مؤقتة من قسم المشاركة أدناه.",
-            color = Color(0xFFB6C6DA), fontSize = 13.sp
+            color = BMuted, fontSize = 13.sp
         )
         if (!loaded) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFFE5171F))
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = BRed)
         } else {
             Column(
-                Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(16.dp))
-                    .border(1.dp, Color(0xFF30343D), RoundedCornerShape(16.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 OutlinedTextField(
                     value = bloodType, onValueChange = { bloodType = it.take(8); info = "" },
@@ -142,22 +142,22 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                         }
                     },
                     enabled = !busy && uid.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     else Text("حفظ الملف الصحي")
                 }
             }
         }
-        if (error.isNotBlank()) Text(error, color = Color(0xFFFF6674), fontSize = 13.sp)
-        if (info.isNotBlank()) Text(info, color = Color(0xFF39D6A3), fontSize = 13.sp)
+        if (error.isNotBlank()) Text(error, color = BDanger, fontSize = 13.sp)
+        if (info.isNotBlank()) Text(info, color = BGreen, fontSize = 13.sp)
         Column(
-            Modifier.fillMaxWidth().background(Color(0xEE14171D), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xFF30343D), RoundedCornerShape(16.dp)).padding(14.dp),
+            Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("مشاركة الملف مع طبيب", color = BText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text("أدخل معرّف الطبيب (UID) لمنحه صلاحية قراءة الملف لمدة 30 يوماً. يمكنك سحبها في أي وقت.", color = Color(0xFFB6C6DA), fontSize = 12.sp)
+            Text("أدخل معرّف الطبيب (UID) لمنحه صلاحية قراءة الملف لمدة 30 يوماً. يمكنك سحبها في أي وقت.", color = BMuted, fontSize = 12.sp)
             OutlinedTextField(
                 value = doctorUid, onValueChange = { doctorUid = it.trim().take(128) },
                 modifier = Modifier.fillMaxWidth(), label = { Text("معرّف الطبيب UID") }, singleLine = true
@@ -182,23 +182,23 @@ fun PatientHealthProfileScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("منح صلاحية لمدة 30 يوماً") }
             Text("الأطباء الذين لديهم صلاحية حالياً", color = BText, fontWeight = FontWeight.SemiBold)
-            if (grants.isEmpty()) Text("لم تشارك ملفك مع أي طبيب.", color = Color(0xFFB6C6DA), fontSize = 12.sp)
+            if (grants.isEmpty()) Text("لم تشارك ملفك مع أي طبيب.", color = BMuted, fontSize = 12.sp)
             grants.forEach { (did, expiry) ->
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(did, color = BText, fontSize = 12.sp)
-                        Text("تنتهي: $expiry", color = Color(0xFFB6C6DA), fontSize = 10.sp)
+                        Text("تنتهي: $expiry", color = BMuted, fontSize = 10.sp)
                     }
                     TextButton(onClick = rememberSehatiClick { bDb.collection("healthAccessGrants").document(uid).collection("doctors").document(did)
                             .delete().addOnSuccessListener { info = "تم سحب صلاحية الطبيب." }
                             .addOnFailureListener { error = "تعذر سحب الصلاحية." }
-                    }) { Text("سحب", color = Color(0xFFFF6674)) }
+                    }) { Text("سحب", color = BDanger) }
                 }
             }
         }
         Text(
             "لا تستبدل هذه البيانات مراجعة الطبيب. لا تكتب معلومات طبية لا تعرف صحتها، ويمكنك ترك أي حقل فارغاً.",
-            color = Color(0xFFB6C6DA), fontSize = 12.sp
+            color = BMuted, fontSize = 12.sp
         )
     }
 }
