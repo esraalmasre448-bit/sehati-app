@@ -60,7 +60,7 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(BBg).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = rememberSehatiClick(onBack)) {
@@ -77,16 +77,16 @@ fun PatientPrescriptionsScreen(onBack: () -> Unit) {
             documents.isEmpty() -> Text("لا توجد وصفات أو طلبات تحاليل حتى الآن.", color = BMuted)
             else -> LazyColumn(
                 Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 items(documents, key = { it["id"].toString() }) { item ->
                     val kind = item["kind"]?.toString()
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(BCard, RoundedCornerShape(14.dp))
-                            .border(1.dp, BLine, RoundedCornerShape(14.dp))
-                            .padding(14.dp),
+                            .background(BCard, RoundedCornerShape(16.dp))
+                            .border(1.dp, BLine, RoundedCornerShape(16.dp))
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
