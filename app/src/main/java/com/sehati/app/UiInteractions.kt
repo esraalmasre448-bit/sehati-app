@@ -1,8 +1,11 @@
 package com.sehati.app
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
-import android.view.SoundEffectConstants
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
@@ -59,10 +62,34 @@ fun Modifier.sehatiInteractive(enabled: Boolean = true, onClick: () -> Unit): Mo
         }
 }
 
-/** Uses Android system click effects; no custom audio loop or notification channel. */
+/**
+ * Plays a short app-owned UI confirmation tone instead of relying on the
+ * device's optional system-click sound setting.
+ */
+private fun playUiClickTone() {
+    val tone = try {
+        ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+    } catch (_: RuntimeException) {
+        return
+    }
+    val started = try {
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    } catch (_: RuntimeException) {
+        false
+    }
+    if (started) {
+        Handler(Looper.getMainLooper()).postDelayed({
+            try { tone.release() } catch (_: RuntimeException) { }
+        }, 120L)
+    } else {
+        try { tone.release() } catch (_: RuntimeException) { }
+    }
+}
+
+/** Plays the app UI tone and/or haptic feedback according to saved preferences. */
 fun performUiFeedback(context: Context, view: View? = null) {
     val prefs = interactionPrefs(context)
-    if (prefs.getBoolean(SOUND_KEY, true)) view?.playSoundEffect(SoundEffectConstants.CLICK)
+    if (prefs.getBoolean(SOUND_KEY, true)) playUiClickTone()
     if (prefs.getBoolean(HAPTIC_KEY, true)) view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
 }
 
@@ -77,7 +104,7 @@ fun InteractionSettings() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("أصوات اللمس", color = BText, fontWeight = FontWeight.Medium)
-                Text("صوت النقر القصير الخاص بالنظام", color = BMuted, fontSize = 11.sp)
+                Text("نغمة قصيرة عند اللمس والانتقال", color = BMuted, fontSize = 11.sp)
             }
             Switch(checked = sounds, onCheckedChange = rememberSehatiToggle { sounds = it; prefs.edit().putBoolean(SOUND_KEY, it).apply() }, colors = SwitchDefaults.colors(checkedTrackColor = BRed))
         }
