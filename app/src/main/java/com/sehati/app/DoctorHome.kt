@@ -4,10 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,11 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,12 +136,12 @@ private fun DoctorHomeContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         // الرأس
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(40.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("الطريق الصحي", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
                 Text("مريضك أخوك، فارحم وجعه", fontSize = 12.sp, color = BMuted)
@@ -171,17 +165,17 @@ private fun DoctorHomeContent(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(BCard, RoundedCornerShape(22.dp))
+                .background(BCard, RoundedCornerShape(16.dp))
                 .border(1.dp, BLine, RoundedCornerShape(22.dp))
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                DoctorAvatar(photo, shownName.ifBlank { "د" }, 68.dp)
+                DoctorAvatar(photo, shownName.ifBlank { "د" }, 64.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         shownName.ifBlank { "أهلاً بك" },
-                        fontSize = 19.sp, fontWeight = FontWeight.Bold, color = BText,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     if (specialty.isNotBlank()) {
@@ -200,15 +194,15 @@ private fun DoctorHomeContent(
                     .fillMaxWidth()
                     .background(BBg, RoundedCornerShape(16.dp))
                     .border(1.dp, BLine, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Circle, null, tint = if (isOn) BGreen else BMuted, modifier = Modifier.size(10.dp))
+                Icon(Icons.Filled.Circle, null, tint = if (isOn) BGreen else BMuted, modifier = Modifier.size(8.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         statusText,
-                        color = if (isOn) BGreen else Color.White,
+                        color = if (isOn) BGreen else BText,
                         fontWeight = FontWeight.Bold, fontSize = 14.sp
                     )
                     Text("تظهر حالتك للمرضى في قائمة الأطباء", color = BMuted, fontSize = 11.sp)
@@ -263,9 +257,9 @@ private fun DoctorHomeContent(
         }
 
         // لوحة مختصرة بأربع بطاقات كما في التصميم المرجعي
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DoctorSectionTitle("لوحة العمل")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DoctorMetricCard(Icons.Filled.CalendarMonth, "مواعيدي", countText(todayN?.toLong()), Modifier.weight(1f)) { onGo("dash") }
                 DoctorMetricCard(Icons.Filled.Schedule, "بانتظار الدور", countText(waiting), Modifier.weight(1f)) { onGo("dash") }
             }
@@ -304,17 +298,17 @@ private fun DoctorHomeContent(
 private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .height(116.dp)
-            .background(BCard, RoundedCornerShape(18.dp))
+            .height(120.dp)
+            .background(BCard, RoundedCornerShape(16.dp))
             .border(1.dp, BLine, RoundedCornerShape(18.dp))
             .sehatiInteractive { onClick() }
-            .padding(12.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = DTeal, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = DTeal, modifier = Modifier.size(24.dp))
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Filled.ChevronLeft, null, tint = BMuted, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.ChevronLeft, null, tint = BMuted, modifier = Modifier.size(16.dp))
         }
         Text(value, color = BText, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(title, color = BMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -324,59 +318,4 @@ private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, mo
 @Composable
 private fun DoctorSectionTitle(text: String) {
     Text(text, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-}
-
-/** بطاقة كبيرة بتدرج لوني: أيقونة، عنوان، نص صغير، ورقم أو سهم. */
-@Composable
-private fun DoctorBigCard(
-    icon: ImageVector, title: String, sub: String, value: String?,
-    brush: Brush, onClick: () -> Unit
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(96.dp)
-            .background(brush, RoundedCornerShape(22.dp))
-            .sehatiInteractive { onClick() }
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            Modifier.size(46.dp).background(Color.White.copy(alpha = 0.22f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = BText, modifier = Modifier.size(24.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(sub, color = BText.copy(alpha = 0.88f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (value != null) {
-            Text(value, color = BText, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        } else {
-            Icon(Icons.Filled.ChevronLeft, null, tint = BText)
-        }
-    }
-}
-
-@Composable
-private fun DoctorServiceCard(icon: ImageVector, title: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.height(94.dp)
-            .background(BCard, RoundedCornerShape(16.dp))
-            .border(1.dp, BLine, RoundedCornerShape(16.dp))
-            .sehatiInteractive { onClick() }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.Start
-    ) {
-        Box(
-            Modifier.size(34.dp).background(DTeal.copy(alpha = 0.15f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = DTeal, modifier = Modifier.size(19.dp))
-        }
-        Text(title, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }
