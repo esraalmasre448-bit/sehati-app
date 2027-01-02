@@ -319,3 +319,26 @@ private fun DoctorMetricCard(icon: ImageVector, title: String, value: String, mo
 private fun DoctorSectionTitle(text: String) {
     Text(text, color = BText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
 }
+
+
+@Composable
+private fun DoctorServiceCard(icon: ImageVector, title: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .height(96.dp)
+            .background(BCard, RoundedCornerShape(16.dp))
+            .border(1.dp, BLine, RoundedCornerShape(16.dp))
+            .sehatiInteractive { onClick() }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.Start
+    ) {
+        Box(
+            Modifier.size(40.dp).background(DTeal.copy(alpha = 0.15f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = DTeal, modifier = Modifier.size(20.dp))
+        }
+        Text(title, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
