@@ -81,7 +81,7 @@ private fun WheelNumberColumn(
             if (index != null && index in 0 until values.count()) onSelected(values.first + index)
         }
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = MedMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Box(
             Modifier.width(82.dp).height(180.dp)
@@ -131,7 +131,7 @@ private fun WheelPeriodColumn(selected: String, onSelected: (String) -> Unit) {
             if (index != null && index in periods.indices) onSelected(periods[index])
         }
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("الفترة", color = MedMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Box(
             Modifier.width(92.dp).height(180.dp)
@@ -218,7 +218,7 @@ internal fun MedicationTimePickerDialog(
                     Spacer(Modifier.width(5.dp))
                     WheelPeriodColumn(period) { period = it }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                         Text("إلغاء", color = MedMuted)
                     }
@@ -475,7 +475,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                     }) { Text("تفعيل دقة التذكيرات") }
                 }
             }
-            OutlinedButton(onClick = rememberSehatiClick { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("نغمة التذكير: $soundName") }
+            OutlinedButton(onClick = rememberSehatiClick { ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply { putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION); putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار نغمة تذكير الدواء"); putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, soundUri.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse)); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true); putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true) }) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) { Text("نغمة التذكير: $soundName") }
             Button(
                 onClick = rememberSehatiClick { val m = medicine.trim()
                     val d = dose.trim()
@@ -592,7 +592,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 CircularProgressIndicator(color = MedRed)
             }
             visiblePlans.isEmpty() -> Column(
-                Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp)).padding(24.dp),
+                Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(16.dp)).border(1.dp, MedLine, RoundedCornerShape(16.dp)).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
