@@ -309,7 +309,7 @@ fun NotifTab(items: List<Notif>, fresh: Set<String>) {
     }
     LazyColumn(
         Modifier.fillMaxSize().background(BBg).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item { Text("الإشعارات", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText) }
@@ -337,9 +337,9 @@ fun NotifTab(items: List<Notif>, fresh: Set<String>) {
             val isNew = n.key in fresh
             val edge = if (n.urgent) BGreen else if (isNew) BRed else BLine
             Column(
-                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(14.dp))
-                    .border(1.dp, edge, RoundedCornerShape(14.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, edge, RoundedCornerShape(16.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     n.title, fontWeight = FontWeight.Bold, fontSize = 16.sp,

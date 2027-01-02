@@ -154,7 +154,7 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
             .addOnFailureListener { sending = false; sendErr = "تعذر الإرسال، تحقق من الإنترنت" }
     }
 
-    Column(Modifier.fillMaxSize().background(BBg).padding(12.dp)) {
+    Column(Modifier.fillMaxSize().background(BBg).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowForward, null, tint = BText) }
             Text(other.ifBlank { "محادثة" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BText)
@@ -166,7 +166,7 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
                 failed -> Text("تعذر تحميل الرسائل", color = BDanger, modifier = Modifier.align(Alignment.Center))
                 list == null -> Text("جارٍ التحميل...", color = BMuted, modifier = Modifier.align(Alignment.Center))
                 list.isEmpty() -> Text("ابدئي المحادثة بإرسال رسالة", color = BMuted, modifier = Modifier.align(Alignment.Center))
-                else -> LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                else -> LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(list, key = { it["id"].toString() }) { m ->
                         val mine = m["senderId"] == uid
                         Row(
@@ -175,8 +175,8 @@ fun ChatScreen(convId: String, onBack: () -> Unit) {
                         ) {
                             Column(
                                 Modifier.widthIn(max = 280.dp)
-                                    .background(if (mine) BRed else BCard, RoundedCornerShape(14.dp))
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .background(if (mine) BRed else BCard, RoundedCornerShape(16.dp))
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Text("${m["text"] ?: ""}", color = if (mine) BOnAccent else Color.White)
                                 Text(fmtTime(m["createdAt"]), color = if (mine) BOnAccent else BMuted, fontSize = 10.sp)
