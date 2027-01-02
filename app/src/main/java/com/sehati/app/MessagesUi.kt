@@ -79,9 +79,9 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Row(
-            Modifier.fillMaxWidth().height(50.dp)
-                .background(BCard, RoundedCornerShape(14.dp))
-                .border(1.dp, BLine, RoundedCornerShape(14.dp))
+            Modifier.fillMaxWidth().height(48.dp)
+                .background(BCard, RoundedCornerShape(16.dp))
+                .border(1.dp, BLine, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -102,7 +102,7 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
             !loaded -> Text("جارٍ التحميل...", color = BMuted)
             all.isEmpty() -> Text("لا توجد محادثات بعد. يمكنك مراسلة طبيبك بعد حجز موعد معه.", color = BMuted)
             shown.isEmpty() -> Text("لا توجد نتائج", color = BMuted)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(shown, key = { it["id"].toString() }) { c ->
                     val other = if (c["patientId"] == uid) "${c["doctorName"] ?: ""}" else "${c["patientName"] ?: ""}"
                     Row(
@@ -110,12 +110,12 @@ fun MessagesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                             .background(BCard, RoundedCornerShape(16.dp))
                             .border(1.dp, BLine, RoundedCornerShape(16.dp))
                             .sehatiInteractive { onOpenChat("${c["id"]}") }
-                            .padding(12.dp),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
-                            Modifier.size(50.dp).background(BRed.copy(alpha = 0.16f), CircleShape).border(1.dp, BRed, CircleShape),
+                            Modifier .size(48.dp).background(BRed.copy(alpha = 0.16f), CircleShape).border(1.dp, BRed, CircleShape),
                             contentAlignment = Alignment.Center
                         ) { Text(other.trim().take(1).ifBlank { "؟" }, color = BRed, fontWeight = FontWeight.Bold, fontSize = 19.sp) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
