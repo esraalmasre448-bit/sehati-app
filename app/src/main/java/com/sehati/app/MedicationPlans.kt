@@ -334,7 +334,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
     )
 
     Column(
-        Modifier.fillMaxSize().background(MedBg).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(MedBg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
@@ -360,11 +360,11 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
 
         Row(
             Modifier.fillMaxWidth().background(
-                androidx.compose.ui.graphics.Brush.linearGradient(if (SehatiThemeState.isDark) listOf(Color(0xFF20232B), Color(0xFF14171D)) else listOf(Color(0xFFFFFFFF), Color(0xFFF0F2F5))),
-                RoundedCornerShape(20.dp)
-            ).border(1.dp, MedLine, RoundedCornerShape(20.dp)).padding(16.dp),
+                MedSurfaceRaised,
+                RoundedCornerShape(16.dp)
+            ).border(1.dp, MedLine, RoundedCornerShape(16.dp)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
                 Modifier.size(46.dp).background(MedRed.copy(alpha = 0.16f), CircleShape),
@@ -382,9 +382,9 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
 
         Column(
-            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(22.dp))
-                .border(1.dp, MedLine, RoundedCornerShape(22.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(16.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(16.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
                 Text("إضافة دواء جديد", color = BText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -395,25 +395,25 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 value = medicine, onValueChange = { medicine = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("اسم الدواء") },
                 placeholder = { Text("مثال: سيتامول", color = MedMuted.copy(alpha = 0.7f)) },
-                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp), colors = fieldColors
             )
             OutlinedTextField(
                 value = dose, onValueChange = { dose = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة") },
                 placeholder = { Text("مثال: حبة واحدة بعد الطعام", color = MedMuted.copy(alpha = 0.7f)) },
-                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp), colors = fieldColors
             )
             OutlinedTextField(
                 value = endDate, onValueChange = { endDate = it; error = ""; info = "" },
                 modifier = Modifier.fillMaxWidth(), label = { Text("تاريخ انتهاء العلاج (اختياري)") },
                 placeholder = { Text("2026-12-20", color = MedMuted.copy(alpha = 0.7f)) },
-                singleLine = true, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = fieldColors
+                singleLine = true, enabled = !busy, shape = RoundedCornerShape(16.dp), colors = fieldColors
             )
             OutlinedButton(
                 onClick = { editingTime = null; showTimePicker = true; error = ""; info = "" },
-                modifier = Modifier.fillMaxWidth().height(58.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
                 enabled = !busy,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = BText)
             ) {
                 Icon(Icons.Filled.AccessTime, null, tint = MedRed)
@@ -451,7 +451,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(16.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
@@ -461,8 +461,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmAllowed) {
                 Column(
-                    Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(14.dp))
-                        .border(1.dp, MedRed.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(12.dp),
+                    Modifier.fillMaxWidth().background(MedSurfaceRaised, RoundedCornerShape(16.dp))
+                        .border(1.dp, MedRed.copy(alpha = 0.45f), RoundedCornerShape(16.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End
                 ) {
                     Text("لزيادة دقة مواعيد الأدوية", color = BText, fontWeight = FontWeight.Bold)
@@ -541,7 +541,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 enabled = !busy,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MedRed, contentColor = Color.White)
@@ -577,7 +577,7 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Surface(color = MedSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
+            Surface(color = MedSurfaceRaised, shape = RoundedCornerShape(16.dp)) {
                 Text("${plans.count { if (showArchived) it.archived else !it.archived }} دواء", color = MedMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
             }
             Text(if (showArchived) "أرشيف الأدوية" else "أدويتك النشطة", color = BText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -602,10 +602,10 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
             }
             else -> visiblePlans.forEach { plan ->
                 Row(
-                    Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp))
-                        .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
+                    Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(16.dp))
+                        .border(1.dp, MedLine, RoundedCornerShape(16.dp)).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     if (!plan.archived) Switch(
                         checked = plan.active,
@@ -646,8 +646,8 @@ fun MedicationPlansScreen(onBack: () -> Unit) {
         }
         val doseHistory = remember { ctx.getSharedPreferences("medication_dose_log", android.content.Context.MODE_PRIVATE).all.entries.sortedByDescending { it.key.toLongOrNull() ?: 0L }.take(8) }
         Column(
-            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(18.dp))
-                .border(1.dp, MedLine, RoundedCornerShape(18.dp)).padding(14.dp),
+            Modifier.fillMaxWidth().background(MedSurface, RoundedCornerShape(16.dp))
+                .border(1.dp, MedLine, RoundedCornerShape(16.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("سجل الجرعات الأخيرة", color = BText, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
