@@ -39,14 +39,14 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xCC0A0C11)).verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(BBg).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
             IconButton(onClick = rememberSehatiClick(onBack)) { Icon(Icons.Filled.ArrowBack, "رجوع", tint = BText) }
             Text("ملخص قبل زيارة الطبيب", color = BText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
         }
-        Text("اكتب المعلومات التي تريد تذكّرها أثناء المقابلة. لا يُرسل هذا النموذج تلقائياً إلى أي جهة.", color = Color(0xFFB6C6DA), fontSize = 13.sp)
+        Text("اكتب المعلومات التي تريد تذكّرها أثناء المقابلة. لا يُرسل هذا النموذج تلقائياً إلى أي جهة.", color = BMuted, fontSize = 13.sp)
         VisitSummaryField("ما الأعراض التي تريد مناقشتها؟", symptoms) { symptoms = it }
         VisitSummaryField("منذ متى بدأت؟", duration) { duration = it }
         VisitSummaryField("الأدوية الحالية والجرعات إن عُرفت", medicines) { medicines = it }
@@ -61,20 +61,21 @@ fun PatientVisitSummaryScreen(onBack: () -> Unit) {
                 }
                 context.startActivity(Intent.createChooser(intent, "مشاركة الملخص"))
             },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5171F))
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BRed)
         ) {
             Icon(Icons.Filled.Share, null)
             Spacer(Modifier.width(8.dp))
             Text("مشاركة الملخص مع الطبيب")
         }
-        Text("راجع المعلومات قبل مشاركتها. لا تكتب بيانات لا تريد إرسالها، ولا تستخدم هذا الملخص للطوارئ أو لتأخير طلب الرعاية.", color = Color(0xFFB6C6DA), fontSize = 12.sp)
+        Text("راجع المعلومات قبل مشاركتها. لا تكتب بيانات لا تريد إرسالها، ولا تستخدم هذا الملخص للطوارئ أو لتأخير طلب الرعاية.", color = BMuted, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun VisitSummaryField(label: String, value: String, onValue: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = BText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         OutlinedTextField(
             value = value,
@@ -85,10 +86,10 @@ private fun VisitSummaryField(label: String, value: String, onValue: (String) ->
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = BText,
                 unfocusedTextColor = BText,
-                focusedBorderColor = Color(0xFFE5171F),
-                unfocusedBorderColor = Color(0xFF30343D),
-                focusedLabelColor = Color(0xFFE5171F),
-                cursorColor = Color(0xFFE5171F)
+                focusedBorderColor = BRed,
+                unfocusedBorderColor = BLine,
+                focusedLabelColor = BRed,
+                cursorColor = BRed
             )
         )
     }
