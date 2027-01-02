@@ -187,8 +187,8 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
     val full = estMin + step > endMin || nextNo > dailyCapacity
 
     Column(
-        Modifier.fillMaxSize().background(BBg).padding(20.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(BBg).padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TextButton(onClick = rememberSehatiClick(onBack)) { Text("رجوع", color = BRed) }
         Text("حجز دور", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BText)
@@ -197,17 +197,17 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             Text(
                 resultText, color = BGreen, fontSize = 16.sp,
                 modifier = Modifier.fillMaxWidth()
-                    .background(BCard, RoundedCornerShape(12.dp))
-                    .border(1.dp, BGreen, RoundedCornerShape(12.dp)).padding(14.dp)
+                    .background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BGreen, RoundedCornerShape(16.dp)).padding(16.dp)
             )
             if (msg.isNotEmpty()) Text(msg, color = BDanger)
             RedButton("عرض موقع العيادة") { msg = openRoute(ctx, d) ?: "" }
             OutlinedButton(
-                onClick = rememberSehatiClick(onDone), modifier = Modifier.fillMaxWidth().height(52.dp)
+                onClick = rememberSehatiClick(onDone), modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("مواعيدي", color = BText) }
         } else {
             Text("نوع الزيارة", color = BMuted, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = visitType == "CONSULTATION",
                     onClick = rememberSehatiClick { visitType = "CONSULTATION" },
@@ -243,9 +243,9 @@ fun QueueBookingScreen(d: Map<String, Any?>, onBack: () -> Unit, onDone: () -> U
             if (hasWorkDays(d)) Text("أيام دوام الطبيب: " + workDaysLabel(workDaysOf(d)), color = BGreen, fontSize = 13.sp)
             DayChips(days, dayIdx) { dayIdx = it }
             Column(
-                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(14.dp))
-                    .border(1.dp, BLine, RoundedCornerShape(14.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                Modifier.fillMaxWidth().background(BCard, RoundedCornerShape(16.dp))
+                    .border(1.dp, BLine, RoundedCornerShape(16.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("يحدد التطبيق وقت موعدك تلقائيًا حسب رقم دورك.", color = BMuted)
                 Text("آخر رقم صدر: $last", color = BText, fontSize = 16.sp)
