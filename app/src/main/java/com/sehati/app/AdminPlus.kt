@@ -224,11 +224,11 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         )
 
         // الإحصائيات
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminStat("إجمالي المستخدمين", total?.toString() ?: "...", Icons.Filled.Group, AccBlue, Modifier.weight(1f))
             AdminStat("الحجوزات", appts?.toString() ?: "...", Icons.Filled.CalendarMonth, AccAmber, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminStat("الأطباء", doctors?.toString() ?: "...", Icons.Filled.MedicalServices, BRed, Modifier.weight(1f))
             AdminStat("المرضى", patients?.toString() ?: "...", Icons.Filled.Person, BGreen, Modifier.weight(1f))
         }
@@ -236,7 +236,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
         DonutCard(patients, doctors, clinics)
 
         Text("أدوات المطوّر", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BText)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminTile(Icons.Filled.Code, "كود التطبيق", "عرض صفحة المستودع", AccPurple, Modifier.weight(1f)) {
                 openUrl(ctx, GITHUB_URL)
             }
@@ -244,7 +244,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 openUrl(ctx, FIREBASE_URL)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminTile(Icons.Filled.Group, "الاشتراكات والحسابات", "تفعيل وتجديد وسجل الاشتراكات", AccPurple, Modifier.weight(1f)) {
                 onPage("subs")
             }
@@ -252,7 +252,7 @@ private fun AdminHome(name: String, photo: String?, onPage: (String) -> Unit) {
                 onPage("stats")
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminTile(Icons.Filled.Notifications, "الإشعارات", "داخل التطبيق", AccAmber, Modifier.weight(1f)) {
                 onPage("notifs")
             }
